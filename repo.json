@@ -4,12 +4,12 @@
     "Name": "Corruption",
     "InternalName": "Corruption",
     "AssemblyVersion": "0.3.9.0",
-    "Description": "Earn XP and arousal when you and a nearby player with the plugin both play animations from mods you each picked in Penumbra. Level through corruption tiers, climax into Cummy layers, bond with a regular partner, earn and wear titles, spend Sins in the shop, and opt into a full pregnancy system. Everything runs locally.\nRequires Penumbra, SimpleHeels and a sync service such as Lightless. Cummy, Glamourer, Moodles and Intiface Central are optional. 18+ content.",
+    "Description": "当你与附近同样安装了本插件的玩家各自播放自己在 Penumbra 中选择的 mod 动画时，双方都会获得经验和兴奋度。跨越各个堕落层级升级，高潮后通过 Cummy 叠层，与固定伙伴建立羁绊，赢取并佩戴称号，在商店消费 Sins，还可选择开启完整的怀孕系统。一切都在本地运行。\n需要 Penumbra、SimpleHeels 以及 Lightless 之类的同步服务。Cummy、Glamourer、Moodles 和 Intiface Central 为可选项。18+ 内容。",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
-    "Punchline": "Earn corruption with someone nearby while your animations play.",
-    "RepoUrl": "https://github.com/RaylaPetal/corruption",
-    "IconUrl": "https://raw.githubusercontent.com/RaylaPetal/corruption/main/Corruption/images/icon.png",
+    "Punchline": "在播放动画时，与附近的人一起积累堕落值。",
+    "RepoUrl": "https://github.com/MWangLF/corruption",
+    "IconUrl": "https://raw.githubusercontent.com/MWangLF/corruption/main/Corruption/images/icon.png",
     "Tags": [
       "nsfw",
       "penumbra",
@@ -18,12 +18,9 @@
     ],
     "IsHide": false,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/RaylaPetal/corruption/releases/download/v0.3.9.0/Corruption-0.3.9.0.zip",
-    "DownloadLinkUpdate": "https://github.com/RaylaPetal/corruption/releases/download/v0.3.9.0/Corruption-0.3.9.0.zip",
-    "Changelog": "- Safer saves: progress is now written fully to disk before it replaces the old file, so a crash or power cut mid-save can't wipe it.\n- Daily backups: a copy of your progress is kept each day for the last 7 days. If your save is ever damaged or missing, the newest good backup loads by itself and you're told which day it's from.\n- Export and import: Settings has a new Backup card. Export saves this character's progress to a file you choose; import loads one back, after showing you what changes. Your current progress is backed up first. A new character can import straight from the setup screen.",
-    "LastUpdate": "1797249421",
-    "TestingAssemblyVersion": "0.4.0.1",
-    "TestingDalamudApiLevel": 15,
-    "DownloadLinkTesting": "https://github.com/RaylaPetal/corruption/releases/download/v0.4.0.1-testing/Corruption-0.4.0.1.zip"
+    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/zh-v0.3.9.0/Corruption-0.3.9.0.zip",
+    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/zh-v0.3.9.0/Corruption-0.3.9.0.zip",
+    "Changelog": "内置简体中文汉化版本（基于上游 v0.3.9.0）：\n- 界面、提示、目标、成就、称号、道具、特质与说明文本均已直接汉化进源码\n- 无需外置补丁，构建产物即为中文版\n- 同步更新测试，1231 项测试全部通过",
+    "LastUpdate": "1797290149"
   }
 ]
