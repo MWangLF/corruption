@@ -18,17 +18,17 @@ public static class Absolution
 
     /// Why it can't be bought now, or null when it can.
     public static string? Refusal(CharacterSave save, DateTime now)
-        => save.Setup is null ? "Finish your profile setup first."
-            : !Offered(save) ? "Your decay is Off, so there's nothing to absolve."
-            : EndIfBought(save, now) > now + Cap ? $"Absolution can't reach past {Cap.TotalDays:0} days."
-            : save.Wallet.Sins < Price ? $"You need {Price - save.Wallet.Sins} more Sins for Absolution."
+        => save.Setup is null ? "先完成你的档案设置。"
+            : !Offered(save) ? "你的衰减处于关闭状态，没有可赦免的内容。"
+            : EndIfBought(save, now) > now + Cap ? $"赦免最多只能延长到 {Cap.TotalDays:0} 天。"
+            : save.Wallet.Sins < Price ? $"购买赦免还需要 {Price - save.Wallet.Sins} Sins。"
             : null;
 
     /// Null when bought, otherwise why not, with nothing taken. Apply fading owed up to now first.
     public static string? Buy(CharacterSave save, DateTime now)
     {
         if (Refusal(save, now) is { } refusal) return refusal;
-        if (!Sins.TrySpend(save.Wallet, Price)) return $"You need {Price - save.Wallet.Sins} more Sins for Absolution.";
+        if (!Sins.TrySpend(save.Wallet, Price)) return $"购买赦免还需要 {Price - save.Wallet.Sins} Sins。";
         save.AbsolvedUntilUtc = EndIfBought(save, now);
         return null;
     }

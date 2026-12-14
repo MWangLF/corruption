@@ -58,7 +58,7 @@ public sealed partial class CorruptionApi : IDisposable
         }
         catch (Exception ex)
         {
-            Plugin.Log.Error(ex, $"{name} failed.");
+            Plugin.Log.Error(ex, $"{name} 失败。");
             return onError;
         }
     }
@@ -72,7 +72,7 @@ public sealed partial class CorruptionApi : IDisposable
         }
         catch (Exception ex)
         {
-            Plugin.Log.Error(ex, $"A {name} subscriber failed.");
+            Plugin.Log.Error(ex, $"A {name} 订阅失败。");
         }
     }
 

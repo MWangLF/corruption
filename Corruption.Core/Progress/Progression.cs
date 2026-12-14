@@ -23,6 +23,18 @@ public static class Progression
         _ => Tier.Fallen,
     };
 
+    /// The tier's name for UI. The enum names stay English for saves and the plugin API.
+    public static string TierName(Tier tier) => tier switch
+    {
+        Tier.Pure => "纯洁",
+        Tier.Curious => "好奇",
+        Tier.Tempted => "心动",
+        Tier.Tainted => "染污",
+        Tier.Corrupted => "腐化",
+        Tier.Depraved => "淫靡",
+        _ => "堕落",
+    };
+
     /// Applies XP, levelling as often as it pays for. XP beyond the cap isn't stored.
     public static XpResult AddXp(CharacterSave save, double amount, Balance b)
     {

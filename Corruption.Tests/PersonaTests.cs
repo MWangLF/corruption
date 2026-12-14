@@ -75,7 +75,7 @@ public class PersonaTests
 
     [Fact]
     public void AChoiceNeedsAPersonality()
-        => Assert.Equal("Pick a personality.", PersonaBook.Refusal(null, []));
+        => Assert.Equal("选一个性格。", PersonaBook.Refusal(null, []));
 
     [Fact]
     public void AtMostTwoTraits()

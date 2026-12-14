@@ -20,10 +20,10 @@ public sealed class WelcomeWindow : Window
 {
     private enum Step { Welcome, Profile, Persona, Body, Safety, Display, Done }
 
-    private static readonly string[] DifficultyNames = Enum.GetNames<Difficulty>();
-    private static readonly string[] DecayNames = Enum.GetNames<DecayMode>();
-    private static readonly string[] ClimaxNames = ["Automatic at 100", "By hand only"];
-    private static readonly string[] AnatomyNames = ["Not set", "Penis", "Vagina", "Both"];
+    private static readonly string[] DifficultyNames = ["轻松", "标准", "困难"];
+    private static readonly string[] DecayNames = ["关闭", "温和", "标准", "严苛"];
+    private static readonly string[] ClimaxNames = ["100 时自动", "仅手动"];
+    private static readonly string[] AnatomyNames = ["未设置", "阴茎", "阴道", "两者"];
 
     private readonly Settings settings;
     private readonly SceneService scene;
@@ -60,7 +60,7 @@ public sealed class WelcomeWindow : Window
     private static float Scale => ImGuiHelpers.GlobalScale;
 
     public WelcomeWindow(Settings settings, SceneService scene, Balance balance, CummyBridge cummy, BridgeHub bridges, Action openMainWindow)
-        : base("Welcome to Corruption###CorruptionWelcome", ImGuiWindowFlags.NoCollapse)
+        : base("欢迎使用 Corruption###CorruptionWelcome", ImGuiWindowFlags.NoCollapse)
     {
         this.settings = settings;
         this.scene = scene;
@@ -127,7 +127,7 @@ public sealed class WelcomeWindow : Window
         using var content = Theme.Content();
         if (scene.Engine is not { } engine)
         {
-            Theme.MutedText("Log in to a character to set up Corruption.");
+            Theme.MutedText("登录角色后才能设置 Corruption。");
             return;
         }
 
@@ -168,15 +168,15 @@ public sealed class WelcomeWindow : Window
     {
         ImGuiHelpers.ScaledDummy(4f);
         if (problem is { } text) ImGui.TextColored(Theme.Warning, text);
-        if (index > 0 && ImGui.Button("Back")) Move(-1);
+        if (index > 0 && ImGui.Button("返回")) Move(-1);
         if (index == 0)
         {
-            if (ImGui.Button("Later")) IsOpen = false;
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Closes this until your next login. Scenes can't earn until your profile is set up.");
+            if (ImGui.Button("稍后")) IsOpen = false;
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("关闭后直到下次登录都不再显示。档案设置完成前场景无法获得收益。");
         }
 
         var last = index == steps.Count - 1;
-        var label = last ? "Finish" : "Next";
+        var label = last ? "完成" : "下一步";
         Theme.AlignRight(Theme.IconButtonWidth(last ? FontAwesomeIcon.Check : FontAwesomeIcon.ArrowRight, label));
         if (Theme.PrimaryButton(last ? FontAwesomeIcon.Check : FontAwesomeIcon.ArrowRight, label))
         {
@@ -190,12 +190,12 @@ public sealed class WelcomeWindow : Window
         problem = null;
         if (by > 0 && steps[index] == Step.Body && pregnancy && !carry && !breed)
         {
-            problem = "Choose at least one pregnancy role, or leave pregnancy off.";
+            problem = "至少选择一个怀孕角色，或让怀孕保持关闭。";
             return;
         }
         if (by > 0 && steps[index] == Step.Persona && personality is null)
         {
-            problem = "Pick a personality.";
+            problem = "选一个性格。";
             return;
         }
         index = Math.Clamp(index + by, 0, steps.Count - 1);
@@ -238,22 +238,22 @@ public sealed class WelcomeWindow : Window
         Theme.CardBox("hello", () =>
         {
             ImGui.SetWindowFontScale(1.3f);
-            ImGui.TextColored(Theme.PinkSoft, engine.Save.Setup is null ? "Welcome to Corruption" : "A few new things to set up");
+            ImGui.TextColored(Theme.PinkSoft, engine.Save.Setup is null ? "欢迎来到 Corruption" : "有几项新设置待处理");
             ImGui.SetWindowFontScale(1f);
             Theme.MutedWrapped(engine.Save.Setup is null
-                ? "Two players with Corruption earn XP and arousal while each plays an animation from mods they picked, standing close together. Levels take you through corruption tiers, climaxes layer your partner through Cummy, and everything runs on your own PC."
+                ? "两个装了 Corruption 的玩家，各自播放所选 mod 里的动画、靠近站在一起，就会获得经验值和兴奋度。升级会带你走过各个堕落层级，高潮会通过 Cummy 给你的伙伴叠层，一切都在你自己的电脑上运行。"
                 : Welcome.NeedsPersona(engine.Save)
-                    ? "Your profile is set up. Since then Corruption has gained personalities and traits: pick yours once, and it's locked with the rest of your profile. This takes a minute."
-                    : "Your profile is set up. Since then Corruption has gained anatomy, pregnancy and a few display choices. This takes a minute.");
+                    ? "你的档案已设置好。此后 Corruption 新增了性格和特质：选一次，就随档案其余部分一起锁定。只需一分钟。"
+                    : "你的档案已设置好。此后 Corruption 新增了身体构造、怀孕和几个显示选项。只需一分钟。");
         }, stripe: Theme.Pink);
 
         Theme.CardBox("consent", () =>
         {
-            Theme.Heading(FontAwesomeIcon.HandPaper, "Before you start");
-            Bullet("18+ only.");
-            Bullet("Being in an animation next to someone with Corruption is the opt-in. There's no request to accept.");
-            Bullet($"The safeword ({SafewordName()}) or /corr pause stops your XP, arousal, toys and climaxes at once.");
-            Bullet("Hide me, in the Nearby tab or /corr hide, stops other players seeing that you have Corruption.");
+            Theme.Heading(FontAwesomeIcon.HandPaper, "开始之前");
+            Bullet("仅 18+。");
+            Bullet("在装了 Corruption 的人旁边处于动画中，就算主动参与。没有需要接受的请求。");
+            Bullet($"安全词（{SafewordName()}）或 /corr pause 会同时停止你的经验值、兴奋度、玩具和高潮。");
+            Bullet("「附近」页里的「隐藏我」或 /corr hide，会让其他玩家看不到你装了 Corruption。");
         });
     }
 
@@ -263,34 +263,34 @@ public sealed class WelcomeWindow : Window
         {
             Theme.Icon(FontAwesomeIcon.Lock, Theme.Warning);
             ImGui.SameLine();
-            ImGui.TextColored(Theme.Warning, "Difficulty and decay are locked once you finish, until you reset your profile.");
-            Theme.MutedWrapped("Climax and arousal gain can be changed any time later, on the Profile page.");
+            ImGui.TextColored(Theme.Warning, "设置完成后，难度和衰减会被锁定，直到重置档案。");
+            Theme.MutedWrapped("高潮模式和兴奋度增益之后可随时在档案页更改。");
         });
         Theme.CardBox("difficulty", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Fire, "Difficulty");
+            Theme.Heading(FontAwesomeIcon.Fire, "难度");
             Theme.Choice("difficulty", DifficultyNames, ref difficulty);
             Theme.MutedText(ProfileSetup.Describe((Difficulty)difficulty));
         });
         Theme.CardBox("decay", () =>
         {
-            Theme.Heading(FontAwesomeIcon.HourglassHalf, "Decay");
+            Theme.Heading(FontAwesomeIcon.HourglassHalf, "衰减");
             Theme.Choice("decay", DecayNames, ref decay);
             Theme.MutedText(ProfileSetup.Describe((DecayMode)decay));
-            Theme.MutedText("Fading never drops you below the start of your current tier.");
+            Theme.MutedText("消退不会让你掉到当前层级的起点以下。");
         });
         Theme.CardBox("climax", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Heart, "Climax");
+            Theme.Heading(FontAwesomeIcon.Heart, "高潮");
             Theme.Choice("climax", ClimaxNames, ref climax);
-            Theme.MutedText(climax == 0 ? "You climax when arousal reaches 100, or earlier with /corr climax." : "Only /corr climax does it, from 70 arousal. Arousal holds at 100 until you do.");
+            Theme.MutedText(climax == 0 ? "兴奋度到 100 时你会高潮，也可用 /corr climax 提前。" : "只有 /corr climax 能触发，需 70 兴奋度。在那之前兴奋度停在 100。");
         });
         Theme.CardBox("gain", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Bolt, "Arousal gain");
+            Theme.Heading(FontAwesomeIcon.Bolt, "兴奋度增益");
             ImGui.SetNextItemWidth(220 * Scale);
             ImGui.SliderFloat("##gain", ref gain, (float)ProfileSetup.MinArousalGain, (float)ProfileSetup.MaxArousalGain, "%.2fx");
-            Theme.MutedText($"About {100 / (balance.ArousalPerTick * gain) * balance.TickSeconds / 60:0.#} minutes to climax in a quiet scene.");
+            Theme.MutedText($"在安静场景中约需 {100 / (balance.ArousalPerTick * gain) * balance.TickSeconds / 60:0.#} 分钟达到高潮。");
         });
     }
 
@@ -301,12 +301,12 @@ public sealed class WelcomeWindow : Window
         {
             Theme.Icon(FontAwesomeIcon.Lock, Theme.Warning);
             ImGui.SameLine();
-            ImGui.TextColored(Theme.Warning, "Your personality and traits are locked once you finish, until you reset your profile.");
-            Theme.MutedWrapped("Each one gives something and costs something. Easygoing does neither, if you'd rather play plain.");
+            ImGui.TextColored(Theme.Warning, "设置完成后，你的性格和特质会被锁定，直到重置档案。");
+            Theme.MutedWrapped("每种都给点什么、也拿点什么。「随和」两样都不做，如果你想玩得简单些。");
         });
-        Theme.CardBox("personalities", () =>
+        Theme.CardBox("性格", () =>
         {
-            Theme.Heading(FontAwesomeIcon.TheaterMasks, "Personality: pick one");
+            Theme.Heading(FontAwesomeIcon.TheaterMasks, "性格：选一个");
             foreach (var p in PersonaCatalog.Personalities)
             {
                 if (ImGui.RadioButton($"{p.Name}##p{p.Id}", personality == p.Id)) personality = p.Id;
@@ -315,7 +315,7 @@ public sealed class WelcomeWindow : Window
         });
         Theme.CardBox("traits", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Star, $"Traits: up to {PersonaCatalog.MaxTraits} ({traits.Count} picked)");
+            Theme.Heading(FontAwesomeIcon.Star, $"特质：最多 {PersonaCatalog.MaxTraits} 个（已选 {traits.Count} 个）");
             foreach (var t in PersonaCatalog.Traits)
             {
                 var on = traits.Contains(t.Id);
@@ -330,7 +330,7 @@ public sealed class WelcomeWindow : Window
                 if (t.Role != ItemRole.Anyone)
                 {
                     ImGui.SameLine();
-                    Theme.MutedText(t.Role == ItemRole.Carry ? "(needs pregnancy as a carrier)" : "(needs pregnancy as a breeder)");
+                    Theme.MutedText(t.Role == ItemRole.Carry ? "（需以携带方开启怀孕）" : "（需以播种方开启怀孕）");
                 }
                 DrawEffects(t);
             }
@@ -341,7 +341,7 @@ public sealed class WelcomeWindow : Window
     private static void DrawEffects(PersonaDef persona)
     {
         ImGui.Indent();
-        if (persona.Upside.Length == 0) Theme.MutedText("No bonus and no drawback");
+        if (persona.Upside.Length == 0) Theme.MutedText("没有加成也没有惩罚");
         else
         {
             ImGui.TextColored(Theme.Good, $"+ {persona.Upside}");
@@ -354,41 +354,41 @@ public sealed class WelcomeWindow : Window
     {
         Theme.CardBox("anatomy", () =>
         {
-            Theme.Heading(FontAwesomeIcon.User, "Your anatomy");
+            Theme.Heading(FontAwesomeIcon.User, "你的生理");
             Theme.Choice("anatomy", AnatomyNames, ref anatomy);
-            Theme.MutedWrapped("When you climax, partners' clients aim from here: your penis tip or your vagina. Both shoots from the penis. Not set guesses from your skeleton's bones.");
+            Theme.MutedWrapped("你高潮时，伙伴的客户端从这里瞄准：你的阴茎顶端或你的阴道。选「两者」时都由阴茎射出。未设置则按你骨架的骨骼来猜。");
         });
 
         Theme.CardBox("pregnancy", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Seedling, "Pregnancy");
-            ImGui.Checkbox("Turn on pregnancy", ref pregnancy);
-            Theme.MutedWrapped("A 7-day cycle, conception from a breeder's cum shot at the groin, a 14-day pregnancy with cravings and a baby that grows on your profile, then a birth. Turn it on or off any time in Settings.");
+            Theme.Heading(FontAwesomeIcon.Seedling, "怀孕");
+            ImGui.Checkbox("开启怀孕", ref pregnancy);
+            Theme.MutedWrapped("7 天周期，只有播种方内射进阴道才会受孕，14 天孕期带嘴馋，宝宝会在你的档案上成长，然后分娩。随时可在设置里开启或关闭。");
             if (!pregnancy) return;
 
             var pregnant = PregnancyBook.IsConfirmed(engine.Save.Pregnancy);
             if (pregnant) ImGui.BeginDisabled();
-            ImGui.Checkbox("I can carry", ref carry);
+            ImGui.Checkbox("我可怀孕", ref carry);
             ImGui.SameLine();
-            ImGui.Checkbox("I can breed", ref breed);
+            ImGui.Checkbox("我可播种", ref breed);
             if (pregnant)
             {
                 ImGui.EndDisabled();
-                Theme.MutedText("You're pregnant, so your roles stay as they are until the birth.");
+                Theme.MutedText("你已怀孕，所以角色会保持现状，直到分娩。");
             }
             if (carry && !engine.Save.Pregnancy.Enabled)
             {
                 ImGui.SetNextItemWidth(160 * Scale);
-                ImGui.SliderInt("Today's cycle day", ref cycleDay, 1, CycleClock.Length);
+                ImGui.SliderInt("今天的周期日", ref cycleDay, 1, CycleClock.Length);
                 ImGui.SameLine();
-                Theme.MutedText(CycleClock.PhaseOf(cycleDay).Phase.ToString());
+                Theme.MutedText(CycleClock.PhaseName(CycleClock.PhaseOf(cycleDay).Phase));
             }
             if (carry)
             {
                 ImGui.SetNextItemWidth(200 * Scale);
-                ImGui.SliderFloat("Conception chance", ref chance, (float)PregnancyBook.MinChanceFactor, (float)PregnancyBook.MaxChanceFactor, "×%.2f",
+                ImGui.SliderFloat("受孕几率", ref chance, (float)PregnancyBook.MinChanceFactor, (float)PregnancyBook.MaxChanceFactor, "×%.2f",
                     ImGuiSliderFlags.Logarithmic);
-                Theme.MutedText($"×1 is normal: up to {CycleClock.PhaseOf(5).ConceptionChance:P0} on ovulation day.");
+                Theme.MutedText($"×1 为正常值：排卵日最高 {CycleClock.PhaseOf(5).ConceptionChance:P0}。");
             }
         });
     }
@@ -398,20 +398,20 @@ public sealed class WelcomeWindow : Window
         Theme.CardBox("cummy", () =>
         {
             Theme.Heading(FontAwesomeIcon.Tint, "Cummy");
-            ImGui.Checkbox("Get layered when a partner climaxes", ref layered);
-            Theme.MutedWrapped("Your own Cummy layers the part of you nearest your partner's genitals when their climax counts. No pairing is needed, and the parts you block in Cummy are skipped. Pregnancy needs this on. With Cummy's plugin API 5 you can also lick a partner clean after you climax.");
+            ImGui.Checkbox("伙伴高潮时获得叠层", ref layered);
+            Theme.MutedWrapped("你自己的 Cummy 会在伙伴的高潮计入时，把你身上最靠近其性器的部位叠层。无需配对，你在 Cummy 里屏蔽的部位会被跳过。怀孕需要开启此项。配合 Cummy 插件 API 5，你还能在高潮后把伙伴舔干净。");
             ImGui.TextColored(cummy.CanLayerSelf ? Theme.Good : Theme.Warning, $"Cummy: {cummy.Status}");
         });
         Theme.CardBox("safeword", () =>
         {
-            Theme.Heading(FontAwesomeIcon.HandPaper, "Safeword");
-            ImGui.TextUnformatted($"{SafewordName()}, or /corr pause");
-            Theme.MutedWrapped("Stops scene XP, arousal, climaxes and toys at once, and shows nearby players you've paused. /corr resume continues. Change the key in Settings.");
+            Theme.Heading(FontAwesomeIcon.HandPaper, "安全词");
+            ImGui.TextUnformatted($"{SafewordName()}，或 /corr pause");
+            Theme.MutedWrapped("同时停止场景经验值、兴奋度、高潮和玩具，并告知附近玩家你已暂停。/corr resume 继续。可在设置里改按键。");
         });
         Theme.CardBox("hide", () =>
         {
-            Theme.Heading(FontAwesomeIcon.EyeSlash, "Privacy");
-            Theme.MutedWrapped("Only players with Corruption who are synced with you through Lightless or similar see your level, arousal and pregnancy. Hide me, in Nearby, hides you from them too, and scenes can't earn while you're hidden.");
+            Theme.Heading(FontAwesomeIcon.EyeSlash, "隐私");
+            Theme.MutedWrapped("只有通过 Lightless 或类似服务与你同步、且装了 Corruption 的玩家，才能看到你的等级、兴奋度和怀孕。在「附近」里用「隐藏我」也能对他们隐藏，隐藏期间场景无法获得收益。");
         });
     }
 
@@ -419,45 +419,45 @@ public sealed class WelcomeWindow : Window
     {
         Theme.CardBox("display", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Eye, "How it shows");
-            ImGui.Checkbox("Show the HUD", ref hud);
+            Theme.Heading(FontAwesomeIcon.Eye, "显示方式");
+            ImGui.Checkbox("显示 HUD", ref hud);
             ImGui.SameLine();
-            ImGui.Checkbox("Always during scenes", ref hudInScenes);
-            Theme.MutedText("A small window with your level, arousal and scene. /corr hud toggles it.");
-            ImGui.Checkbox("Text above my nameplate", ref plateOwn);
+            ImGui.Checkbox("场景中始终显示", ref hudInScenes);
+            Theme.MutedText("小窗口，显示你的等级、兴奋度和场景。/corr hud 可开关。");
+            ImGui.Checkbox("在我名牌上方显示文字", ref plateOwn);
             ImGui.SameLine();
-            ImGui.Checkbox("Above other players' nameplates", ref platePartners);
-            Theme.MutedText("Your tier, level and arousal. Only synced Corruption players see it.");
-            ImGui.Checkbox("Show my state as Moodles statuses", ref moodles);
-            Theme.MutedWrapped("Aroused, Marked, Pregnant and more, visible to synced players with Moodles. Needs Moodles' \"Allow other plugins\" setting.");
+            ImGui.Checkbox("显示在其他玩家名牌之上", ref platePartners);
+            Theme.MutedText("你的层级、等级和兴奋度。只有已同步的 Corruption 玩家能看到。");
+            ImGui.Checkbox("把我的状态显示为 Moodles 状态", ref moodles);
+            Theme.MutedWrapped("兴奋、标记、已怀孕等，对已同步且装了 Moodles 的玩家可见。需要 Moodles 的「允许其他插件」设置。");
         });
-        Theme.MutedWrapped("Tier visuals, toys through Intiface and the rest are in Settings, under Bridges.");
+        Theme.MutedWrapped("层级外观、通过 Intiface 的玩具以及其他，都在设置的「桥接」下。");
     }
 
     private void DrawDone(SceneEngine engine)
     {
         Theme.CardBox("summary", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Check, "Ready");
+            Theme.Heading(FontAwesomeIcon.Check, "准备就绪");
             if (engine.Save.Setup is null)
             {
-                Line("Difficulty", ((Difficulty)difficulty).ToString());
-                Line("Decay", ((DecayMode)decay).ToString());
-                Line("Climax", ClimaxNames[climax]);
-                Line("Arousal gain", $"{gain:0.##}x");
+                Line("难度", ProfileSetup.Name((Difficulty)difficulty));
+                Line("衰减", ProfileSetup.Name((DecayMode)decay));
+                Line("高潮", ClimaxNames[climax]);
+                Line("兴奋度增益", $"{gain:0.##}x");
             }
             if (steps.Contains(Step.Persona))
             {
-                Line("Personality", PersonaCatalog.FindPersonality(personality)?.Name ?? "Not picked");
-                Line("Traits", traits.Count == 0 ? "None" : string.Join(", ", traits.Select(id => PersonaCatalog.FindTrait(id)?.Name ?? id)));
+                Line("性格", PersonaCatalog.FindPersonality(personality)?.Name ?? "未选择");
+                Line("特质", traits.Count == 0 ? "无" : string.Join("、", traits.Select(id => PersonaCatalog.FindTrait(id)?.Name ?? id)));
             }
-            Line("Anatomy", AnatomyNames[anatomy]);
-            Line("Pregnancy", !pregnancy ? "Off" : carry && breed ? "Can carry and breed" : carry ? "Can carry" : "Can breed");
-            Line("Layered by partners", layered ? "On" : "Off");
-            Line("HUD and nameplate", $"{(hud ? "HUD" : "No HUD")}, {(plateOwn ? "your text on" : "your text off")}");
-            Line("Moodles", moodles ? "On" : "Off");
+            Line("生理", AnatomyNames[anatomy]);
+            Line("怀孕", !pregnancy ? "关闭" : carry && breed ? "可怀可播种" : carry ? "可怀" : "可播种");
+            Line("被伙伴叠层", layered ? "开启" : "关闭");
+            Line("HUD 与名牌", $"{(hud ? "显示 HUD" : "不显示 HUD")}，{(plateOwn ? "名牌文字开启" : "名牌文字关闭")}");
+            Line("Moodles", moodles ? "开启" : "关闭");
         }, stripe: Theme.Good);
-        Theme.MutedWrapped("Next: tick the folders and mods that count in the Acts tab, then play an animation next to someone with Corruption.");
+        Theme.MutedWrapped("下一步：在表演页勾选要计入的文件夹和 mod，然后在装了 Corruption 的人旁边播放动画。");
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

@@ -18,8 +18,8 @@ public static class BabyIllustration
 
     private static readonly string[] Sizes =
     [
-        "a poppy seed", "a sesame seed", "a lentil", "a blueberry", "a raspberry", "a grape", "a strawberry",
-        "a plum", "a peach", "a lemon", "an avocado", "a mango", "a papaya", "a watermelon",
+        "罂粟籽大小", "芝麻大小", "小扁豆大小", "蓝莓大小", "树莓大小", "葡萄大小", "草莓大小",
+        "李子大小", "桃子大小", "柠檬大小", "牛油果大小", "芒果大小", "木瓜大小", "西瓜大小",
     ];
 
     /// What the baby is about the size of, on this day of the 14.

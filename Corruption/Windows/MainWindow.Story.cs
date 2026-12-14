@@ -23,58 +23,58 @@ public sealed partial class MainWindow
         Theme.CardBox("story", () =>
         {
             ImGui.SetNextItemOpen(storyOpen, ImGuiCond.Once);
-            storyOpen = ImGui.CollapsingHeader("Your story");
+            storyOpen = ImGui.CollapsingHeader("你的故事");
             if (!storyOpen) return;
 
             var current = engine.Status.SceneStartedUtc is { } started ? (now - started).TotalSeconds : 0;
-            Section(FontAwesomeIcon.Fire, "Scenes", Theme.Pink,
-                (Duration(Stat(GoalKind.SceneSeconds)), "in scenes"),
-                (Duration(Math.Max(save.LongestSceneSeconds, current)), "longest scene"),
-                (Stat(GoalKind.ActiveDays).ToString(), "days with a scene"),
-                (save.SeenPartners.Count.ToString(), "partners met"),
-                (save.SeenActs.Count.ToString(), "animations tried"));
+            Section(FontAwesomeIcon.Fire, "场景", Theme.Pink,
+                (Duration(Stat(GoalKind.SceneSeconds)), "场景内"),
+                (Duration(Math.Max(save.LongestSceneSeconds, current)), "最长场景"),
+                (Stat(GoalKind.ActiveDays).ToString(), "有场景的天数"),
+                (save.SeenPartners.Count.ToString(), "伙伴相遇"),
+                (save.SeenActs.Count.ToString(), "已尝试动画数"));
 
-            Section(FontAwesomeIcon.Heart, "Climaxes", Theme.PinkSoft,
-                (Stat(GoalKind.Climaxes).ToString(), "climaxes"),
-                (Stat(GoalKind.PartnerClimaxes).ToString(), "partners' climaxes"),
-                (Stat(GoalKind.ClimaxesTogether).ToString(), "together"),
-                (Duration(Stat(GoalKind.EdgedSeconds)), "edged at 100"));
+            Section(FontAwesomeIcon.Heart, "高潮数", Theme.PinkSoft,
+                (Stat(GoalKind.Climaxes).ToString(), "高潮次数"),
+                (Stat(GoalKind.PartnerClimaxes).ToString(), "伙伴的高潮"),
+                (Stat(GoalKind.ClimaxesTogether).ToString(), "一起高潮"),
+                (Duration(Stat(GoalKind.EdgedSeconds)), "100 兴奋度持续"));
 
-            Section(FontAwesomeIcon.Tint, "Loads", Theme.VioletSoft,
-                (Stat(GoalKind.LayersReceived).ToString(), "loads taken"),
-                (Stat(GoalKind.Climaxes).ToString(), "loads given"),
-                (engine.LayersWorn.ToString(), "layers worn now"));
+            Section(FontAwesomeIcon.Tint, "精液", Theme.VioletSoft,
+                (Stat(GoalKind.LayersReceived).ToString(), "承受次数"),
+                (Stat(GoalKind.Climaxes).ToString(), "射出次数"),
+                (engine.LayersWorn.ToString(), "当前穿着层数"));
             DrawLayeredNow();
 
-            Section(FontAwesomeIcon.Eye, "Watched", Theme.Violet,
-                (Duration(Stat(GoalKind.WatchedSeconds)), "watched"),
-                (Duration(Stat(GoalKind.CrowdSeconds)), "by a crowd of 3+"));
+            Section(FontAwesomeIcon.Eye, "被观看", Theme.Violet,
+                (Duration(Stat(GoalKind.WatchedSeconds)), "被观看时长"),
+                (Duration(Stat(GoalKind.CrowdSeconds)), "被 3+ 人围观"));
 
             var p = save.Pregnancy;
             if (p.Enabled || p.Births > 0 || p.Fathered > 0)
             {
-                Section(FontAwesomeIcon.Baby, "Family", Theme.Pink,
-                    (p.Conceptions.ToString(), "conceptions"),
-                    (p.Births.ToString(), p.Births == 1 ? "baby born" : "babies born"),
-                    (p.Fathered.ToString(), "children fathered"),
-                    (Stat(GoalKind.CravingsSatisfied).ToString(), "cravings met"));
+                Section(FontAwesomeIcon.Baby, "家庭", Theme.Pink,
+                    (p.Conceptions.ToString(), "受孕次数"),
+                    (p.Births.ToString(), p.Births == 1 ? "婴儿出生" : "出生婴儿"),
+                    (p.Fathered.ToString(), "所生孩子数"),
+                    (Stat(GoalKind.CravingsSatisfied).ToString(), "满足嘴馋"));
                 DrawBirthLog(p);
             }
 
             Section(FontAwesomeIcon.Gem, "Sins", Theme.PinkSoft,
-                (save.Wallet.Sins.ToString(), "now"),
-                (save.Wallet.EarnedTotal.ToString(), "earned"),
-                (save.Wallet.SpentTotal.ToString(), "spent"),
-                (Stat(GoalKind.ItemsUsed).ToString(), "items used"),
-                (save.Wallet.CheckInStreak.ToString(), "check-in streak"));
+                (save.Wallet.Sins.ToString(), "当前"),
+                (save.Wallet.EarnedTotal.ToString(), "累计获得"),
+                (save.Wallet.SpentTotal.ToString(), "累计花费"),
+                (Stat(GoalKind.ItemsUsed).ToString(), "已用物品"),
+                (save.Wallet.CheckInStreak.ToString(), "签到连续天数"));
 
             var earned = GoalCatalog.Achievements.Count(a => save.Goals.Achievements.Contains(a.Id));
-            Section(FontAwesomeIcon.Trophy, "Progress", Theme.Warning,
-                (save.Level.ToString(), Progression.TierOf(save.Level).ToString()),
-                (save.Prestige == 0 ? "0" : PrestigeRules.Label(save.Prestige, balance.StarsWithBonus), "stars"),
-                ($"{earned}/{GoalCatalog.Achievements.Count}", "achievements"),
-                (save.StreakDays.ToString(), "day streak"),
-                (engine.Bonds.Level == 0 ? "-" : engine.Bonds.Level.ToString(), "bond level"));
+            Section(FontAwesomeIcon.Trophy, "进度", Theme.Warning,
+                (save.Level.ToString(), Progression.TierName(Progression.TierOf(save.Level))),
+                (save.Prestige == 0 ? "0" : PrestigeRules.Label(save.Prestige, balance.StarsWithBonus), "星星"),
+                ($"{earned}/{GoalCatalog.Achievements.Count}", "成就"),
+                (save.StreakDays.ToString(), "连续天数"),
+                (engine.Bonds.Level == 0 ? "-" : engine.Bonds.Level.ToString(), "羁绊等级"));
         });
     }
 
@@ -86,10 +86,10 @@ public sealed partial class MainWindow
         {
             Theme.Icon(FontAwesomeIcon.Baby, Theme.Pink);
             ImGui.SameLine();
-            var father = birth.FatherKey.Length > 0 ? birth.FatherKey.Split('@')[0] : "unknown";
-            ImGui.TextUnformatted($"{birth.BornUtc.ToLocalTime():d MMM yyyy}");
+            var father = birth.FatherKey.Length > 0 ? birth.FatherKey.Split('@')[0] : "未知";
+            ImGui.TextUnformatted($"{birth.BornUtc.ToLocalTime():yyyy-MM-dd}");
             ImGui.SameLine();
-            Theme.MutedWrapped($"father {father}, after {(birth.BornUtc - birth.ConceivedUtc).TotalDays:0} days");
+            Theme.MutedWrapped($"父亲：{father}，历时 {(birth.BornUtc - birth.ConceivedUtc).TotalDays:0} 天");
         }
         ImGuiHelpers.ScaledDummy(4f);
     }
@@ -149,6 +149,6 @@ public sealed partial class MainWindow
     private static string Duration(double seconds)
     {
         var span = TimeSpan.FromSeconds(Math.Max(0, seconds));
-        return span.TotalHours >= 1 ? $"{(int)span.TotalHours}h {span.Minutes}m" : $"{span.Minutes}m";
+        return span.TotalHours >= 1 ? $"{(int)span.TotalHours} 小时 {span.Minutes} 分" : $"{span.Minutes} 分钟";
     }
 }

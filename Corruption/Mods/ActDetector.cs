@@ -93,13 +93,13 @@ public sealed class ActDetector(PenumbraIpc penumbra, ActsService acts, EmoteInd
             var command = emotes.CommandOfMode(pose.EmoteMode);
             if (command is not null && acts.Candidates.Any(c => c.Command == command && c.Pose != pose
                     && acts.File.Find(c.ModDirectory) is not null))
-                NotServed = $"Your /{command} reads as pose {pose.EmoteMode}/{pose.Variant}, which isn't the one Corruption expects for it.";
+                NotServed = $"你的 /{command} 被读取为姿势 {pose.EmoteMode}/{pose.Variant}，与 Corruption 预期的姿势不一致。";
             return null;
         }
         var root = penumbra.TryGetModDirectory();
         if (string.IsNullOrEmpty(root) || Resolve(entry.Paths) is not { } resolved)
         {
-            NotServed = "Penumbra didn't say which animation files it plays for you, so this can't be checked.";
+            NotServed = "Penumbra 没有说明为你播放哪些动画文件，所以无法检查这一项。";
             return null;
         }
 
@@ -146,7 +146,7 @@ public sealed class ActDetector(PenumbraIpc penumbra, ActsService acts, EmoteInd
             if (lastCopyLogged != actual)
             {
                 lastCopyLogged = actual;
-                Plugin.Log.Information($"/{command} plays a copy of {act.ModName} / {act.DisplayName} ({actual}), counting it as that.");
+                Plugin.Log.Information($"/{command} 播放一份副本 {act.ModName} / {act.DisplayName} ({actual}），算作那个。");
             }
             return act;
         }
@@ -162,17 +162,17 @@ public sealed class ActDetector(PenumbraIpc penumbra, ActsService acts, EmoteInd
         var instead = ServedCheck.ServedInstead(root, candidate.Redirects, resolved, raceCode);
         var message = instead switch
         {
-            null => $"Penumbra didn't resolve {act.ModName}'s files for your race.",
-            "" => $"Penumbra says it plays the game's own animation here, not {act.ModName}'s.",
+            null => $"Penumbra 没有解析 {act.ModName}的种族文件。",
+            "" => $"Penumbra 说这里播放的是游戏自带动画，不是 {act.ModName}'s.",
             _ when instead.Contains(':') || instead.StartsWith('/')
-                => $"Penumbra plays {instead}, which isn't inside its mod folder, so Corruption can't match it to {act.ModName}.",
+                => $"Penumbra 播放 {instead}，它不在其 mod 文件夹内，所以 Corruption 无法将其与 {act.ModName}.",
             _ when instead.Equals(candidate.ModDirectory, StringComparison.OrdinalIgnoreCase)
-                => $"Penumbra plays a different option of {act.ModName} than the one Corruption knows for this pose. Re-scan your mods on the Acts page.",
-            _ => $"Penumbra plays {NameOf(instead)} instead of {act.ModName} for this animation. Give {act.ModName} a higher priority, or turn the other mod off.",
+                => $"Penumbra 播放的是另一个选项： {act.ModName} ，与 Corruption 为此姿势记录的版本不同。在表演页重新扫描 mod。",
+            _ => $"Penumbra 播放 {NameOf(instead)} 而非 {act.ModName} 用于此动画。给 {act.ModName} 更高优先级，或关掉另一个 mod。",
         };
         if (message == lastLogged) return message;
         lastLogged = message;
-        Plugin.Log.Information($"Act not detected: {message}\n{string.Join("\n", Explain(lastPose!.Value, raceCode))}");
+        Plugin.Log.Information($"未检测到表演: {message}\n{string.Join("\n", Explain(lastPose!.Value, raceCode))}");
         return message;
     }
 
@@ -188,24 +188,24 @@ public sealed class ActDetector(PenumbraIpc penumbra, ActsService acts, EmoteInd
     {
         var expected = acts.Candidates.Where(c => acts.File.Find(c.ModDirectory) is not null)
             .Select(c => $"  {c.ModName} / {c.Group} / {c.Option}: {c.Trigger}"
-                         + (c.Pose is { } p ? $" = pose {p.EmoteMode}/{p.Variant}" : ""))
+                         + (c.Pose is { } p ? $" = 姿势 {p.EmoteMode}/{p.Variant}" : ""))
             .Distinct();
         var lines = new List<string>
         {
-            $"Reason: {NotServed ?? "none found"}",
-            $"Emote state: {rawState}",
+            $"原因: {NotServed ?? "none found"}",
+            $"表情动作: {rawState}",
             lastPose is { } pose
-                ? $"Pose: {pose.EmoteMode}/{pose.Variant} (/{emotes.CommandOfMode(pose.EmoteMode) ?? "?"})"
-                : "Pose: not in a looping emote",
-            $"Race: {lastRace ?? "unknown"}",
-            $"Copied animation: {CopiedFrom ?? "none"}",
-            $"Penumbra: {(penumbra.IsAvailable ? "available" : "unavailable")}, mod folder {penumbra.TryGetModDirectory()}",
-            "Picked animations:",
+                ? $"姿势：{pose.EmoteMode}/{pose.Variant} (/{emotes.CommandOfMode(pose.EmoteMode) ?? "?"})"
+                : "姿势：不在循环表情动作中",
+            $"种族：{lastRace ?? "未知"}",
+            $"已复制动画: {CopiedFrom ?? "none"}",
+            $"Penumbra：{(penumbra.IsAvailable ? "可用" : "不可用")}，模组文件夹 {penumbra.TryGetModDirectory()}",
+            "已选动画：",
         };
         lines.AddRange(expected);
         if (lastPose is { } current)
         {
-            lines.Add("For this pose:");
+            lines.Add("此姿势:");
             lines.AddRange(Explain(current, lastRace));
         }
         return string.Join("\n", lines);
@@ -230,7 +230,7 @@ public sealed class ActDetector(PenumbraIpc penumbra, ActsService acts, EmoteInd
             var resolved = Resolve(paths);
             var served = resolved is not null && ServedCheck.IsServed(root, candidate.ModDirectory, candidate.Redirects, resolved, raceCode);
             var picked = acts.File.Find(candidate.ModDirectory) is not null;
-            yield return $"{candidate.ModName} / {candidate.Group} / {candidate.Option}: served={served}, mod picked={picked}";
+            yield return $"{candidate.ModName} / {candidate.Group} / {candidate.Option}：正在提供={served}，已选 mod={picked}";
             foreach (var path in paths)
                 yield return $"    {path} -> {(resolved is not null && resolved.TryGetValue(path, out var actual) ? actual : "?")}";
         }

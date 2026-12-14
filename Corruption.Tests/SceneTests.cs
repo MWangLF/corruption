@@ -575,20 +575,20 @@ public class SceneEngineTests
         var r = new EngineRig { Playing = false };
         r.Save.Arousal = 80;
         r.Run(1);
-        Assert.Contains("no verified scene", r.Engine.TryManualClimax(r.Now));
+        Assert.Contains("没有已验证的场景", r.Engine.TryManualClimax(r.Now));
 
         r.Playing = true;
         r.Save.Arousal = 50;
         r.Run(1);
-        Assert.Contains("at least 70", r.Engine.TryManualClimax(r.Now));
+        Assert.Contains("至少要达到 70", r.Engine.TryManualClimax(r.Now));
 
         r.Save.Arousal = 80;
         r.Save.RefractoryUntilUtc = r.Now.AddSeconds(30);
-        Assert.Contains("recovering", r.Engine.TryManualClimax(r.Now));
+        Assert.Contains("恢复", r.Engine.TryManualClimax(r.Now));
 
         r.Save.RefractoryUntilUtc = default;
         r.Engine.Pause();
-        Assert.Contains("paused", r.Engine.TryManualClimax(r.Now));
+        Assert.Contains("已暂停", r.Engine.TryManualClimax(r.Now));
     }
 
     [Fact]
@@ -827,7 +827,7 @@ public class SceneEngineTests
         r.BobVisible = false;
         r.Run(1);
         Assert.Equal(10, r.Save.Level);
-        Assert.Contains(r.Host.Notes, n => n.Contains("fading"));
+        Assert.Contains(r.Host.Notes, n => n.Contains("正在消退"));
     }
 
     // ── Hiding ─────────────────────────────────────────────────────────────────
@@ -884,7 +884,7 @@ public class SceneEngineTests
     {
         var r = new EngineRig();
         r.Run(25);
-        Assert.Single(r.Host.Notes, n => n.Contains("Achievement unlocked: First Taste"));
+        Assert.Single(r.Host.Notes, n => n.Contains("成就解锁：初次品尝"));
         Assert.Single(r.Host.Celebrated, c => c.Kind == RewardKind.Achievement);
         Assert.Contains("first_taste", r.Save.Goals.Achievements);
     }
@@ -926,10 +926,10 @@ public class SceneEngineTests
         var before = r.Save.Xp;
         Assert.Null(r.Engine.TryManualClimax(r.Now));
         r.Run(1);
-        Assert.Contains(r.Host.Notes, n => n.Contains("Daily goal done"));
+        Assert.Contains(r.Host.Notes, n => n.Contains("每日目标完成"));
         Assert.Equal((150 + 50) * 1.5, r.Save.Xp - before, 6);
         var reward = Assert.Single(r.Host.Celebrated, c => c.Kind == RewardKind.Daily);
-        Assert.Equal(("Climax", 75.0), (reward.Title, reward.Xp));
+        Assert.Equal(("高潮一次", 75.0), (reward.Title, reward.Xp));
     }
 
     [Fact]

@@ -27,7 +27,7 @@ public sealed class RewardPopup : Window
     private GoalReward? showing;
     private DateTime shownAt;
 
-    public RewardPopup(Settings settings) : base("Corruption reward###CorruptionReward", PopupFlags)
+    public RewardPopup(Settings settings) : base("Corruption 奖励###CorruptionReward", PopupFlags)
     {
         this.settings = settings;
         RespectCloseHotkey = false;
@@ -83,12 +83,12 @@ public sealed class RewardPopup : Window
         var scale = ImGuiHelpers.GlobalScale;
         var (icon, color, heading) = reward.Kind switch
         {
-            RewardKind.Achievement => (FontAwesomeIcon.Trophy, Theme.Warning, "Achievement unlocked"),
-            RewardKind.Weekly => (FontAwesomeIcon.CalendarAlt, Theme.Violet, "Weekly goal complete"),
-            RewardKind.Tier => (FontAwesomeIcon.Fire, Theme.TierColor(Enum.TryParse<Tier>(reward.Title, out var tier) ? tier : Tier.Pure), "New tier"),
-            RewardKind.Title => (FontAwesomeIcon.Crown, Theme.Warning, "Title unlocked"),
-            RewardKind.Scene => (FontAwesomeIcon.Heart, Theme.Pink, "Scene over"),
-            _ => (FontAwesomeIcon.Sun, Theme.Pink, "Daily goal complete"),
+            RewardKind.Achievement => (FontAwesomeIcon.Trophy, Theme.Warning, "成就解锁"),
+            RewardKind.Weekly => (FontAwesomeIcon.CalendarAlt, Theme.Violet, "每周目标完成"),
+            RewardKind.Tier => (FontAwesomeIcon.Fire, Theme.TierColor(Enum.TryParse<Tier>(reward.Title, out var tier) ? tier : Tier.Pure), "新层级"),
+            RewardKind.Title => (FontAwesomeIcon.Crown, Theme.Warning, "称号已解锁"),
+            RewardKind.Scene => (FontAwesomeIcon.Heart, Theme.Pink, "场景结束"),
+            _ => (FontAwesomeIcon.Sun, Theme.Pink, "每日目标完成"),
         };
 
         ImGui.Dummy(new Vector2(280 * scale, 0));
@@ -101,7 +101,9 @@ public sealed class RewardPopup : Window
         if (reward.Kind != RewardKind.Scene)
         {
             ImGui.SetWindowFontScale(1.2f);
-            ImGui.TextUnformatted(reward.Title);
+            ImGui.TextUnformatted(reward.Kind == RewardKind.Tier && Enum.TryParse<Tier>(reward.Title, out var shownTier)
+                ? Progression.TierName(shownTier)
+                : reward.Title);
             ImGui.SetWindowFontScale(1f);
         }
         if (reward.Xp > 0) Theme.MutedText($"+{reward.Xp:0} XP");

@@ -76,7 +76,7 @@ public sealed partial class SceneEngine
 
     private string Logged(DateTime now, string plugin, string call, string outcome)
     {
-        var name = string.IsNullOrWhiteSpace(plugin) ? "Unnamed plugin" : plugin.Trim();
+        var name = string.IsNullOrWhiteSpace(plugin) ? "未命名插件" : plugin.Trim();
         pluginCalls[name] = new PluginCall(name, call, outcome, now);
         return outcome;
     }
@@ -115,7 +115,7 @@ public sealed partial class SceneEngine
         if (BreedRefusal(now, breeder, out var body) is { } refusal) return Logged(now, plugin, call, refusal);
         lastPluginBreed[breeder.Key] = now;
         if (PregnancyBook.IsSecret(save.Pregnancy)) return Logged(now, plugin, call, ApiOutcomes.Bred);
-        var source = string.IsNullOrWhiteSpace(plugin) ? "Unnamed plugin" : plugin.Trim();
+        var source = string.IsNullOrWhiteSpace(plugin) ? "未命名插件" : plugin.Trim();
         TryConceive(now, breeder, ConceptionChanceFor(now, breeder, body, factor), source);
         return Logged(now, plugin, call, ApiOutcomes.Bred);
     }
@@ -137,8 +137,8 @@ public sealed partial class SceneEngine
     /// Turns forced creampies on or off for this plugin. On needs the breeding consent; off always works.
     public string SetForceCreampieFromPlugin(DateTime now, bool on, string plugin)
     {
-        var name = string.IsNullOrWhiteSpace(plugin) ? "Unnamed plugin" : plugin.Trim();
-        var call = on ? "ForceCreampie on" : "ForceCreampie off";
+        var name = string.IsNullOrWhiteSpace(plugin) ? "未命名插件" : plugin.Trim();
+        var call = on ? "强制内射开" : "强制内射关";
         if (!on)
         {
             forcingCreampies.Remove(name);
@@ -166,7 +166,7 @@ public sealed partial class SceneEngine
         else if (amount > 0 && Arousal.InRefractory(save, now)) outcome = ApiOutcomes.Refractory;
         else
         {
-            var key = string.IsNullOrWhiteSpace(plugin) ? "Unnamed plugin" : plugin.Trim();
+            var key = string.IsNullOrWhiteSpace(plugin) ? "未命名插件" : plugin.Trim();
             var allowed = arousalAllowance.Allow(key, amount, now);
             var before = save.Arousal;
             save.Arousal = Math.Clamp(before + allowed, 0, 100);

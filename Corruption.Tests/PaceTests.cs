@@ -22,7 +22,7 @@ public class PaceTests
     {
         var r = Quiet();
         var seconds = 0;
-        while (!r.Host.Notes.Contains("You climaxed.") && seconds < 3600)
+        while (!r.Host.Notes.Contains("你高潮了。") && seconds < 3600)
         {
             r.Run(1);
             seconds++;
@@ -50,7 +50,7 @@ public class PaceTests
             xp += Gained(r, ref lastXp, ref lastLevel);
         }
 
-        var own = r.Host.Notes.Count(n => n == "You climaxed.");
+        var own = r.Host.Notes.Count(n => n == "你高潮了。");
         var theirs = r.Host.Notes.Count(n => n == "Bob B climaxed.");
         var events = own * r.Balance.ClimaxXp + theirs * r.Balance.ClimaxXp * r.Balance.PartnerClimaxShare
                      + r.Host.Layers.Count(l => true) * r.Balance.LayerXp;
@@ -83,7 +83,7 @@ public class PaceTests
             xp += Gained(r, ref lastXp, ref lastLevel);
         }
 
-        var own = r.Host.Notes.Count(n => n == "You climaxed.");
+        var own = r.Host.Notes.Count(n => n == "你高潮了。");
         var theirs = r.Host.Notes.Count(n => n == "Bob B climaxed.");
         var goals = r.Host.Celebrated.Where(c => c.Kind is RewardKind.Daily or RewardKind.Weekly).Sum(c => c.Xp);
         var events = own * r.Balance.ClimaxXp + theirs * r.Balance.ClimaxXp * r.Balance.PartnerClimaxShare
@@ -114,7 +114,7 @@ public class PaceTests
             xp += Gained(r, ref lastXp, ref lastLevel);
         }
 
-        var own = r.Host.Notes.Count(n => n == "You climaxed.");
+        var own = r.Host.Notes.Count(n => n == "你高潮了。");
         var theirs = r.Host.Notes.Count(n => n == "Bob B climaxed.");
         var events = own * r.Balance.ClimaxXp * 1.3 + theirs * r.Balance.ClimaxXp * r.Balance.PartnerClimaxShare
                      + r.Host.Layers.Count * r.Balance.LayerXp;

@@ -177,7 +177,7 @@ public class SecretPregnancyTests
         Assert.True(PregnancyBook.IsSecret(p));
 
         PregnancyBook.Confirm(p, now);
-        Assert.Equal("You're pregnant.", PregnancyBook.HormoneTea(p, now));
+        Assert.Equal("你已怀孕。", PregnancyBook.HormoneTea(p, now));
     }
 
     [Fact]
@@ -300,7 +300,7 @@ public class SecretPregnancyEngineTests
         var conceived = new List<string>();
         r.Engine.Conceived += (name, world, source) => conceived.Add($"{name}@{world} {source}");
         Assert.Null(Use(r, ItemIds.PregnancyTest));
-        Assert.Contains($"Positive. You're pregnant with {r.Bob.Name}'s child.", r.Host.Notes);
+        Assert.Contains($"检测结果呈阳性。你怀的是 {r.Bob.Name} 的孩子。", r.Host.Notes);
         Assert.Equal([$"{r.Bob.Key} Milkers"], conceived);
         Assert.True(PregnancyBook.IsConfirmed(r.Save.Pregnancy));
         Assert.Equal(0, r.Save.Inventory.GetValueOrDefault(ItemIds.PregnancyTest));
@@ -315,7 +315,7 @@ public class SecretPregnancyEngineTests
         PregnancyBook.Enable(r.Save.Pregnancy, true, false, 5, r.Now);
         r.Run(1);
         Assert.Null(Use(r, ItemIds.PregnancyTest));
-        Assert.Contains("Negative. You aren't pregnant.", r.Host.Notes);
+        Assert.Contains("阴性。你没有怀孕。", r.Host.Notes);
         Assert.Equal(0, r.Save.Inventory.GetValueOrDefault(ItemIds.PregnancyTest));
     }
 
@@ -336,7 +336,7 @@ public class SecretPregnancyEngineTests
         r.Engine.Conceived += (_, _, _) => conceived++;
         r.Now = r.Now.AddDays(5);
         r.Run(1);
-        Assert.Contains($"Your belly is starting to show. You're pregnant with {r.Bob.Name}'s child.", r.Host.Notes);
+        Assert.Contains($"你的肚子开始显形了。你怀的是 {r.Bob.Name} 的孩子。", r.Host.Notes);
         Assert.Equal(1, conceived);
         Assert.True(PregnancyBook.IsConfirmed(r.Save.Pregnancy));
     }
@@ -415,7 +415,7 @@ public class ForcedCreampieTests
         Assert.Equal(ApiOutcomes.Ok, Force(r, true));
         Assert.True(r.Engine.ForcesCreampies);
         Assert.True(r.Engine.OwnBodyAt(r.Now).AlwaysInside);
-        Assert.Equal("ForceCreampie on", r.Engine.PluginCalls[0].Call);
+        Assert.Equal("强制内射开", r.Engine.PluginCalls[0].Call);
         Force(r, false);
         Assert.False(r.Engine.OwnBodyAt(r.Now).AlwaysInside);
     }

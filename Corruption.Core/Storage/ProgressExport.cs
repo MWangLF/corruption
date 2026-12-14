@@ -35,18 +35,18 @@ public sealed class ProgressExport
         }
         catch (JsonException)
         {
-            error = "That file isn't a Corruption progress export.";
+            error = "该文件不是 Corruption 的进度导出文件。";
             return null;
         }
 
         if (export is null || export.Format <= 0 || export.Save is null)
         {
-            error = "That file isn't a Corruption progress export.";
+            error = "该文件不是 Corruption 的进度导出文件。";
             return null;
         }
         if (export.Format > CurrentFormat)
         {
-            error = "That export was made by a newer version of Corruption. Update the plugin to import it.";
+            error = "该导出文件由更新版本的 Corruption 生成。请先更新插件再导入。";
             return null;
         }
         error = null;

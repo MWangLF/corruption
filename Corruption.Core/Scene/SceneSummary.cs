@@ -44,16 +44,16 @@ public static class SceneSummaries
     {
         var lines = new List<string> { $"{Length(summary.VerifiedSeconds)} · +{summary.Xp:0} XP · +{summary.Sins} Sins" };
         var events = new List<string>();
-        if (summary.OwnClimaxes > 0) events.Add(Count(summary.OwnClimaxes, "climax", "climaxes"));
-        if (summary.PartnerClimaxes > 0) events.Add(Count(summary.PartnerClimaxes, "partner climax", "partner climaxes"));
-        if (summary.PeakWatchers > 0) events.Add($"up to {Count(summary.PeakWatchers, "watcher", "watchers")}");
+        if (summary.OwnClimaxes > 0) events.Add(Count(summary.OwnClimaxes, "次高潮", "次高潮"));
+        if (summary.PartnerClimaxes > 0) events.Add(Count(summary.PartnerClimaxes, "伙伴高潮", "伙伴高潮"));
+        if (summary.PeakWatchers > 0) events.Add($"最多 {Count(summary.PeakWatchers, "人观看", "人观看")}");
         if (events.Count > 0) lines.Add(string.Join(" · ", events));
-        lines.Add(summary.Partners.Count > 0 ? $"With {Partners(summary)}" : "Alone");
+        lines.Add(summary.Partners.Count > 0 ? $"与 {Partners(summary)}" : "独自一人");
         return lines;
     }
 
     public static GoalReward Reward(SceneSummary summary)
-        => new(RewardKind.Scene, "Scene over", "", 0, string.Join("\n", Lines(summary)));
+        => new(RewardKind.Scene, "场景结束", "", 0, string.Join("\n", Lines(summary)));
 }
 
 /// A partner's history with this character: scenes, time together, and when.

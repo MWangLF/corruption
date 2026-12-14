@@ -119,8 +119,8 @@ public sealed class MoodlesService
         }
         catch (Exception ex)
         {
-            Plugin.Log.Warning($"Moodles call failed: {ex.Message}");
-            Problem = "Moodles isn't available, or is a version Corruption doesn't know.";
+            Plugin.Log.Warning($"Moodles 调用失败：{ex.Message}");
+            Problem = "Moodles 不可用，或是 Corruption 不认识的版本。";
             applied.Clear();
         }
     }
@@ -137,7 +137,7 @@ public sealed class MoodlesService
         }
         catch (Exception ex)
         {
-            Plugin.Log.Warning($"Moodles preview failed: {ex.Message}");
+            Plugin.Log.Warning($"Moodles 预览失败：{ex.Message}");
         }
     }
 
@@ -153,7 +153,7 @@ public sealed class MoodlesService
         var active = clientStatuses.InvokeFunc().Select(s => s.Id).ToHashSet();
         foreach (var kind in applied.Keys.Where(k => !active.Contains(Ids[k])).ToList())
         {
-            Plugin.Log.Debug($"Moodles no longer has {kind}; putting it back.");
+            Plugin.Log.Debug($"Moodles 中已没有 {kind}，正在重新应用。");
             applied.Remove(kind);
         }
     }
@@ -168,7 +168,7 @@ public sealed class MoodlesService
             Problem = null;
             return;
         }
-        Problem = "Moodles didn't accept Corruption's statuses. In Moodles' settings, turn on \"Allow other plugins to apply Moodles\".";
+        Problem = "Moodles 没有接受 Corruption 的状态。在 Moodles 设置里开启「允许其他插件应用 Moodles」。";
         applied.Clear();
     }
 
@@ -183,7 +183,7 @@ public sealed class MoodlesService
             foreach (var id in clientStatuses.InvokeFunc().Select(s => s.Id).Where(ours.Contains))
                 remove.InvokeAction(id, me);
         }
-        catch (Exception ex) { Plugin.Log.Debug($"Moodles leftover check failed: {ex.Message}"); }
+        catch (Exception ex) { Plugin.Log.Debug($"Moodles 残留检查失败： {ex.Message}"); }
     }
 
     /// Takes off every status Corruption put on, and nothing else.
@@ -198,7 +198,7 @@ public sealed class MoodlesService
         foreach (var kind in applied.Keys)
         {
             try { remove.InvokeAction(Ids[kind], me); }
-            catch (Exception ex) { Plugin.Log.Debug($"Moodles remove failed: {ex.Message}"); }
+            catch (Exception ex) { Plugin.Log.Debug($"Moodles 移除失败： {ex.Message}"); }
         }
         applied.Clear();
     }
@@ -208,18 +208,18 @@ public sealed class MoodlesService
     {
         var (title, description, type) = kind switch
         {
-            MoodleKind.Aroused => ($"Aroused {Roman(level)}", $"Arousal at {PlateComposer.ArousalNumber(arousal)}%.", Special),
+            MoodleKind.Aroused => ($"兴奋 {Roman(level)}", $"兴奋度达 {PlateComposer.ArousalNumber(arousal)}%.", Special),
             MoodleKind.Marked => AsSpecial(CumStatusText.Layers(layers)),
-            MoodleKind.Watched => ("Watched", "Someone's watching the scene.", Positive),
-            MoodleKind.Bonded => ("Bonded", "In a scene with their bonded partner.", Positive),
-            MoodleKind.Refractory => ("Refractory", "Recovering after a climax.", Negative),
-            MoodleKind.Fading => ("Fading", "Their corruption is fading.", Negative),
-            MoodleKind.Fertile => ("Fertile", "Their body is ready to conceive.", Special),
-            MoodleKind.Pregnant => ($"Pregnant: {(level == 1 ? "first" : level == 2 ? "second" : "third")} trimester", MoodlesPlan.PregnantDescription(father), Positive),
-            MoodleKind.Craving => ("Craving", "Craving something only a scene can give.", Special),
-            MoodleKind.Unsatisfied => ("Unsatisfied", "Yesterday's craving went unmet.", Negative),
+            MoodleKind.Watched => ("被观看", "有人正在看着这个场景。", Positive),
+            MoodleKind.Bonded => ("羁绊", "正与羁绊伙伴处于场景中。", Positive),
+            MoodleKind.Refractory => ("不应期", "高潮后正在恢复。", Negative),
+            MoodleKind.Fading => ("消退中", "堕落正在消退。", Negative),
+            MoodleKind.Fertile => ("易孕期", "身体已准备好受孕。", Special),
+            MoodleKind.Pregnant => ($"已怀孕：{(level == 1 ? "孕早期" : level == 2 ? "孕中期" : "孕晚期")}", MoodlesPlan.PregnantDescription(father), Positive),
+            MoodleKind.Craving => ("嘴馋", "渴望只有场景才能给予的东西。", Special),
+            MoodleKind.Unsatisfied => ("未满足", "昨天的嘴馋没有满足。", Negative),
             MoodleKind.Dripping => AsSpecial(CumStatusText.Creampie(level)),
-            _ => ("Recovering", "Recovering after giving birth.", Positive),
+            _ => ("恢复中", "分娩后正在恢复。", Positive),
         };
         return (TupleVersion, Ids[kind], icon ?? IconFor(kind), title, description, "", -1L, type, 1, 0, 0u, Guid.Empty, 0,
             applier, "", false);
@@ -272,7 +272,7 @@ public sealed class MoodlesService
                         result[kind] = pinned;
                         continue;
                     }
-                    Plugin.Log.Warning($"Moodles: the pinned {kind} icon {pinned} isn't a status icon any more; using its name list. Pick a new one in the Debug tab's icon browser.");
+                    Plugin.Log.Warning($"Moodles：固定的 {kind} icon {pinned} 已不再是状态图标；改用它的名称列表。在调试页的图标浏览器里另选一个。");
                 }
                 var icon = names.Select(n => byName.GetValueOrDefault(n)).FirstOrDefault(i => i != 0);
                 result[kind] = (int)(icon != 0 ? icon : fallback);
@@ -280,7 +280,7 @@ public sealed class MoodlesService
         }
         catch (Exception ex)
         {
-            Plugin.Log.Warning($"Couldn't read status icons: {ex.Message}");
+            Plugin.Log.Warning($"没能读取状态图标： {ex.Message}");
         }
         return result;
     }

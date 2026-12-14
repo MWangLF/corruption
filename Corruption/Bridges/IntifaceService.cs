@@ -35,7 +35,7 @@ public sealed class IntifaceService : IDisposable
         {
             if (!Uri.TryCreate(address, UriKind.Absolute, out var uri))
             {
-                LastError = "That isn't a valid address.";
+                LastError = "那不是有效地址。";
                 return;
             }
             await client.ConnectAsync(new ButtplugWebsocketConnector(uri), token);
@@ -44,7 +44,7 @@ public sealed class IntifaceService : IDisposable
         catch (Exception ex)
         {
             LastError = ex.Message;
-            Plugin.Log.Warning($"Couldn't connect to Intiface Central: {ex.Message}");
+            Plugin.Log.Warning($"无法连接到 Intiface Central： {ex.Message}");
         }
         finally
         {
@@ -63,7 +63,7 @@ public sealed class IntifaceService : IDisposable
     private async Task DisconnectAsync()
     {
         try { await client.DisconnectAsync(); }
-        catch (Exception ex) { Plugin.Log.Warning($"Error disconnecting from Intiface Central: {ex.Message}"); }
+        catch (Exception ex) { Plugin.Log.Warning($"从 Intiface Central 断开时出错： {ex.Message}"); }
     }
 
     /// 0 to 1 on every vibrate feature of every device. One device failing doesn't stop the others.
@@ -86,7 +86,7 @@ public sealed class IntifaceService : IDisposable
             foreach (var feature in device.GetFeaturesWithOutput(OutputType.Vibrate))
             {
                 try { await feature.RunOutputAsync(command, CancellationToken.None); }
-                catch (Exception ex) { Plugin.Log.Warning($"Couldn't vibrate {device.Name}: {ex.Message}"); }
+                catch (Exception ex) { Plugin.Log.Warning($"无法振动 {device.Name}: {ex.Message}"); }
             }
         }
     }
@@ -101,7 +101,7 @@ public sealed class IntifaceService : IDisposable
     private async Task StopAllAsync()
     {
         try { await client.StopAllDevicesAsync(CancellationToken.None); }
-        catch (Exception ex) { Plugin.Log.Warning($"Couldn't stop devices: {ex.Message}"); }
+        catch (Exception ex) { Plugin.Log.Warning($"没能停止设备： {ex.Message}"); }
     }
 
     public void Dispose()

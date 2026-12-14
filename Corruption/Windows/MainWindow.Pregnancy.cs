@@ -18,7 +18,7 @@ public sealed partial class MainWindow
     private int bellyKind;
     private string bellyFilter = "";
 
-    private static readonly string[] TrimesterNames = ["", "First", "Second", "Third"];
+    private static readonly string[] TrimesterNames = ["", "孕早期", "孕中期", "孕晚期"];
 
     private static Vector4 PhaseColor(CyclePhase phase) => phase switch
     {
@@ -42,16 +42,16 @@ public sealed partial class MainWindow
         else if (PregnancyBook.IsRecovering(p, now))
             Theme.CardBox("recovering", () =>
             {
-                Theme.Heading(FontAwesomeIcon.Heart, "Recovering");
-                Theme.MutedText($"Your cycle starts again in {ProfileTimers.Describe(p.RecoveryUntilUtc - now)}. Arousal builds a little slower until then.");
+                Theme.Heading(FontAwesomeIcon.Heart, "恢复中");
+                Theme.MutedText($"你的周期距离重启还有 {ProfileTimers.Describe(p.RecoveryUntilUtc - now)}。在那之前兴奋度积累得稍慢一些。");
             }, stripe: Theme.PinkSoft);
         else if (!PregnancyBook.ShowsCycle(p, now))
             Theme.CardBox("breeder", () =>
             {
-                Theme.Heading(FontAwesomeIcon.Seedling, "Pregnancy");
+                Theme.Heading(FontAwesomeIcon.Seedling, "怀孕");
                 Theme.MutedWrapped(ItemBook.Virile(save, now)
-                    ? "You can breed, and your Virility Tonic is working: partners who can carry are more likely to conceive from your climaxes."
-                    : "You can breed: partners who can carry may conceive when your climax counts in a scene with them.");
+                    ? "你能播种，且你的壮阳补剂正在生效：能怀的伙伴因你的高潮而受孕的几率更高。"
+                    : "你能播种：在与你同伴的场景里，你的高潮计入时，能携带的伙伴可能受孕。");
             }, stripe: Theme.Violet);
     }
 
@@ -68,25 +68,25 @@ public sealed partial class MainWindow
             ImGui.SameLine(0, 14 * Scale);
             ImGui.BeginGroup();
             ImGui.SetWindowFontScale(1.2f);
-            ImGui.TextColored(Theme.PinkSoft, $"{TrimesterNames[(int)stage]} trimester");
+            ImGui.TextColored(Theme.PinkSoft, TrimesterNames[(int)stage]);
             ImGui.SetWindowFontScale(1f);
-            Theme.Pill(left >= 1 ? $"{Math.Ceiling(left):0} days to go" : $"Due in {ProfileTimers.Describe(p.DueUtc.Value - now)}", Theme.Pink);
-            Theme.MutedText($"About the size of {BabyIllustration.SizeOn(days)}");
-            if (p.FatherKey is { } father) Theme.MutedText($"Father: {NameOf(father)}");
+            Theme.Pill(left >= 1 ? $"距离预产期 {Math.Ceiling(left):0} 天" : $"距离预产期 {ProfileTimers.Describe(p.DueUtc.Value - now)}", Theme.Pink);
+            Theme.MutedText($"大约相当于 {BabyIllustration.SizeOn(days)}");
+            if (p.FatherKey is { } father) Theme.MutedText($"父亲：{NameOf(father)}");
 
             ImGuiHelpers.ScaledDummy(4f);
             if (p.Craving is { } craving)
             {
                 Theme.Icon(p.CravingMet ? FontAwesomeIcon.CheckCircle : FontAwesomeIcon.Cookie, p.CravingMet ? Theme.Good : Theme.Warning);
                 ImGui.SameLine();
-                ImGui.TextUnformatted(p.CravingMet ? $"Craving satisfied: {CravingBook.Describe(craving)}" : $"Craving: {CravingBook.Describe(craving)}");
+                ImGui.TextUnformatted(p.CravingMet ? $"嘴馋已满足：{CravingBook.Describe(craving)}" : $"嘴馋：{CravingBook.Describe(craving)}");
             }
-            if (p.Unsatisfied) ImGui.TextColored(Theme.Warning, "Unsatisfied: arousal builds slower until you meet a craving.");
+            if (p.Unsatisfied) ImGui.TextColored(Theme.Warning, "未满足：在满足一次嘴馋之前，兴奋度积累更慢。");
             Theme.MutedText(stage switch
             {
-                PregnancyStage.First => "Arousal builds a little slower. Scenes pay ×1.1 XP.",
-                PregnancyStage.Second => "Desire: arousal builds ×1.25 as fast. Scenes pay ×1.1 XP.",
-                _ => "Arousal builds ×1.1 as fast. Scenes pay ×1.1 XP.",
+                PregnancyStage.First => "兴奋度累积稍慢。场景经验 ×1.1。",
+                PregnancyStage.Second => "欲望：兴奋度累积 ×1.25。场景经验 ×1.1。",
+                _ => "兴奋度累积 ×1.1。场景经验 ×1.1。",
             });
             ImGui.EndGroup();
         }, stripe: Theme.Pink);
@@ -112,13 +112,13 @@ public sealed partial class MainWindow
         DrawCycleStrip(day);
         ImGui.SameLine(0, 10f * Scale);
         ImGui.BeginGroup();
-        ImGui.TextColored(PhaseColor(phase.Phase), $"Day {day} · {phase.Phase}");
+        ImGui.TextColored(PhaseColor(phase.Phase), $"第 {day} 天 · {CycleClock.PhaseName(phase.Phase)}");
         Theme.MutedText(ItemBook.PreventsConception(save, now)
-            ? "Contraceptive working"
-            : $"{chance:P0} to conceive · next phase in {ProfileTimers.Describe(CycleClock.NextPhaseAt(p.CycleStartUtc, now) - now)}");
+            ? "避孕生效中"
+            : $"{chance:P0} ／受孕 · 下个阶段还有 {ProfileTimers.Describe(CycleClock.NextPhaseAt(p.CycleStartUtc, now) - now)}");
         ImGui.EndGroup();
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip($"Arousal ×{phase.ArousalFactor:0.##} today. Only a breeder's creampie in your pussy can make you pregnant.");
+            ImGui.SetTooltip($"今天的兴奋度倍率 ×{phase.ArousalFactor:0.##}。只有播种方内射进你的阴道才能让你怀孕。");
     }
 
     /// Seven dots, one per day, coloured by phase, with today ringed.
@@ -146,7 +146,7 @@ public sealed partial class MainWindow
     /// Pregnancy runs on real days, so this moves it along. Everything here changes the real save.
     private void DrawPregnancyDebug(SceneEngine engine)
     {
-        Theme.Heading(FontAwesomeIcon.Seedling, "Pregnancy");
+        Theme.Heading(FontAwesomeIcon.Seedling, "怀孕");
         var save = engine.Save;
         var p = save.Pregnancy;
         var now = DateTime.UtcNow;
@@ -182,7 +182,7 @@ public sealed partial class MainWindow
         {
             var days = PregnancyBook.DaysPregnant(p, now);
             Theme.MutedText($"Day {days:0.0} of {PregnancyBook.DaysLong:0}, due {p.DueUtc:g} UTC, father {p.FatherKey}");
-            Theme.MutedText($"Craving: {p.Craving?.ToString() ?? "none"} (day {p.CravingDay}), met {p.CravingMet}, unsatisfied {p.Unsatisfied}, scene seconds {p.CravingSeconds:0}");
+            Theme.MutedText($"嘴馋: {p.Craving?.ToString() ?? "none"} (day {p.CravingDay}), met {p.CravingMet}, unsatisfied {p.Unsatisfied}, scene seconds {p.CravingSeconds:0}");
             if (ImGui.Button("-1 day")) Shift(p, 1);
             ImGui.SameLine();
             if (ImGui.Button("+1 day")) Shift(p, -1);
@@ -227,19 +227,19 @@ public sealed partial class MainWindow
     private void DrawBellyPicker(PregnancyState p)
     {
         ImGuiHelpers.ScaledDummy(2f);
-        ImGui.TextColored(Theme.Pink, "Pregnancy belly");
-        var slot = new VisualSlot(p.Visuals, PregnancyVisualPlan.BellyKey, "Belly", Theme.Pink);
+        ImGui.TextColored(Theme.Pink, "怀孕腹部");
+        var slot = new VisualSlot(p.Visuals, PregnancyVisualPlan.BellyKey, "孕肚", Theme.Pink);
         p.Visuals.TryGetValue(slot.Key, out var choice);
         ImGui.SameLine();
-        Theme.MutedWrapped(choice is null ? "Nothing" : $"{(choice.Kind == VisualKind.Glamourer ? "Design" : "Mod")}: {choice.Name}{OptionsText(choice)}");
-        Theme.MutedWrapped("On for the whole pregnancy once it's confirmed, and off at the birth. While tier visuals are on, a trimester's own visual there goes on instead during that trimester. Synced players see it like any other change to your look.");
+        Theme.MutedWrapped(choice is null ? "无" : $"{(choice.Kind == VisualKind.Glamourer ? "设计" : "模组")}：{choice.Name}{OptionsText(choice)}");
+        Theme.MutedWrapped("确认怀孕后整个孕期开启，分娩时卸下。开启层级外观时，某个孕期的专属外观会在该孕期取代它。已同步的玩家看到它，就像看到你外观的其他变化一样。");
 
         ImGui.PushID("belly");
         if (Theme.Choice("bellyKind", VisualKindNames, ref bellyKind)) bellyFilter = "";
         switch (bellyKind)
         {
             case 0:
-                if (choice is not null && ImGui.Button("Clear the belly")) SetVisual(slot, null);
+                if (choice is not null && ImGui.Button("清空腹部")) SetVisual(slot, null);
                 break;
             case 1:
                 DrawDesignPicker(slot, ref bellyFilter);
@@ -256,46 +256,46 @@ public sealed partial class MainWindow
         var p = engine.Save.Pregnancy;
         Theme.CardBox("pregnancy", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Seedling, "Pregnancy");
+            Theme.Heading(FontAwesomeIcon.Seedling, "怀孕");
             if (!p.Enabled)
             {
-                Theme.MutedWrapped("Off. Turn it on for a 7-day cycle, conception in scenes, a 14-day pregnancy with cravings, and pregnancy items in the Shop. Nothing about it shows to others unless you choose Moodles, except to synced Corruption players.");
-                ImGui.Checkbox("I can carry", ref draftCarry);
+                Theme.MutedWrapped("已关闭。开启后有 7 天周期、场景受孕、带嘴馋的 14 天孕期，以及商店里的怀孕道具。除已同步的 Corruption 玩家（以及你启用的 Moodles 状态）外，其他人看不到任何相关信息。");
+                ImGui.Checkbox("我可怀孕", ref draftCarry);
                 ImGui.SameLine();
-                ImGui.Checkbox("I can breed", ref draftBreed);
+                ImGui.Checkbox("我可播种", ref draftBreed);
                 if (draftCarry)
                 {
                     ImGui.SetNextItemWidth(160 * Scale);
-                    ImGui.SliderInt("Today's cycle day", ref draftCycleDay, 1, CycleClock.Length);
+                    ImGui.SliderInt("今天的周期日", ref draftCycleDay, 1, CycleClock.Length);
                     ImGui.SameLine();
-                    Theme.MutedWrapped(CycleClock.PhaseOf(draftCycleDay).Phase.ToString());
+                    Theme.MutedWrapped(CycleClock.PhaseName(CycleClock.PhaseOf(draftCycleDay).Phase));
                 }
-                if (Theme.PrimaryButton(FontAwesomeIcon.Check, "Turn on")
+                if (Theme.PrimaryButton(FontAwesomeIcon.Check, "开启")
                     && engine.EnablePregnancy(draftCarry, draftBreed, draftCycleDay, DateTime.UtcNow) is { } refusal)
                     Notifier.Info(refusal);
                 return;
             }
 
-            Theme.Pill(p.CanCarry && p.CanBreed ? "Can carry and breed" : p.CanCarry ? "Can carry" : "Can breed", Theme.Pink);
+            Theme.Pill(p.CanCarry && p.CanBreed ? "可怀可播种" : p.CanCarry ? "可怀" : "可播种", Theme.Pink);
             ImGui.SameLine();
             ImGui.AlignTextToFramePadding();
-            Theme.MutedWrapped($"{p.Births} {(p.Births == 1 ? "birth" : "births")} so far");
+            Theme.MutedWrapped($"目前已分娩 {p.Births} 次");
             if (p.CanCarry)
             {
                 var factor = (float)p.ChanceFactor;
                 ImGui.SetNextItemWidth(200 * Scale);
-                if (ImGui.SliderFloat("Conception chance", ref factor, (float)PregnancyBook.MinChanceFactor, (float)PregnancyBook.MaxChanceFactor, "×%.2f",
+                if (ImGui.SliderFloat("受孕几率", ref factor, (float)PregnancyBook.MinChanceFactor, (float)PregnancyBook.MaxChanceFactor, "×%.2f",
                         ImGuiSliderFlags.Logarithmic))
                 {
                     p.ChanceFactor = Math.Round(factor, 2);
                     scene.SaveProgress();
                 }
                 if (ImGui.IsItemDeactivatedAfterEdit()) scene.SaveProgress();
-                Theme.MutedWrapped($"×1 is normal: up to {CycleClock.PhaseOf(5).ConceptionChance:P0} on ovulation day. Only a partner's creampie in your pussy can make you pregnant, one roll each time (from a scene climax, or sent straight from Cummy's menu, at most once a minute each), so it needs Cummy's plugin API 6, \"Get layered when a partner climaxes\" on, and \"Creampie: pussy\" not blocked in Cummy. A shot outside, even on your groin, or a creampie in your ass never can.");
+                Theme.MutedWrapped($"×1 为正常值：排卵日最高 {CycleClock.PhaseOf(5).ConceptionChance:P0}。只有伙伴射进你阴道的精液才能让你怀孕，每次内射判定一次（来自场景高潮，或直接从 Cummy 菜单发出，每个伙伴每分钟最多判定一次）。因此需要 Cummy 插件 API 6、开启「伙伴高潮时叠层」，且未在 Cummy 中屏蔽「内射：阴道」。射在外面（哪怕射在胯部）或射进后穴都不会受孕。");
                 if (!cummy.HasV6)
                     ImGui.TextColored(Theme.Warning, cummy.IsAvailable
-                        ? "Your Cummy is too old for creampies, so you can't conceive until it's updated."
-                        : "Cummy isn't connected, so you can't conceive until it's installed and updated.");
+                        ? "你的 Cummy 版本太旧，不支持内射，更新之前无法受孕。"
+                        : "Cummy 未连接，安装并更新之前无法受孕。");
                 DrawBellyPicker(p);
             }
             // Breeding can change any time. Carrying is locked during a confirmed pregnancy, since turning it off would
@@ -305,11 +305,11 @@ public sealed partial class MainWindow
                 var carry = p.CanCarry;
                 var breed = p.CanBreed;
                 ImGui.BeginDisabled(pregnant);
-                var carryChanged = ImGui.Checkbox("I can carry##now", ref carry);
+                var carryChanged = ImGui.Checkbox("我可以怀##now", ref carry);
                 ImGui.EndDisabled();
                 if (pregnant && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                    ImGui.SetTooltip("Locked while you're pregnant. Turning pregnancy off ends the pregnancy.");
-                if (carryChanged | ImGui.Checkbox("I can breed##now", ref breed))
+                    ImGui.SetTooltip("怀孕期间锁定。关闭怀孕会终止本次怀孕。");
+                if (carryChanged | ImGui.Checkbox("我可以播种##now", ref breed))
                 {
                     if (engine.EnablePregnancy(carry, breed, carry && !p.CanCarry ? PregnancyBook.DefaultStartDay
                             : CycleClock.DayAt(p.CycleStartUtc, DateTime.UtcNow), DateTime.UtcNow) is { } refusal)
@@ -319,19 +319,19 @@ public sealed partial class MainWindow
 
             if (!confirmingPregnancyOff)
             {
-                if (ImGui.Button("Turn pregnancy off")) confirmingPregnancyOff = true;
+                if (ImGui.Button("关闭怀孕")) confirmingPregnancyOff = true;
                 return;
             }
             ImGui.TextColored(Theme.Warning, PregnancyBook.IsConfirmed(p)
-                ? "This ends your pregnancy with no birth, and stops your cycle."
-                : "This stops your cycle and cravings.");
-            if (Theme.DangerButton(FontAwesomeIcon.Ban, "Yes, turn it off"))
+                ? "这会终止你的怀孕且不触发分娩，并停止你的周期。"
+                : "这会停止你的周期和嘴馋。");
+            if (Theme.DangerButton(FontAwesomeIcon.Ban, "是，关闭它"))
             {
                 engine.DisablePregnancy();
                 confirmingPregnancyOff = false;
             }
             ImGui.SameLine();
-            if (ImGui.Button("Cancel##pregnancyOff")) confirmingPregnancyOff = false;
+            if (ImGui.Button("取消##pregnancyOff")) confirmingPregnancyOff = false;
         }, stripe: p.Enabled ? Theme.Pink : null);
     }
 }

@@ -81,11 +81,11 @@ public sealed class Balance
         {
             var loaded = JsonSerializer.Deserialize<Balance>(File.ReadAllText(path), Options);
             if (loaded is not null && loaded.IsValid()) return loaded;
-            warning = $"{path} has invalid values; using built-in defaults.";
+            warning = $"{path} 含有无效值；改用内置默认值。";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            warning = $"Couldn't read {path} ({ex.Message}); using built-in defaults.";
+            warning = $"无法读取 {path} ({ex.Message}）；使用内置默认值。";
         }
         return new Balance();
     }

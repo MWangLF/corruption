@@ -55,7 +55,7 @@ public class CreampieTests
         r.BobClimaxes();
         Assert.Equal([(r.Bob.Key, CreampieAim.Pussy)], r.Host.Creampies);
         Assert.Empty(r.Host.Layers);
-        Assert.Contains($"{r.Bob.Name} came inside your pussy.", r.Host.Notes);
+        Assert.Contains($"{r.Bob.Name} 射进了你的阴道。", r.Host.Notes);
     }
 
     [Fact]

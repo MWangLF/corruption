@@ -24,7 +24,7 @@ public sealed partial class MainWindow
     {
         var excluded = acts.File.ExcludedCount(mod.Directory);
         var open = exclusionMod == mod.Directory;
-        var label = excluded == 0 ? "Exclude some" : $"{excluded} excluded";
+        var label = excluded == 0 ? "排除部分" : $"{excluded} 已排除";
         WrapAfterName(Theme.IconButtonWidth(open ? FontAwesomeIcon.ChevronUp : FontAwesomeIcon.Ban, label));
         if (ImGuiComponents.IconButtonWithText(open ? FontAwesomeIcon.ChevronUp : FontAwesomeIcon.Ban, $"{label}##excl"))
         {
@@ -32,7 +32,7 @@ public sealed partial class MainWindow
             exclusionSearch = "";
             exclusionVersion = -1;
         }
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Choose animations in this mod that don't count, such as cuddles.");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("选择此 mod 里不计入的动画，例如拥抱。");
         if (exclusionMod == mod.Directory) DrawExclusions(mod);
     }
 
@@ -54,12 +54,12 @@ public sealed partial class MainWindow
 
         ImGui.Indent(24 * Scale);
         ImGui.SetNextItemWidth(220 * Scale);
-        ImGui.InputTextWithHint("##exclSearch", "Search, e.g. cuddle", ref exclusionSearch, 64);
+        ImGui.InputTextWithHint("##exclSearch", "搜索，例如 cuddle / 拥抱", ref exclusionSearch, 64);
         ImGui.SameLine();
-        if (ImGui.Button("Exclude all shown")) acts.SetExcluded(mod.Directory, exclusionRows.Select(r => r.Key), true);
+        if (ImGui.Button("排除所有已显示的")) acts.SetExcluded(mod.Directory, exclusionRows.Select(r => r.Key), true);
         ImGui.SameLine();
-        if (ImGui.Button("Include all shown")) acts.SetExcluded(mod.Directory, exclusionRows.Select(r => r.Key), false);
-        Theme.MutedText($"{exclusionRows.Count} shown. Ticked animations count; unticked ones earn nothing.");
+        if (ImGui.Button("包含所有已显示的")) acts.SetExcluded(mod.Directory, exclusionRows.Select(r => r.Key), false);
+        Theme.MutedText($"已显示 {exclusionRows.Count} 项。勾选的动画计入；未勾选的不产生任何收益。");
 
         var rowHeight = ImGui.GetFrameHeightWithSpacing();
         var height = Math.Min(260 * Scale, Math.Max(1, exclusionRows.Count) * rowHeight + 8 * Scale);
@@ -89,15 +89,15 @@ public sealed partial class MainWindow
     {
         if (engine.Status.Act is { } act)
         {
-            if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Ban, "Exclude this animation"))
+            if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Ban, "排除这个动画"))
                 acts.SetExcluded(act.ModDirectory, [act.ExclusionKey], true);
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip($"{act.ModName}: {act.Group} / {act.Option} stops counting. Undo it from the Acts page.");
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip($"{act.ModName}: {act.Group} / {act.Option} 停止计入。可在表演页撤销。");
         }
         else if (engine.Status.Excluded is { } excluded)
         {
-            ImGui.TextColored(Theme.Warning, $"{excluded.DisplayName} is excluded.");
+            ImGui.TextColored(Theme.Warning, $"{excluded.DisplayName} 已排除。");
             ImGui.SameLine();
-            if (ImGui.SmallButton("Count it again")) acts.SetExcluded(excluded.ModDirectory, [excluded.ExclusionKey], false);
+            if (ImGui.SmallButton("再数一次")) acts.SetExcluded(excluded.ModDirectory, [excluded.ExclusionKey], false);
         }
     }
 }

@@ -33,7 +33,7 @@ public sealed class BondBook(CharacterSave save)
     public string? Request(string playerKey)
     {
         if (save.BondFormed && save.BondWith is { } bonded && !string.Equals(bonded, playerKey, StringComparison.OrdinalIgnoreCase))
-            return "You're already bonded. Unbond first.";
+            return "你已有羁绊。先解除羁绊。";
         if (save.BondFormed) return null;
         save.BondWith = playerKey;
         save.BondSeconds = 0;
@@ -74,12 +74,12 @@ public sealed class BondBook(CharacterSave save)
             {
                 save.BondFormed = true;
                 save.BondSeconds = 0;
-                message = $"You're bonded with {player.Name}.";
+                message = $"你已与 {player.Name} 建立羁绊。";
             }
             else if (save.BondFormed && !theyNameMe)
             {
                 Unbond();
-                message = $"{player.Name} ended your bond.";
+                message = $"{player.Name} 结束了与你的羁绊。";
             }
         }
         return message;

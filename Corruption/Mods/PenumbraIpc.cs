@@ -149,7 +149,7 @@ public sealed class PenumbraIpc : IDisposable
             foreach (var (group, option) in chosen) selections[group] = [option];
             var ec = setTemporaryModSettings.Invoke(collection, modDirectory, inherit: false, enabled: true, priority: priority,
                 settings: selections, source: TemporarySource);
-            if (ec != PenumbraApiEc.Success) Plugin.Log.Warning($"Penumbra SetTemporaryModSettings for {modDirectory}: {ec}");
+            if (ec != PenumbraApiEc.Success) Plugin.Log.Warning($"Penumbra SetTemporaryModSettings 于 {modDirectory}: {ec}");
             return ec == PenumbraApiEc.Success;
         }
         catch (Exception ex) { Fail("SetTemporaryModSettings", ex); return false; }
@@ -171,7 +171,7 @@ public sealed class PenumbraIpc : IDisposable
 
     private void Fail(string call, Exception ex)
     {
-        Plugin.Log.Warning($"Penumbra {call} failed: {ex.Message}");
+        Plugin.Log.Warning($"Penumbra {call} 失败: {ex.Message}");
         IsAvailable = false;
     }
 }

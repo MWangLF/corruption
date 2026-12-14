@@ -51,7 +51,7 @@ public sealed class ActsService
     public void Save()
     {
         try { JsonStore.Save(path, File); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Plugin.Log.Error(ex, "Couldn't save acts.json."); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Plugin.Log.Error(ex, "没能保存 acts.json。"); }
         Version++;
     }
 
@@ -67,7 +67,7 @@ public sealed class ActsService
         {
             scanning = null;
             if (done.IsCompletedSuccessfully) ApplyScan(done.Result);
-            else Plugin.Log.Error(done.Exception, "Scanning mods failed.");
+            else Plugin.Log.Error(done.Exception, "扫描模组失败。");
         }
 
         if (rescanWanted && scanning is null && penumbra.IsAvailable) StartScan();

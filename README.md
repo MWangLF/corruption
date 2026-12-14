@@ -1,5 +1,7 @@
 # Corruption
 
+> **中文汉化分支（MWangLF/corruption）**：本分支基于上游 v0.3.9.0，界面与核心文案已直接在源码中汉化，构建后即为内置中文，无需再使用外置补丁。原项目作者为 Rayla Petal，遵循 GNU AGPL v3 许可；本分支仅修改显示文本并同步更新了测试。
+
 A Dalamud plugin for FINAL FANTASY XIV. Two nearby players with the plugin earn XP and arousal while each plays an animation from their own picked Penumbra mods, level up through corruption tiers, and climax into [Cummy](https://github.com/RaylaPetal/cummy) layers. **18+.**
 
 Everything runs locally. There is no server and no pairing: clients find each other through a small hidden SimpleHeels tag, and progress is a file on your own PC.

@@ -69,13 +69,13 @@ public class GoalBookTests
         Only(save.Goals.Daily, "d_climax3");
         save.Goals.Weekly.Clear();
         book.Record(GoalKind.Climaxes, 2);
-        Assert.DoesNotContain(book.TakeRewards(), r => r.Message.Contains("Daily"));
+        Assert.DoesNotContain(book.TakeRewards(), r => r.Message.Contains("每日目标完成"));
         book.Record(GoalKind.Climaxes);
-        var reward = Assert.Single(book.TakeRewards(), r => r.Message.Contains("Daily"));
+        var reward = Assert.Single(book.TakeRewards(), r => r.Message.Contains("每日目标完成"));
         Assert.Equal(125, reward.Xp);
         Assert.True(save.Goals.Daily[0].Done);
         book.Record(GoalKind.Climaxes);
-        Assert.DoesNotContain(book.TakeRewards(), r => r.Message.Contains("Daily"));
+        Assert.DoesNotContain(book.TakeRewards(), r => r.Message.Contains("每日目标完成"));
     }
 
     [Fact]
@@ -135,11 +135,11 @@ public class GoalBookTests
     {
         var (_, book) = Rolled();
         book.Record(GoalKind.Climaxes, 9);
-        Assert.DoesNotContain(book.TakeRewards(), r => r.Message.Contains("Worked Up"));
+        Assert.DoesNotContain(book.TakeRewards(), r => r.Message.Contains("被撩起"));
         book.Record(GoalKind.Climaxes);
-        Assert.Contains(book.TakeRewards(), r => r.Message.Contains("Worked Up"));
+        Assert.Contains(book.TakeRewards(), r => r.Message.Contains("被撩起"));
         book.Record(GoalKind.Climaxes);
-        Assert.DoesNotContain(book.TakeRewards(), r => r.Message.Contains("Worked Up"));
+        Assert.DoesNotContain(book.TakeRewards(), r => r.Message.Contains("被撩起"));
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class GoalBookTests
     {
         var (save, book) = Rolled();
         save.StreakDays = 7;
-        Assert.Contains(book.TakeRewards(), r => r.Message.Contains("Habit"));
+        Assert.Contains(book.TakeRewards(), r => r.Message.Contains("习惯"));
         save.StreakDays = 1;
         book.TakeRewards();
         Assert.Contains("habit", save.Goals.Achievements);

@@ -79,7 +79,7 @@ public sealed class TierVisualService : IDisposable
         if (appliedDesign)
         {
             if (!superseded) glamourer.Revert();
-            else Plugin.Log.Information("Tier visual: left the Glamourer design alone, since something else changed the character after it.");
+            else Plugin.Log.Information("层级外观：没有动 Glamourer 设计，因为之后有别的东西改了角色。");
         }
         var redraw = appliedMods.Count > 0;
         foreach (var (collection, mod) in appliedMods) penumbra.TryRemoveTemporary(collection, mod);
@@ -98,13 +98,13 @@ public sealed class TierVisualService : IDisposable
         {
             if (!glamourer.IsAvailable)
             {
-                Problem = "Glamourer isn't available. Your choices are kept for when it's back.";
+                Problem = "Glamourer 不可用。你的选择会保留，等它恢复后使用。";
                 return false;
             }
             ownApplyUntil = now + OwnApplyWindow;
             if (!glamourer.Apply(visual.DesignId))
             {
-                Problem = $"Glamourer couldn't apply {visual.Name}. It may have been deleted.";
+                Problem = $"Glamourer 没能应用 {visual.Name}。可能已被删除。";
                 return false;
             }
             appliedDesign = true;
@@ -114,12 +114,12 @@ public sealed class TierVisualService : IDisposable
 
         if (!penumbra.IsAvailable || penumbra.TryGetPlayerCollection() is not { } collection)
         {
-            Problem = "Penumbra isn't available. Your choices are kept for when it's back.";
+            Problem = "Penumbra 不可用。你的选择会保留，等它恢复后使用。";
             return false;
         }
         if (!penumbra.TrySetTemporary(collection, visual.ModDirectory, visual.Options))
         {
-            Problem = $"Penumbra couldn't apply {visual.Name}. It may have been removed.";
+            Problem = $"Penumbra 没能应用 {visual.Name}。可能已被移除。";
             return false;
         }
         penumbra.TryRedrawPlayer();

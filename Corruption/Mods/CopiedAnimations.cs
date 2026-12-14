@@ -54,7 +54,7 @@ public sealed class CopiedAnimations
         {
             building = null;
             if (done.IsCompletedSuccessfully) bySize = done.Result;
-            else Plugin.Log.Warning($"Indexing animation files failed: {done.Exception?.Message}");
+            else Plugin.Log.Warning($"索引动画文件失败： {done.Exception?.Message}");
         }
 
         try

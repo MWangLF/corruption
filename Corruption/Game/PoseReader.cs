@@ -21,10 +21,10 @@ public static unsafe class PoseReader
     /// The raw state, for the debug panel.
     public static string Describe(IPlayerCharacter? player)
     {
-        if (player is null) return "not loaded";
+        if (player is null) return "未加载";
         var character = (Character*)player.Address;
         return character == null
-            ? "no character"
+            ? "无角色"
             : $"mode {character->Mode}, param {character->ModeParam}, cpose {character->EmoteController.CPoseState}";
     }
 

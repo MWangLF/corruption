@@ -216,7 +216,7 @@ public sealed class SceneService : IDisposable, IEngineHost
             Notifier.Error(error);
             startupError = null;
         }
-        if (save.Paused) Notifier.Info("You're still paused. /corr resume to continue.");
+        if (save.Paused) Notifier.Info("你仍处于暂停。/corr resume 继续。");
     }
 
     /// Every nearby player with a Corruption tag. Reading a tag only touches this client's SimpleHeels, so it costs no
@@ -310,9 +310,9 @@ public sealed class SceneService : IDisposable, IEngineHost
         Plugin.Log.Debug($"Cummy.LayerSelf({partId}, from {source.Key}): {outcome ?? "bridge off or too old"}");
         // Worth a line in the log: these mean nothing was layered for a reason the player may want to know.
         if (outcome is CummyIpcClient.CummyStrings.Blacklisted or CummyIpcClient.CummyStrings.WrongThread or CummyIpcClient.CummyStrings.Error)
-            Plugin.Log.Information($"Cummy didn't layer you on {partId} for {source.Key}: {outcome}.");
+            Plugin.Log.Information($"Cummy 没有把你叠到 {partId}，来源 {source.Key}：{outcome}。");
 #if DEBUG
-        DebugLog($"Layered myself on {partId} for {source.Name}: {outcome ?? "Cummy off or too old"}");
+        DebugLog($"已通过 Cummy 给自己在 {partId} 叠层，来源 {source.Name}：{outcome ?? "Cummy 未开启或版本过旧"}");
 #endif
         return outcome;
     }
@@ -350,7 +350,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         var outcome = cummy.CreampieSelf(hole, source.Name, source.World);
         Plugin.Log.Debug($"Cummy.CreampieSelf({hole}, from {source.Key}): {outcome ?? "bridge off or too old"}");
         if (outcome is CummyIpcClient.CummyStrings.Blacklisted or CummyIpcClient.CummyStrings.WrongThread or CummyIpcClient.CummyStrings.Error)
-            Plugin.Log.Information($"Cummy didn't creampie you ({hole}) for {source.Key}: {outcome}.");
+            Plugin.Log.Information($"Cummy 没有内射你（{hole}），来源 {source.Key}：{outcome}。");
 #if DEBUG
         DebugLog($"Creampied myself ({hole}) for {source.Name}: {outcome ?? "Cummy off or too old"}");
 #endif
@@ -418,7 +418,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         try { JsonStore.Save(progressPath, progress); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Plugin.Log.Error(ex, "Couldn't save progress.json.");
+            Plugin.Log.Error(ex, "没能保存 progress.json。");
             return;
         }
         // Copied from the file just written, so a damaged file never becomes a backup.
@@ -436,7 +436,7 @@ public sealed class SceneService : IDisposable, IEngineHost
     /// Writes the logged-in character's progress to <paramref name="path"/>. Returns an error, or null when it worked.
     public string? Export(string path, DateTime now)
     {
-        if (Engine is not { } engine || contentId == 0) return "Log in to a character first.";
+        if (Engine is not { } engine || contentId == 0) return "先登录一个角色。";
         engine.Flush();
         var save = progress.ForCharacter(contentId, now);
         try
@@ -446,15 +446,15 @@ public sealed class SceneService : IDisposable, IEngineHost
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Plugin.Log.Error(ex, "Couldn't export progress.");
-            return $"Couldn't write the export: {ex.Message}";
+            Plugin.Log.Error(ex, "没能导出进度。");
+            return $"没能写入导出文件： {ex.Message}";
         }
     }
 
     /// Why an import can't happen right now, or null when it can.
     public string? ImportRefusal()
-        => Engine is not { } engine || contentId == 0 ? "Log in to a character first."
-            : engine.Status.State is SceneState.Earning or SceneState.Waiting ? "Finish your scene before importing."
+        => Engine is not { } engine || contentId == 0 ? "先登录一个角色。"
+            : engine.Status.State is SceneState.Earning or SceneState.Waiting ? "导入前先结束当前场景。"
             : null;
 
     /// Replaces the logged-in character's progress with <paramref name="export"/>'s, after copying the current file
@@ -462,14 +462,14 @@ public sealed class SceneService : IDisposable, IEngineHost
     public string? Import(ProgressExport export, DateTime now)
     {
         if (ImportRefusal() is { } refusal) return refusal;
-        if (export.Save is null) return "That file isn't a Corruption progress export.";
+        if (export.Save is null) return "该文件不是 Corruption 的进度导出文件。";
 
         Engine!.Flush();
         try { SaveBackups.Safety(progressPath, backupDirectory, now); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Plugin.Log.Error(ex, "Couldn't back up before import.");
-            return $"Couldn't back up your current progress first, so nothing was imported: {ex.Message}";
+            Plugin.Log.Error(ex, "导入前无法完成备份。");
+            return $"无法先备份你当前的进度，所以没有导入任何内容： {ex.Message}";
         }
 
         var key = contentId.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -483,8 +483,8 @@ public sealed class SceneService : IDisposable, IEngineHost
 #if DEBUG
     // ── Debug partner simulator ────────────────────────────────────────────────
 
-    public const string DebugName = "Debug Partner";
-    public const string DebugWorld = "Debug";
+    public const string DebugName = "调试伙伴";
+    public const string DebugWorld = "调试";
 
     public bool DebugPartnerActive { get; set; }
     public float DebugDistance { get; set; } = 1;
@@ -510,14 +510,14 @@ public sealed class SceneService : IDisposable, IEngineHost
     {
         if (Plugin.ObjectTable.LocalPlayer is not { } me || Plugin.TargetManager.Target is not IPlayerCharacter target)
         {
-            DebugLog("Target a player first.");
+            DebugLog("请先选中一名玩家。");
             return;
         }
         var anatomy = Engine?.BodyOf(new PeerRecord { Name = target.Name.TextValue, World = target.HomeWorld.Value.Name.ExtractText() })?.Anatomy ?? Anatomy.NotSet;
-        DebugLog($"Their anatomy: {anatomy}.");
-        if (AimFrom(me, target, anatomy) is null) DebugLog("Couldn't read both skeletons.");
-        DebugInside(target, me, "Their tip to my holes");
-        DebugInside(me, target, "My tip to their holes");
+        DebugLog($"对方的生理：{anatomy}。");
+        if (AimFrom(me, target, anatomy) is null) DebugLog("无法读取双方骨架。");
+        DebugInside(target, me, "对方顶端到我的洞");
+        DebugInside(me, target, "我的顶端到对方的洞");
     }
 
     /// The tip-to-hole distances between two characters, for tuning the inside radius.
@@ -525,23 +525,23 @@ public sealed class SceneService : IDisposable, IEngineHost
     {
         if (BoneReader.Snapshot(giver) is not { } from || BoneReader.Snapshot(receiver) is not { } to)
         {
-            DebugLog($"{label}: couldn't read both skeletons.");
+            DebugLog($"{label}：无法读取双方骨架。");
             return;
         }
         var distances = CreampieAim.Distances(names => BoneReader.Average(from.Bones, names), names => BoneReader.Average(to.Bones, names));
-        DebugLog($"{label}: {DescribeDistances(distances)} (inside within {ShotAim.InsideRadius:0.00}y).");
+        DebugLog($"{label}：{DescribeDistances(distances)}（距离 {ShotAim.InsideRadius:0.00} 米内算进入）。");
     }
 
     private static string DescribeDistances(IReadOnlyDictionary<string, float> distances)
-        => distances.Count == 0 ? "no tip or hole bones" : string.Join(", ", distances.Select(d => $"{d.Key} {d.Value:0.000}y"));
+        => distances.Count == 0 ? "没有找到顶端或洞的骨骼" : string.Join(", ", distances.Select(d => $"{d.Key} {d.Value:0.000} 米"));
 
     /// A real layer on this character through Cummy, as a partner's climax would give.
     public void DebugLayerMe()
     {
         var part = CummyParts.All[Random.Shared.Next(CummyParts.All.Count)];
         DebugLog(cummy.LayerSelf(part, DebugName, DebugWorld) is { } outcome
-            ? $"Cummy layered {part}: {outcome}."
-            : "Cummy is missing or older than plugin API version 3.");
+            ? $"Cummy 已在 {part} 叠层：{outcome}。"
+            : "Cummy 未安装或版本低于插件 API 3。");
     }
 #endif
 }

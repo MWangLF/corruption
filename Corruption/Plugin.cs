@@ -91,7 +91,7 @@ public sealed class Plugin : IDalamudPlugin
         mainWindow.OpenChangelog = changelog.ShowAll;
         windows.AddWindow(new HudWindow(settings, scene, balance, () => mainWindow.IsOpen = true));
 
-        CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand) { HelpMessage = $"Corruption. {Usage}" });
+        CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand) { HelpMessage = $"Corruption 命令：{Usage}" });
         PluginInterface.UiBuilder.Draw += DrawUi;
         PluginInterface.UiBuilder.OpenMainUi += mainWindow.Toggle;
         PluginInterface.UiBuilder.OpenConfigUi += mainWindow.Toggle;
@@ -141,7 +141,7 @@ public sealed class Plugin : IDalamudPlugin
         }
         if (!rest.Equals("confirm", StringComparison.OrdinalIgnoreCase))
         {
-            Notifier.Info("Prestige takes you back to level 1 with no XP or arousal, for a star and +5% XP for good. Everything else stays. Type /corr prestige confirm to go ahead.");
+            Notifier.Info("转生会把你带回 1 级，清空经验值和兴奋度，换一颗星和永久 +5% 经验值。其余都保留。输入 /corr prestige confirm 确认。");
             return;
         }
         if (engine.Prestige(DateTime.UtcNow) is { } failed) Notifier.Info(failed);
@@ -168,7 +168,7 @@ public sealed class Plugin : IDalamudPlugin
             case "plate":
                 settings.PlateShowOwn = !settings.PlateShowOwn;
                 settings.Save();
-                Notifier.Info(settings.PlateShowOwn ? "Your nameplate text is on." : "Your nameplate text is off.");
+                Notifier.Info(settings.PlateShowOwn ? "你的名牌文字已开启。" : "你的名牌文字已关闭。");
                 break;
             case "hide":
                 if (scene.Engine is { } engine) scene.SetHidden(!engine.Save.Hidden);
@@ -186,7 +186,7 @@ public sealed class Plugin : IDalamudPlugin
                 changelog.ShowAll();
                 break;
             default:
-                Notifier.Error($"Unknown command '{verb}'. Try: {Usage}");
+                Notifier.Error($"未知命令「{verb}」。可用命令：{Usage}");
                 break;
         }
     }

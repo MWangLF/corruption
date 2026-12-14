@@ -26,11 +26,11 @@ public sealed record ActCandidate(
 
     public string Trigger => Pose switch
     {
-        null => Command is null ? "unknown" : $"/{Command} (doesn't loop)",
-        { EmoteMode: 1 } pose => $"Ground sit {pose.Variant}",
-        { EmoteMode: 2 } pose => $"Sit {pose.Variant}",
-        { EmoteMode: 3 } pose => $"Doze {pose.Variant}",
-        _ => Command is null ? $"Emote {Pose.Value.EmoteMode}" : $"/{Command}",
+        null => Command is null ? "unknown" : $"/{Command} （不循环）",
+        { EmoteMode: 1 } pose => $"地面坐姿 {pose.Variant}",
+        { EmoteMode: 2 } pose => $"坐姿 {pose.Variant}",
+        { EmoteMode: 3 } pose => $"打盹 {pose.Variant}",
+        _ => Command is null ? $"表情动作 {Pose.Value.EmoteMode}" : $"/{Command}",
     };
 }
 
@@ -80,7 +80,7 @@ public sealed class ModScanner(EmoteIndex emotes)
             try { meta = JsonSerializer.Deserialize<MetaDto>(File.ReadAllText(metaPath), JsonOptions); }
             catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             {
-                Plugin.Log.Information($"Skipping unreadable {metaPath}: {ex.Message}");
+                Plugin.Log.Information($"跳过无法读取的 {metaPath}: {ex.Message}");
                 continue;
             }
             if (meta is null) continue;

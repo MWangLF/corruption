@@ -68,7 +68,7 @@ public sealed class GlamourerIpc : IDisposable
         try { return applyDesign.Invoke(design, LocalPlayer, 0, ApplyFlagEx.DesignDefault) == GlamourerApiEc.Success; }
         catch (Exception ex)
         {
-            Plugin.Log.Debug($"Glamourer ApplyDesign failed: {ex.Message}");
+            Plugin.Log.Debug($"Glamourer ApplyDesign 失败： {ex.Message}");
             return false;
         }
     }
@@ -78,7 +78,7 @@ public sealed class GlamourerIpc : IDisposable
         try { return revertToAutomation.Invoke(LocalPlayer) is GlamourerApiEc.Success or GlamourerApiEc.NothingDone; }
         catch (Exception ex)
         {
-            Plugin.Log.Debug($"Glamourer RevertToAutomation failed: {ex.Message}");
+            Plugin.Log.Debug($"Glamourer RevertToAutomation 失败：{ex.Message}");
             return false;
         }
     }

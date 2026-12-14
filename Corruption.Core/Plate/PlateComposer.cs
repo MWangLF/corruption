@@ -32,14 +32,14 @@ public sealed record RenderedPlate(string Text, Vector3 Color, Vector3? Glow, Pl
 
 public static partial class PlateComposer
 {
-    public const string DefaultTemplate = "{tier} ♥ Lv. {level}";
+    public const string DefaultTemplate = "{tier} ♥ 等级 {level}";
 
     /// Every earlier default, so saved settings can move on. Text the user wrote isn't touched.
     private static readonly string[] OldDefaults = ["{tier} ♥{arousal}", "{tier}", "{tier} Lv {level}", "{tier} ♥ {level}"];
 
     public static string UpgradeTemplate(string template) => OldDefaults.Contains(template) ? DefaultTemplate : template;
     public const string DefaultActTemplate = "♥ {arousal}%";
-    public const string DefaultClimaxTemplate = "♥ Climaxing ♥";
+    public const string DefaultClimaxTemplate = "♥ 高潮中 ♥";
 
     public const double GlowFrom = 80;
 
@@ -53,7 +53,7 @@ public static partial class PlateComposer
     public static string Render(string template, PlateValues values)
         => TokenPattern().Replace(template, match => match.Groups[1].Value switch
         {
-            "tier" => values.Tier.ToString(),
+            "tier" => Progression.TierName(values.Tier),
             "level" => values.Level.ToString(CultureInfo.InvariantCulture),
             "arousal" => ArousalNumber(values.Arousal).ToString(CultureInfo.InvariantCulture),
             "arousalBar" => ArousalBar(values.Arousal),

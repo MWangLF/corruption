@@ -14,23 +14,23 @@ public sealed partial class MainWindow
     {
         Theme.CardBox("safeword", () =>
         {
-            Theme.Heading(FontAwesomeIcon.HandPaper, "Safeword");
+            Theme.Heading(FontAwesomeIcon.HandPaper, "安全词");
             DrawSafewordKey();
-            Theme.MutedWrapped("Stops scene XP and arousal at once, and tells nearby players you've paused. /corr resume to continue.");
+            Theme.MutedWrapped("同时停止场景经验值和兴奋度，并告知附近玩家你已暂停。/corr resume 继续。");
         });
 
         Theme.CardBox("hud", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Desktop, "Windows");
+            Theme.Heading(FontAwesomeIcon.Desktop, "窗口");
             var show = settings.ShowHud;
-            if (ImGui.Checkbox("Show HUD", ref show))
+            if (ImGui.Checkbox("显示 HUD", ref show))
             {
                 settings.ShowHud = show;
                 settings.Save();
             }
             ImGui.SameLine();
             var locked = settings.HudLocked;
-            if (ImGui.Checkbox("Lock", ref locked))
+            if (ImGui.Checkbox("锁定", ref locked))
             {
                 settings.HudLocked = locked;
                 settings.Save();
@@ -38,19 +38,19 @@ public sealed partial class MainWindow
             ImGui.SameLine();
             var size = settings.HudSize;
             ImGui.SetNextItemWidth(100 * Scale);
-            if (ImGui.Combo("Size", ref size, HudSizes, HudSizes.Length))
+            if (ImGui.Combo("大小", ref size, HudSizes, HudSizes.Length))
             {
                 settings.HudSize = size;
                 settings.Save();
             }
             var duringScenes = settings.HudDuringScenes;
-            if (ImGui.Checkbox("Show the HUD during scenes, even when it's off", ref duringScenes))
+            if (ImGui.Checkbox("场景中显示 HUD，即使 HUD 已关闭", ref duringScenes))
             {
                 settings.HudDuringScenes = duringScenes;
                 settings.Save();
             }
             var always = settings.ShowInCutscenesAndGpose;
-            if (ImGui.Checkbox("Show windows in cutscenes and GPose", ref always))
+            if (ImGui.Checkbox("在过场动画和 GPose 中显示窗口", ref always))
             {
                 settings.ShowInCutscenesAndGpose = always;
                 settings.Save();
@@ -60,87 +60,87 @@ public sealed partial class MainWindow
 
         Theme.CardBox("rewards", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Trophy, "Alerts");
+            Theme.Heading(FontAwesomeIcon.Trophy, "提醒");
             var show = settings.ShowRewardPopup;
-            if (ImGui.Checkbox("Show a popup", ref show))
+            if (ImGui.Checkbox("显示弹窗", ref show))
             {
                 settings.ShowRewardPopup = show;
                 settings.Save();
             }
             ImGui.SameLine();
             var sound = settings.PlayRewardSound;
-            if (ImGui.Checkbox("Play a sound", ref sound))
+            if (ImGui.Checkbox("播放音效", ref sound))
             {
                 settings.PlayRewardSound = sound;
                 settings.Save();
             }
             var scenes = settings.ShowScenePopup;
-            if (ImGui.Checkbox("Sum up each scene of a minute or more", ref scenes))
+            if (ImGui.Checkbox("为每个满一分钟的场景生成总结", ref scenes))
             {
                 settings.ShowScenePopup = scenes;
                 settings.Save();
             }
-            Theme.MutedText("Popups for goals, achievements, new tiers and titles, and the scene summary.");
+            Theme.MutedText("目标、成就、新层级和称号的弹窗，以及场景总结。");
             ImGui.SetNextItemWidth(180 * Scale);
             var effect = settings.RewardSound;
-            if (ImGui.SliderInt("Sound", ref effect, 1, 16, "<se.%d>"))
+            if (ImGui.SliderInt("音效", ref effect, 1, 16, "<se.%d>"))
             {
                 settings.RewardSound = effect;
                 settings.Save();
             }
             if (ImGui.IsItemDeactivatedAfterEdit()) RewardPopup.PlaySound(settings);
             ImGui.SameLine();
-            if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Play, "Test"))
+            if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Play, "测试"))
             {
-                if (settings.ShowRewardPopup) popup.Show(new GoalReward(RewardKind.Achievement, "Worked Up", "", 500));
+                if (settings.ShowRewardPopup) popup.Show(new GoalReward(RewardKind.Achievement, "被撩起", "", 500));
                 else RewardPopup.PlaySound(settings);
             }
             if (settings.ShowRewardPopup)
             {
                 ImGui.SameLine();
-                if (ImGui.Button("Tier")) popup.Show(new GoalReward(RewardKind.Tier, nameof(Tier.Tainted), "", 0, "Level 40"));
+                if (ImGui.Button("层级")) popup.Show(new GoalReward(RewardKind.Tier, nameof(Tier.Tainted), "", 0, "40 级"));
                 ImGui.SameLine();
-                if (ImGui.Button("Title")) popup.Show(new GoalReward(RewardKind.Title, "Insatiable", "", 0, "Refractory period ×0.75"));
+                if (ImGui.Button("称号")) popup.Show(new GoalReward(RewardKind.Title, "欲求不满", "", 0, "不应期 ×0.75"));
                 ImGui.SameLine();
-                if (ImGui.Button("Scene"))
+                if (ImGui.Button("场景"))
                     popup.Show(SceneSummaries.Reward(new SceneSummary
                     {
-                        VerifiedSeconds = 860, Xp = 412, Sins = 18, OwnClimaxes = 1, PartnerClimaxes = 1, PeakWatchers = 3, Partners = ["Someone@World"],
+                        VerifiedSeconds = 860, Xp = 412, Sins = 18, OwnClimaxes = 1, PartnerClimaxes = 1, PeakWatchers = 3, Partners = ["某人@世界"],
                     }));
             }
-            Theme.MutedText("The sound follows the game's system sound volume.");
+            Theme.MutedText("音量跟随游戏的系统音效音量。");
         });
 
         DrawBridges(engine);
 
         Theme.CardBox("welcomeAgain", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Star, "Welcome");
-            if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Redo, "Go through the welcome again")) OpenWelcome?.Invoke();
-            Theme.MutedText("Anatomy, pregnancy, layering and display, a step at a time. Your locked profile stays.");
+            Theme.Heading(FontAwesomeIcon.Star, "欢迎");
+            if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Redo, "重新走一遍欢迎流程")) OpenWelcome?.Invoke();
+            Theme.MutedText("身体构造、怀孕、叠层和显示，一步一步来。锁定的档案保持不变。");
         });
 
         DrawBackup(engine);
 
         Theme.CardBox("progress", () =>
         {
-            Theme.Heading(FontAwesomeIcon.ExclamationTriangle, "Profile");
+            Theme.Heading(FontAwesomeIcon.ExclamationTriangle, "档案");
             if (!confirmingReset)
             {
-                if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Undo, "Reset this character's profile")) confirmingReset = true;
+                if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Undo, "重置本角色的档案")) confirmingReset = true;
             }
             else
             {
-                ImGui.TextColored(Theme.Warning, "Back to level 1 with no XP, streak, stars or bond, and you choose your setup again.");
-                Theme.MutedText("Other characters aren't affected.");
-                if (Theme.DangerButton(FontAwesomeIcon.Undo, "Yes, reset"))
+                ImGui.TextColored(Theme.Warning, "回到 1 级，清空经验值、连续天数、星星和羁绊，并重新选择设置。");
+                Theme.MutedText("其他角色不受影响。");
+                if (Theme.DangerButton(FontAwesomeIcon.Undo, "是，重置"))
                 {
                     engine.ResetProgress(DateTime.UtcNow);
                     confirmingReset = false;
                     OpenWelcome?.Invoke();
                 }
                 ImGui.SameLine();
-                if (ImGui.Button("Cancel")) confirmingReset = false;
+                if (ImGui.Button("取消")) confirmingReset = false;
             }
         });
     }
@@ -169,7 +169,7 @@ public sealed partial class MainWindow
         }
         ImGui.SameLine();
         ImGui.SetNextItemWidth(130 * Scale);
-        if (ImGui.BeginCombo("Key", settings.SafewordKey.ToString()))
+        if (ImGui.BeginCombo("按键", settings.SafewordKey.ToString()))
         {
             foreach (var key in Plugin.KeyState.GetValidVirtualKeys())
             {

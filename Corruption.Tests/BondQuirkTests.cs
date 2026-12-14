@@ -44,7 +44,7 @@ public class BondQuirkTests
         Assert.Equal(1, r.Engine.Bonds.Level);
         r.Run(11);
         Assert.Equal(2, r.Engine.Bonds.Level);
-        Assert.Contains(r.Host.Notes, n => n.Contains("reached level 2"));
+        Assert.Contains(r.Host.Notes, n => n.Contains("羁绊升到了 2 级"));
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public class BondQuirkTests
         Assert.Equal(6 * 1.35, r.Save.Xp, 6);
         r.Save.Arousal = 99;
         r.Run(10);
-        Assert.Contains("You climaxed.", r.Host.Notes);
+        Assert.Contains("你高潮了。", r.Host.Notes);
         // A 30 second refractory instead of 60, measured from a climax up to 10 seconds ago.
         Assert.InRange((r.Save.RefractoryUntilUtc - r.Now).TotalSeconds, 20, 30);
     }
@@ -90,11 +90,11 @@ public class BondQuirkTests
         r.Run(11);
         r.Save.Arousal = 99;
         r.Run(10);
-        Assert.Contains("You climaxed.", r.Host.Notes);
+        Assert.Contains("你高潮了。", r.Host.Notes);
         r.BobClimaxes();
-        Assert.Single(r.Host.Notes, n => n.Contains("climaxed together"));
+        Assert.Single(r.Host.Notes, n => n.Contains("一起高潮了"));
         r.Run(20);
-        Assert.Single(r.Host.Notes, n => n.Contains("climaxed together"));
+        Assert.Single(r.Host.Notes, n => n.Contains("一起高潮了"));
     }
 
     [Fact]

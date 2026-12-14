@@ -207,7 +207,7 @@ public sealed partial class MainWindow
 
         var tag = scene.DebugTag;
         var playing = tag.Pose is not null;
-        if (ImGui.Checkbox("In an act", ref playing)) tag = tag with { Pose = playing ? new PoseKey(50, 0) : null };
+        if (ImGui.Checkbox("表演中", ref playing)) tag = tag with { Pose = playing ? new PoseKey(50, 0) : null };
         ImGui.SameLine();
         var paused = tag.Paused;
         if (ImGui.Checkbox("Paused", ref paused)) tag = tag with { Paused = paused };

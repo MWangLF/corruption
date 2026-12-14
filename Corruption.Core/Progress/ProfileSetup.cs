@@ -39,18 +39,33 @@ public sealed class ProfileSetup
         _ => (double.PositiveInfinity, 0),
     };
 
+    public static string Name(Difficulty difficulty) => difficulty switch
+    {
+        Difficulty.Relaxed => "轻松",
+        Difficulty.Hard => "困难",
+        _ => "标准",
+    };
+
+    public static string Name(DecayMode decay) => decay switch
+    {
+        DecayMode.Off => "关闭",
+        DecayMode.Gentle => "温和",
+        DecayMode.Harsh => "严苛",
+        _ => "标准",
+    };
+
     public static string Describe(Difficulty difficulty) => difficulty switch
     {
-        Difficulty.Relaxed => "1.5x XP",
-        Difficulty.Hard => "0.7x XP",
-        _ => "Standard XP",
+        Difficulty.Relaxed => "1.5 倍经验",
+        Difficulty.Hard => "0.7 倍经验",
+        _ => "标准经验",
     };
 
     public static string Describe(DecayMode decay) => decay switch
     {
-        DecayMode.Off => "Corruption never fades",
-        DecayMode.Gentle => "After 7 days away, lose 3% of a level per day",
-        DecayMode.Harsh => "After 1 day away, lose 10% of a level per day",
-        _ => "After 3 days away, lose 5% of a level per day",
+        DecayMode.Off => "Corruption 从不消退",
+        DecayMode.Gentle => "离开 7 天后，每天损失 3% 的等级",
+        DecayMode.Harsh => "离开 1 天后，每天损失 10% 的等级",
+        _ => "离开 3 天后，每天损失 5% 的等级",
     };
 }

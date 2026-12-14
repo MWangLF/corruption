@@ -63,67 +63,67 @@ public static partial class PersonaCatalog
 
     public static readonly IReadOnlyList<PersonaDef> Personalities =
     [
-        P(PersonaIds.Easygoing, "Easygoing", "", "", Modifiers.None),
-        P(PersonaIds.Shy, "Shy", "Scenes with nobody watching pay ×1.1 XP", "Each watcher counts half",
+        P(PersonaIds.Easygoing, "随和", "", "", Modifiers.None),
+        P(PersonaIds.Shy, "害羞", "无人观看的场景经验 ×1.1", "每个观看者算一半",
             new Modifiers { QuietTickXp = 1.1, WatcherCount = 0.5 }),
-        P(PersonaIds.Reserved, "Reserved", "Fatigue starts 5 minutes later", "Arousal builds ×0.9 as fast",
+        P(PersonaIds.Reserved, "内敛", "疲劳推迟 5 分钟开始", "兴奋度累积 ×0.9",
             new Modifiers { FatigueGraceMinutes = 5, Arousal = 0.9 }),
-        P(PersonaIds.Romantic, "Romantic", "Your bond pays +0.1 more", "Someone new pays half the first-scene XP",
+        P(PersonaIds.Romantic, "浪漫", "羁绊加成额外 +0.1", "新对象只给首次场景经验值的一半",
             new Modifiers { BondedExtra = 0.1, FirstPartnerXp = 0.5 }),
-        P(PersonaIds.Loyal, "Loyal", "Streak bonus goes up to ×1.4", "A missed day ends your streak",
+        P(PersonaIds.Loyal, "忠诚", "连续加成最高 ×1.4", "漏掉一天会中断连续天数",
             new Modifiers { StreakCap = 1.4, StreakEndsOnMiss = true }),
-        P(PersonaIds.Lewd, "Lewd", "Arousal builds ×1.15 as fast", "Your climaxes pay ×0.85 XP",
+        P(PersonaIds.Lewd, "好色", "兴奋度累积 ×1.15", "你的高潮经验 ×0.85",
             new Modifiers { Arousal = 1.15, ClimaxXp = 0.85 }),
-        P(PersonaIds.Exhibitionist, "Exhibitionist", "Each watcher counts ×1.5", "Arousal builds ×0.85 as fast with nobody watching",
+        P(PersonaIds.Exhibitionist, "露出狂", "每个观看者 ×1.5", "无人观看时兴奋度累积 ×0.85",
             new Modifiers { WatcherCount = 1.5, QuietArousal = 0.85 }),
-        P(PersonaIds.Dominant, "Dominant", "A partner's climax pays you 75% of theirs", "Your climaxes pay ×0.8 XP",
+        P(PersonaIds.Dominant, "支配", "伙伴的高潮会按 75% 给你经验值", "你的高潮经验 ×0.8",
             new Modifiers { PartnerClimaxShare = 0.75, ClimaxXp = 0.8 }),
-        P(PersonaIds.Submissive, "Submissive", "Your climaxes pay ×1.25 XP", "/corr climax needs 10 more arousal",
+        P(PersonaIds.Submissive, "顺从", "你的高潮经验 ×1.25", "/corr climax 所需兴奋度提高 10",
             new Modifiers { ClimaxXp = 1.25, ManualClimaxShift = 10 }),
-        P(PersonaIds.Bratty, "Bratty", "Your climaxes pay ×1.3 XP", "Arousal builds ×0.85 as fast",
+        P(PersonaIds.Bratty, "任性", "你的高潮经验 ×1.3", "兴奋度累积 ×0.85",
             new Modifiers { ClimaxXp = 1.3, Arousal = 0.85 }),
-        P(PersonaIds.Playful, "Playful", "A new animation pays ×2 XP", "Fatigue starts 3 minutes sooner",
+        P(PersonaIds.Playful, "爱玩", "新动画经验值 ×2", "疲劳提前 3 分钟开始",
             new Modifiers { FirstActXp = 2, FatigueGraceMinutes = -3 }),
-        P(PersonaIds.Curious, "Curious", "Someone new or a new animation pays ×1.5 XP", "Time with your bond counts ×0.8",
+        P(PersonaIds.Curious, "好奇", "陌生人或新动画经验值 ×1.5", "与羁绊共处时间 ×0.8",
             new Modifiers { FirstPartnerXp = 1.5, FirstActXp = 1.5, BondTime = 0.8 }),
-        P(PersonaIds.Needy, "Needy", "Arousal builds ×1.1 as fast", "Arousal fades twice as fast out of a scene",
+        P(PersonaIds.Needy, "粘人", "兴奋度累积 ×1.1", "场景外兴奋度消退速度翻倍",
             new Modifiers { Arousal = 1.1, ArousalDecay = 2 }),
     ];
 
     public static readonly IReadOnlyList<PersonaDef> Traits =
     [
-        T(PersonaIds.Hypersexual, "Hypersexual", "Arousal builds ×1.25 as fast and refractory ×0.75",
-            "After a day without a scene you're Pent Up: ×0.8 XP for 15 minutes of scenes",
+        T(PersonaIds.Hypersexual, "性欲旺盛", "兴奋度累积 ×1.25，不应期 ×0.75",
+            "一天没有场景后会「积压」：接下来 15 分钟的场景经验值 ×0.8",
             new Modifiers { Arousal = 1.25, Refractory = 0.75, PentUp = true }),
-        T(PersonaIds.Sensitive, "Sensitive", "Arousal builds ×1.2 as fast", "Your climaxes pay ×0.8 XP",
+        T(PersonaIds.Sensitive, "敏感", "兴奋度累积 ×1.2", "你的高潮经验 ×0.8",
             new Modifiers { Arousal = 1.2, ClimaxXp = 0.8 }),
-        T(PersonaIds.Enduring, "Enduring", "Refractory period halved", "Arousal builds ×0.85 as fast",
+        T(PersonaIds.Enduring, "持久", "不应期减半", "兴奋度累积 ×0.85",
             new Modifiers { Refractory = 0.5, Arousal = 0.85 }),
-        T(PersonaIds.MultiOrgasmic, "Multi-Orgasmic", "Arousal stays at 40 after a climax", "Refractory period ×1.5",
+        T(PersonaIds.MultiOrgasmic, "多次高潮", "高潮后兴奋度停在 40", "不应期 ×1.5",
             new Modifiers { ArousalAfterClimax = 40, Refractory = 1.5 }),
-        T(PersonaIds.Edger, "Edger", "Time at 100 arousal counts double for goals", "Arousal builds ×0.9 as fast",
+        T(PersonaIds.Edger, "临界", "兴奋度 100 的时长对目标按双倍计入", "兴奋度累积 ×0.9",
             new Modifiers { EdgedCount = 2, Arousal = 0.9 }),
-        T(PersonaIds.Messy, "Messy", "Each layer worn adds 4.5% instead of 3%", "Your climaxes pay ×0.9 XP",
+        T(PersonaIds.Messy, "凌乱", "每层佩戴加 4.5% 而非 3%", "你的高潮经验 ×0.9",
             new Modifiers { MarkedPerLayer = 0.045, ClimaxXp = 0.9 }),
-        T(PersonaIds.AttentionSeeker, "Attention Seeker", "Each watcher counts ×1.25", "Scenes with nobody watching pay ×0.9 XP",
+        T(PersonaIds.AttentionSeeker, "求关注", "每个观看者 ×1.25", "无人观看的场景经验 ×0.9",
             new Modifiers { WatcherCount = 1.25, QuietTickXp = 0.9 }),
-        T(PersonaIds.Clingy, "Clingy", "Time with your bond counts ×1.5", "While bonded, scenes with others pay ×0.9 XP",
+        T(PersonaIds.Clingy, "依赖", "与羁绊共处时间 ×1.5", "羁绊状态下与他人场景经验 ×0.9",
             new Modifiers { BondTime = 1.5, AwayFromBondTickXp = 0.9 }),
-        T(PersonaIds.QuickLearner, "Quick Learner", "Someone new or a new animation pays ×2 XP", "Fatigue starts 3 minutes sooner",
+        T(PersonaIds.QuickLearner, "快速学习", "陌生人或新动画经验值 ×2", "疲劳提前 3 分钟开始",
             new Modifiers { FirstPartnerXp = 2, FirstActXp = 2, FatigueGraceMinutes = -3 }),
-        T(PersonaIds.Fertile, "Fertile", "Your conception chance ×1.5", "Contraceptive and Morning-After Pills cost double",
+        T(PersonaIds.Fertile, "易孕", "你的受孕几率 ×1.5", "避孕药和事后药价格翻倍",
             new Modifiers
             {
                 ConceptionOwn = 1.5,
                 ItemPriceFor = new Dictionary<string, double> { [ItemIds.Contraceptive] = 2, [ItemIds.MorningAfter] = 2 },
             }, ItemRole.Carry),
-        T(PersonaIds.Virile, "Virile", "Partners' conception chance with you ×1.25", "Refractory period ×1.25",
+        T(PersonaIds.Virile, "雄风", "伙伴与你受孕几率 ×1.25", "不应期 ×1.25",
             new Modifiers { ConceptionPartner = 1.25, Refractory = 1.25 }, ItemRole.Breed),
-        T(PersonaIds.Greedy, "Greedy", "Scene time pays ×1.25 Sins", "Scene XP ×0.95",
+        T(PersonaIds.Greedy, "贪婪", "场景时间 Sins ×1.25", "场景经验 ×0.95",
             new Modifiers { SceneSins = 1.25, PersonaTickXp = 0.95 }),
-        T(PersonaIds.Thrifty, "Thrifty", "Shop items cost 15% less", "Timed items last ×0.8",
+        T(PersonaIds.Thrifty, "节俭", "商店物品便宜 15%", "限时物品持续 ×0.8",
             new Modifiers { ItemPrice = 0.85, ItemDuration = 0.8 }),
-        T(PersonaIds.Lightweight, "Lightweight", "Timed items last ×1.5", "Shop items cost 15% more",
+        T(PersonaIds.Lightweight, "轻盈", "限时物品持续 ×1.5", "商店物品贵 15%",
             new Modifiers { ItemDuration = 1.5, ItemPrice = 1.15 }),
     ];
 
@@ -157,10 +157,10 @@ public static class PersonaBook
 {
     /// Why this choice can't be locked in, or null when it can.
     public static string? Refusal(string? personality, IReadOnlyCollection<string> traits)
-        => PersonaCatalog.FindPersonality(personality) is null ? "Pick a personality."
-            : traits.Count > PersonaCatalog.MaxTraits ? $"Pick at most {PersonaCatalog.MaxTraits} traits."
-            : traits.Distinct().Count() != traits.Count ? "Each trait can only be picked once."
-            : traits.Any(t => PersonaCatalog.FindTrait(t) is null) ? "That trait doesn't exist."
+        => PersonaCatalog.FindPersonality(personality) is null ? "选一个性格。"
+            : traits.Count > PersonaCatalog.MaxTraits ? $"最多选 {PersonaCatalog.MaxTraits} 特质。"
+            : traits.Distinct().Count() != traits.Count ? "每个特质只能选一次。"
+            : traits.Any(t => PersonaCatalog.FindTrait(t) is null) ? "那个特质不存在。"
             : null;
 
     /// The personality, or Easygoing when none was chosen yet.

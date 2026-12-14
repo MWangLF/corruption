@@ -60,17 +60,17 @@ public static class SceneCheck
 
     public static string Describe(SceneFailure failure) => failure switch
     {
-        SceneFailure.None => "Earning",
-        SceneFailure.NeedsSetup => "Finish your profile setup in /corr",
-        SceneFailure.Paused => "Paused",
-        SceneFailure.Hidden => "You're hidden, so scenes can't earn",
-        SceneFailure.NoKnownAct => "No known act playing",
-        SceneFailure.NoPartner => "Nobody nearby with Corruption",
-        SceneFailure.PartnerTooFar => "Partner is too far away",
-        SceneFailure.NoPartnerDeclaration => "Your partner isn't playing an act",
-        SceneFailure.PartnerEmoteMismatch => "Partner isn't playing what they declared",
-        SceneFailure.ExcludedAct => "This animation is excluded, so it doesn't count",
-        SceneFailure.SoloBudgetSpent => "Your solo time for today is used up",
+        SceneFailure.None => "收益中",
+        SceneFailure.NeedsSetup => "在 /corr 里完成档案设置",
+        SceneFailure.Paused => "已暂停",
+        SceneFailure.Hidden => "你处于隐藏状态，场景无法获得收益",
+        SceneFailure.NoKnownAct => "没有已知表演在演",
+        SceneFailure.NoPartner => "附近没人装了 Corruption",
+        SceneFailure.PartnerTooFar => "伙伴距离太远",
+        SceneFailure.NoPartnerDeclaration => "你的伙伴没有在播放表演",
+        SceneFailure.PartnerEmoteMismatch => "伙伴播放的不是其声明的动画",
+        SceneFailure.ExcludedAct => "此动画已被排除，所以不计入",
+        SceneFailure.SoloBudgetSpent => "你今天的单人时长已用完",
         _ => failure.ToString(),
     };
 }

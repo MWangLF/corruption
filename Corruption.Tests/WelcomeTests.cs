@@ -124,7 +124,7 @@ public class WelcomeTests
     public void ANewCharacterNeedsAPersonality()
     {
         var r = Fresh();
-        Assert.Equal("Pick a personality.", r.Engine.CompleteWelcome(new WelcomeChoices(new ProfileSetup(), Anatomy.NotSet, Off), r.Now));
+        Assert.Equal("选一个性格。", r.Engine.CompleteWelcome(new WelcomeChoices(new ProfileSetup(), Anatomy.NotSet, Off), r.Now));
         Assert.Null(r.Save.Setup);
     }
 

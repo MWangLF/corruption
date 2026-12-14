@@ -55,7 +55,7 @@ public sealed class CummyBridge : IDisposable
     public IReadOnlyDictionary<string, string> PartNames { get; private set; } = new Dictionary<string, string>();
 
     /// What works, for the UI.
-    public string Status { get; private set; } = "Not installed";
+    public string Status { get; private set; } = "未安装";
 
     /// (name, world, part, licked|nothing): the answer to a lick this client sent.
     public event Action<string, string, string, string>? LickResult;
@@ -107,7 +107,7 @@ public sealed class CummyBridge : IDisposable
         IsAvailable = false;
         version = 0;
         Clear();
-        Status = "Cummy is reloading";
+        Status = "Cummy 正在重新加载";
     }
 
     private void OnCharacterChanged(bool loggedIn) => ReadState();
@@ -145,12 +145,12 @@ public sealed class CummyBridge : IDisposable
     {
         version = client.ApiVersion();
         IsAvailable = version >= MinimumApiVersion;
-        Status = version == 0 ? "Not installed, or too old to have the plugin API"
-            : !IsAvailable ? $"Off: Cummy's API is version {version}, Corruption needs {MinimumApiVersion} or later"
-            : HasV6 ? "Connected"
-            : HasV5 ? "Connected. Update Cummy for creampies"
-            : CanLayerSelf ? "Connected. Update Cummy for licks, Full Body and per-part layers"
-            : "Connected. Update Cummy so partners' climaxes layer you and your layers count";
+        Status = version == 0 ? "未安装，或版本太旧没有 plugin API"
+            : !IsAvailable ? $"关闭：Cummy 的 API 版本 {version}, Corruption 需要 {MinimumApiVersion} 或更高"
+            : HasV6 ? "已连接"
+            : HasV5 ? "已连接。更新 Cummy 即可内射"
+            : CanLayerSelf ? "已连接。更新 Cummy 即可获得舔、全身和分部位叠层"
+            : "已连接。更新 Cummy 即可让伙伴的高潮给你叠层，并让你的叠层计入";
         ReadState();
     }
 

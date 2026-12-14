@@ -87,7 +87,7 @@ public sealed class SimpleHeelsIpc : IDisposable
         }
         catch (Exception ex)
         {
-            Plugin.Log.Debug($"SimpleHeels tag write failed: {ex.Message}");
+            Plugin.Log.Debug($"SimpleHeels 标签写入失败： {ex.Message}");
             return false;
         }
     }

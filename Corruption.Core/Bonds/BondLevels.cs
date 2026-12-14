@@ -29,11 +29,11 @@ public static class BondLevels
 
     public static string QuirkOf(int level) => level switch
     {
-        1 => "Bonded: ×1.25 XP together",
-        2 => "In tune: arousal builds 10% faster together",
-        3 => "Together: climaxing within 30 seconds of each other pays bonus XP and Sins",
-        4 => "Fertile bond: conception is 1.5× as likely together",
-        5 => "Devoted: ×1.35 XP and a halved refractory period together",
+        1 => "羁绊：一起时经验 ×1.25",
+        2 => "合拍：一起时兴奋度积累速度 +10%",
+        3 => "同心：彼此在 30 秒内高潮可获得额外经验值和 Sins",
+        4 => "易孕羁绊：一起时受孕几率 ×1.5",
+        5 => "忠诚：一起时经验值 ×1.35，不应期减半",
         _ => "",
     };
 }
