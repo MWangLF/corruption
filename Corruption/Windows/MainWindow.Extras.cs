@@ -407,7 +407,14 @@ public sealed partial class MainWindow
                 settings.LayerOnPartnerClimax = layer;
                 settings.Save();
             }
-            Theme.MutedWrapped("Your own Cummy layers you on a random part when your scene partner's climax counts. No pairing is needed, and the parts you block in Cummy are still skipped.");
+            Theme.MutedWrapped("Your own Cummy layers you where your scene partner picks when their climax counts, or where their body is if they don't. No pairing is needed, and the parts you block in Cummy are still skipped.");
+            var choose = settings.ChooseClimaxLanding;
+            if (ImGui.Checkbox("Choose where your climax lands", ref choose))
+            {
+                settings.ChooseClimaxLanding = choose;
+                settings.Save();
+            }
+            Theme.MutedWrapped("After you climax, pick a place on your partner, or inside them, within 10 seconds. Their own Cummy lands it, so their blocks still apply. Without a pick, or with a partner on an older version, it lands where your bodies are.");
             var self = settings.LayerSelfWhenAlone;
             if (ImGui.Checkbox("Layer yourself when you climax alone", ref self))
             {

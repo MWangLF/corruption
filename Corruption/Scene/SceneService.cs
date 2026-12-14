@@ -68,6 +68,10 @@ public sealed class SceneService : IDisposable, IEngineHost
     /// The engine was sampled, once a second on the framework thread. For the plugin API's change detection.
     public event Action<DateTime>? Sampled;
 
+    /// Whether the climax picker would be seen: not on a cleared screen, nor in a cutscene or GPose unless windows show there.
+    public bool PickerCanShow => !ScreenCleared
+        && (settings.ShowInCutscenesAndGpose || !(Plugin.PluginInterface.UiBuilder.CutsceneActive || Plugin.ClientState.IsGPosing));
+
     /// One of the optional keys was pressed. The safeword isn't one: it's handled here.
     public event Action<QuickAction>? KeyPressed;
 
@@ -154,6 +158,7 @@ public sealed class SceneService : IDisposable, IEngineHost
             engine.LayerOnPartnerClimax = settings.LayerOnPartnerClimax;
             engine.LayerSelfWhenAlone = settings.LayerSelfWhenAlone;
             engine.AllowFinishAsks = settings.AllowFinishAsks;
+            engine.ChooseLanding = settings.ChooseClimaxLanding && PickerCanShow;
             engine.Sample(now, new SceneSample(act, pose, me.Position, Nearby, CountWatchers(me, engine.Status.Partner),
                 cummy.LayerCount, self, detector.Excluded,
                 cummy.HasV5 ? cummy.Stages : null, cummy.HasV5 ? cummy.Blocked : null, cummy.HasV5 ? cummy.PartSizes : null,
@@ -236,6 +241,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         heels.PublishTitle(null);
         heels.PublishPersona(null);
         heels.PublishSignal(null);
+        heels.PublishLanding(null);
         if (id == 0) return;
         cummy.ReadLayerCount();
 
@@ -264,11 +270,11 @@ public sealed class SceneService : IDisposable, IEngineHost
             if (PoseReader.ExclusionOf(pc) != Exclusion.None) continue;
             var player = new PeerRecord { Name = pc.Name.TextValue, World = pc.HomeWorld.Value.Name.ExtractText() };
             nearby.Add((pc.EntityId, new VisiblePlayer(player, distance, PoseReader.Read(pc), tag, heels.ReadExtra(pc.ObjectIndex),
-                heels.ReadBody(pc.ObjectIndex), heels.ReadTitle(pc.ObjectIndex), heels.ReadPersona(pc.ObjectIndex), heels.ReadSignal(pc.ObjectIndex))));
+                heels.ReadBody(pc.ObjectIndex), heels.ReadTitle(pc.ObjectIndex), heels.ReadPersona(pc.ObjectIndex), heels.ReadSignal(pc.ObjectIndex), heels.ReadLanding(pc.ObjectIndex))));
         }
 #if DEBUG
         if (DebugPartnerActive)
-            nearby.Add((0, new VisiblePlayer(new PeerRecord { Name = DebugName, World = DebugWorld }, DebugDistance, DebugTag.Pose, DebugTag, DebugExtra, DebugBody, DebugTitle, DebugPersona, DebugSignal)));
+            nearby.Add((0, new VisiblePlayer(new PeerRecord { Name = DebugName, World = DebugWorld }, DebugDistance, DebugTag.Pose, DebugTag, DebugExtra, DebugBody, DebugTitle, DebugPersona, DebugSignal, DebugLanding)));
 #endif
         return nearby;
     }
@@ -340,6 +346,16 @@ public sealed class SceneService : IDisposable, IEngineHost
     public bool PublishPersonaTag(string? value) => heels.PublishPersona(value);
 
     public bool PublishSignalTag(string? value) => heels.PublishSignal(value);
+
+    public bool PublishLandingTag(string? value) => heels.PublishLanding(value);
+
+    /// A Not set body chooses its source by what its skeleton shows, as the aim does.
+    public bool HasPenisBones()
+    {
+        if (Plugin.ObjectTable.LocalPlayer is not { } me || BoneReader.Snapshot(me) is not { } mine) return false;
+        ShotAim.BoneLookup bones = names => BoneReader.Average(mine.Bones, names);
+        return ShotAim.GiverAim(bones, ShotAim.BodyFrame(bones, ShotAim.Facing(mine.Yaw)))?.Source is "penis" or "shaft";
+    }
 
     /// A scene long enough to be worth it gets a summary popup. The Last scene card shows every scene.
     public void SceneEnded(SceneSummary summary)
@@ -540,6 +556,10 @@ public sealed class SceneService : IDisposable, IEngineHost
     public string? DebugTitle { get; set; }
     public PersonaTag? DebugPersona { get; set; }
     public SignalTag? DebugSignal { get; set; }
+    public LandingTag? DebugLanding { get; set; }
+
+    /// This character's own landing tag, as SimpleHeels has it.
+    public LandingTag? DebugOwnLanding => heels.ReadLanding(0);
 
     /// This character's own signal tag, as SimpleHeels has it.
     public SignalTag? DebugOwnSignal => heels.ReadSignal(0);

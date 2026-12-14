@@ -175,6 +175,7 @@ public sealed partial class MainWindow
         Theme.MutedText($"Contact: {(contact.Contact is { } c ? $"{(c.Entering ? "entering" : "entered")} {c.Opening} {c.Depth:P0}" : "none")}; "
                         + $"{contact.Strokes:0} strokes a minute, speed {contact.Speed:0.00}, readable {contact.Readable}, {scene.ContactCost:0.000} ms a reading");
         Theme.MutedText($"Signal tag: {scene.DebugOwnSignal?.Format() ?? "none"}; countdown {scene.Engine?.Finish.Phase}");
+        Theme.MutedText($"Landing tag: {scene.DebugOwnLanding?.Format() ?? "none"}; picker {(scene.Engine?.Picker is { } pick ? $"open, {pick.Spots.Count} places" : "closed")}");
         var nonLooping = acts.Candidates.Count(c => c.Pose is null);
         Theme.MutedWrapped($"Nameplate: {plateRenderer.Diagnostics}");
         Theme.MutedText($"Candidates: {acts.Candidates.Count}, of which {nonLooping} don't loop. Picked mods: {acts.File.Mods.Count}.");
@@ -230,6 +231,7 @@ public sealed partial class MainWindow
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("A real layer on a random part, through Cummy plugin API 3. It pays no XP: the simulated player's Climax button does that, as a real partner would.");
         scene.DebugTag = tag;
         DrawSimulatedSignal(engine);
+        DrawSimulatedLanding(engine);
 
         if (ImGui.Button("Arousal +10")) engine.Save.Arousal = Math.Min(99, engine.Save.Arousal + 10);
         ImGui.SameLine();
@@ -239,6 +241,27 @@ public sealed partial class MainWindow
 
         Theme.MutedText($"Status: {SceneCheck.Describe(engine.Status.Failure)}; last tick {engine.Status.LastTickXp:0.##} XP");
         foreach (var line in scene.DebugMessages) Theme.MutedText(line);
+    }
+
+    /// The simulated player climaxes with their picker, and picks a moment later, as their landing tag would say.
+    private void DrawSimulatedLanding(SceneEngine engine)
+    {
+        if (engine.SelfKey is not { } key) return;
+        ImGui.TextUnformatted("Climax and pick:");
+        foreach (var spot in new[] { "mo", "ch", "bt", CreampieAim.Pussy, CreampieAim.Ass, LandingTag.ByItself })
+        {
+            ImGui.SameLine();
+            if (!ImGui.SmallButton(spot)) continue;
+            var count = scene.DebugTag.ClimaxCount + 1;
+            scene.DebugTag = scene.DebugTag with { ClimaxCount = count, Arousal = 20 };
+            scene.DebugLanding = new LandingTag(BondHashes.Of(key), count, spot);
+        }
+        ImGui.SameLine();
+        if (ImGui.SmallButton("old client"))
+        {
+            scene.DebugTag = scene.DebugTag with { ClimaxCount = scene.DebugTag.ClimaxCount + 1, Arousal = 20 };
+            scene.DebugLanding = null;
+        }
     }
 
     private int simulatedAsk;

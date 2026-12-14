@@ -95,6 +95,7 @@ public sealed class Plugin : IDalamudPlugin
         windows.AddWindow(changelog);
         mainWindow.OpenChangelog = changelog.ShowAll;
         windows.AddWindow(new HudWindow(settings, scene, balance, () => mainWindow.IsOpen = true));
+        windows.AddWindow(new ClimaxPickerWindow(scene, cummy));
         infoBar = new InfoBar(settings, scene, ToggleMainWindow, ToggleHud);
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand) { HelpMessage = $"Corruption. {Usage}" });

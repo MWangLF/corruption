@@ -61,6 +61,9 @@ public sealed class Settings : IPluginConfiguration
     /// A scene partner's counted climax layers you through your own Cummy. No pairing or tell is involved.
     public bool LayerOnPartnerClimax { get; set; } = true;
 
+    /// After your climax, a picker for where it lands on your partner, or on you alone.
+    public bool ChooseClimaxLanding { get; set; } = true;
+
     /// A solo climax layers you through your own Cummy.
     public bool LayerSelfWhenAlone { get; set; } = true;
 

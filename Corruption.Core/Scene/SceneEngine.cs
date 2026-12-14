@@ -23,6 +23,12 @@ public interface IEngineHost
     /// Writes the signal tag, or removes it when null. False when it couldn't be written.
     bool PublishSignalTag(string? value);
 
+    /// Writes the landing tag, or removes it when null. False when it couldn't be written.
+    bool PublishLandingTag(string? value);
+
+    /// Whether the local character's skeleton shows a penis, for a player whose anatomy is Not set.
+    bool HasPenisBones() => false;
+
     /// Asks this player's own Cummy to layer them as if <paramref name="source"/> had. Cummy's outcome (layered, advanced,
     /// full, blocked, unknown-part, no-character), or null when Cummy can't do it.
     string? LayerSelf(PeerRecord source, string partId);
@@ -79,9 +85,11 @@ public interface IEngineHost
 /// Extra is null when they publish no extra tag, such as a client without prestige and bonds. Body is null for a client
 /// without the body tag, which still sends Cummy layer tells.
 /// TitleId is the id from their title tag, null for none or a client without titles. Persona is null for a client
-/// without personalities. Signal is what they're telling one scene partner, null for nothing.
+/// without personalities. Signal is what they're telling one scene partner, null for nothing. Landing is where their
+/// last climax lands on someone, null for nothing.
 public readonly record struct VisiblePlayer(PeerRecord Player, double Distance, PoseKey? Pose, PresenceTag Tag, ExtraTag? Extra = null,
-    BodyTag? Body = null, string? TitleId = null, PersonaTag? Persona = null, SignalTag? Signal = null);
+    BodyTag? Body = null, string? TitleId = null, PersonaTag? Persona = null, SignalTag? Signal = null,
+    LandingTag? Landing = null);
 
 /// One second's worth of game state.
 /// <param name="LayersWorn">Cummy layer stages worn, 0 when Cummy can't say.</param>
@@ -259,6 +267,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         titlePublisher.Forget();
         personaPublisher.Forget();
         lastSignal = null;
+        lastLanding = null;
     }
 
     /// A nearby player's body tag, or null when their client has none.
@@ -319,6 +328,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         ItemBook.Expire(save, now);
 
         ReadTags(now, sample.Visible);
+        LandWaiting(now);
         NoticeFatherhood(sample.SelfKey, sample.Visible);
         if (Bonds.Observe(sample.SelfKey, sample.Visible.Select(v => (v.Player, v.Extra))) is { } bondNews)
         {
@@ -424,6 +434,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         // The pose the game shows is what partners' clients read for this character. An act played through another
         // emote (BypassEmote) is that other emote's pose, not the act's own, so the tag carries the one they'll see.
         UpdateFinish(now, partner, nearest);
+        if (picker.Update(now) is { Alone: true }) LayerSelfAlone(null);
         PublishTag(now, sample.OwnAct is null ? null : sample.OwnPose ?? sample.OwnAct.Pose);
         PayRewards();
         SyncTitles();
@@ -448,6 +459,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             return;
         }
         lickOffer = null;
+        picker.Reset();
+        landingWait.Clear();
         finish.Reset();
         heldClimax = false;
         ReadTags(now, []);
@@ -516,6 +529,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             if (titlePublished && host.PublishTitleTag(null)) titlePublished = false;
             if (personaPublished && host.PublishPersonaTag(null)) personaPublished = false;
             PublishSignal(null);
+            PublishLanding(null);
             publisher.Forget();
             extraPublisher.Forget();
             bodyPublisher.Forget();
@@ -549,6 +563,16 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             else personaPublisher.Forget();
         }
         PublishSignal(finish.Tag(now));
+        PublishLanding(picker.Tag(now));
+    }
+
+    private void PublishLanding(LandingTag? tag)
+    {
+        if (tag == lastLanding && landingPublished == tag is not null) return;
+        if (tag is null && !landingPublished) return;
+        if (!host.PublishLandingTag(tag?.Format())) return;
+        lastLanding = tag;
+        landingPublished = tag is not null;
     }
 
     /// Written only when it changes, and gone when there's nothing to say.
@@ -570,8 +594,10 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         bodies.Clear();
         titles.Clear();
         personas.Clear();
+        landings.Clear();
         foreach (var player in visible)
         {
+            if (player.Landing is { } landing) landings[player.Player.Key] = landing;
             if (player.Persona is { } persona) personas[player.Player.Key] = persona;
             tags[player.Player.Key] = player.Tag;
             if (player.Extra is { } extra) extras[player.Player.Key] = extra;
@@ -737,12 +763,16 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// This character as `Name@World`, from the last sample, so a solo climax can name them as its source.
     private string? selfKey;
 
-    /// A solo climax layers this character, aimed from their own genitals. Pays no layer XP.
-    private void LayerSelfAlone()
+    /// A solo climax layers this character on the part they picked, or else aimed from their own genitals as measured at
+    /// the climax. Pays no layer XP.
+    private void LayerSelfAlone(string? picked)
     {
+        var aimed = soloAim ?? SelfAimOrder(save.Anatomy, host.AimSelf(save.Anatomy));
+        soloAim = null;
         if (!LayerSelfWhenAlone || selfKey is not { } key || key.IndexOf('@') is not (> 0 and var at)) return;
         var self = new PeerRecord { Name = key[..at], World = key[(at + 1)..] };
-        foreach (var part in Unblocked(SelfAimOrder(save.Anatomy, host.AimSelf(save.Anatomy))))
+        IEnumerable<string> order = picked is null ? aimed : [picked, .. aimed.Where(p => p != picked)];
+        foreach (var part in Unblocked(order))
         {
             var outcome = host.LayerSelf(self, part);
             if (outcome is "layered" or "advanced") return;
@@ -947,7 +977,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         // client layers its own character.
         host.Notify("You climaxed.");
         if (partner is not null) CheckTogether(now, partner);
-        else LayerSelfAlone();
+        OpenPicker(now, partner);
         // Aftercare: with Cummy version 5, the partner can be licked clean for a while.
         // With version 6, a climax inside them is licked up from that hole.
         if (partner is not null && stages is not null)
@@ -1278,18 +1308,105 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             CheckTogether(now, peer);
         }
         // Inside, the climax is a creampie; it only lands outside when the hole is blocked (or it isn't inside at all).
-        if (!CreampieFor(now, peer)) LayerSelfFor(peer, FullBodyDue(now));
+        ExpectLanding(now, peer);
+    }
+
+    // ── Where climaxes land ────────────────────────────────────────────────────
+
+    private readonly ClimaxPicker picker = new();
+    private readonly LandingWait landingWait = new();
+    private readonly Dictionary<string, LandingTag> landings = new(StringComparer.OrdinalIgnoreCase);
+    private bool landingPublished;
+    private LandingTag? lastLanding;
+
+    /// A solo climax's own aim, measured at the climax, for when the picker closes.
+    private IReadOnlyList<string>? soloAim;
+
+    /// "Choose where your climax lands", from Settings, and only while the picker can be seen. Off until the host says.
+    public bool ChooseLanding { get; set; }
+
+    /// The picker as it stands, or null when it's closed.
+    public LandingPick? Picker => picker.Open;
+
+    /// The player's pick, or null to let it land by itself. Null when done, otherwise why not.
+    public string? PickLanding(DateTime now, string? spot)
+    {
+        if (picker.Choose(now, spot) is not { } pick) return picker.Open is null ? "There's no climax to choose for." : "That place isn't offered.";
+        if (pick.Alone) LayerSelfAlone(spot);
+        return null;
+    }
+
+    /// After this character's own climax: the picker, or the partner told at once that it lands by itself.
+    private void OpenPicker(DateTime now, PeerRecord? partner)
+    {
+        if (partner is null)
+        {
+            soloAim = SelfAimOrder(save.Anatomy, host.AimSelf(save.Anatomy));
+            if (!ChooseLanding || !LayerSelfWhenAlone)
+            {
+                picker.Reset();
+                LayerSelfAlone(null);
+                return;
+            }
+        }
+        else if (!ChooseLanding)
+        {
+            picker.Skip(now, partner, ownClimaxCount);
+            return;
+        }
+        var spots = partner is null ? CummyParts.All : LandingSpots.Offered(save.Anatomy, host.HasPenisBones(), BodyOf(partner));
+        picker.Start(now, new LandingPick(partner, ownClimaxCount, spots, now + ClimaxPicker.OpenFor));
+    }
+
+    /// A partner's credited climax waits for their choice. Where it would land without one is measured now, while the
+    /// bodies are still where they were.
+    private void ExpectLanding(DateTime now, PeerRecord peer)
+    {
+        var body = BodyOf(peer);
+        var hole = body is not null && creampies is not null ? host.InsideOf(peer, body.Value.Anatomy, save.Anatomy) ?? ForcedHole(body.Value) : null;
+        var parts = host.AimParts(peer, body?.Anatomy ?? Anatomy.NotSet) is { Count: > 0 } aimed ? aimed : null;
+        var count = tags.TryGetValue(peer.Key, out var tag) ? tag.ClimaxCount : 0;
+        if (landingWait.Expect(now, peer, count, new Landing(hole, parts, FullBodyDue(now), body)) is { } older) Land(now, older);
+        LandWaiting(now);
+    }
+
+    private void LandWaiting(DateTime now)
+    {
+        var mine = selfKey is { } key ? BondHashes.Of(key) : null;
+        foreach (var due in landingWait.Update(now, giver => landings.TryGetValue(giver, out var t) && t.TargetHash == mine ? t : null))
+            Land(now, due);
+    }
+
+    /// A chosen hole is inside without asking the bones; a chosen part goes first, then the aim. Otherwise as measured.
+    private void Land(DateTime now, LandingDue due)
+    {
+        var (peer, fallback) = (due.Giver, due.Fallback);
+        if (!LayerOnPartnerClimax || fallback.Body is not { } body) return;
+        var aimed = fallback.Parts ?? Shuffled();
+        var (hole, parts) = due.Spot switch
+        {
+            { } spot when LandingSpots.IsHole(spot) => (LandingSpots.CanTake(spot, body.Anatomy, save.Anatomy) ? spot : null, aimed),
+            { } spot => (null, [spot, .. aimed.Where(p => p != spot)]),
+            _ => (fallback.Hole, aimed),
+        };
+        if (hole is not null && CreampieFor(now, peer, hole, parts)) return;
+        LayerSelfFor(peer, parts, fallback.FullBody);
+    }
+
+    private IReadOnlyList<string> Shuffled()
+    {
+        var parts = CummyParts.All.ToArray();
+        random.Shuffle(parts);
+        return parts;
     }
 
     /// A credited partner's climax with their penis tip inside this character: a creampie through its own Cummy, which
     /// steps Groin or Butt itself. True when that settles the climax; false when it should land outside instead, because
     /// it wasn't inside, Cummy is older than version 6, or the hole is blocked. Only a pussy creampie can lead to
     /// conception. Full Body never applies to an inside climax, and its window keeps its climaxes.
-    private bool CreampieFor(DateTime now, PeerRecord peer)
+    private bool CreampieFor(DateTime now, PeerRecord peer, string hole, IReadOnlyList<string> parts)
     {
-        if (!LayerOnPartnerClimax || creampies is null || BodyOf(peer) is not { } body) return false;
-        // A partner whose plugin forces creampies fills the pussy when the bones find no hole; a hole they do find still wins.
-        if ((host.InsideOf(peer, body.Anatomy, save.Anatomy) ?? ForcedHole(body)) is not { } hole) return false;
+        if (creampies is null) return false;
         sentCreampies[(peer.Key, hole)] = now;
         var outcome = host.CreampieSelf(peer, hole);
         if (outcome == "blocked") return false;
@@ -1309,7 +1426,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         Crave(lastTickUtc, CravingKind.Layer);
         host.Notify(hole == CreampieAim.Pussy ? $"{peer.Name} came inside your pussy." : $"{peer.Name} came inside your ass.");
         // Cum Magnet: one more layer outside, on the nearest part the creampie doesn't already step.
-        if (ItemBook.IsActive(save, ItemIds.CumMagnet, DateTime.MaxValue) && LayerOutside(peer, except: [CummyParts.Groin, CummyParts.Butt]))
+        if (ItemBook.IsActive(save, ItemIds.CumMagnet, DateTime.MaxValue) && LayerOutside(peer, parts, except: [CummyParts.Groin, CummyParts.Butt]))
             ItemBook.TrySpendUse(save, ItemIds.CumMagnet);
         if (hole == CreampieAim.Pussy) RollConception(now, peer);
         dirty = true;
@@ -1317,9 +1434,9 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     }
 
     /// One aimed outside layer from a partner, leaving out <paramref name="except"/>. True when one landed.
-    private bool LayerOutside(PeerRecord peer, IReadOnlyCollection<string> except)
+    private bool LayerOutside(PeerRecord peer, IReadOnlyList<string> parts, IReadOnlyCollection<string> except)
     {
-        foreach (var part in Unblocked(AimOrder(peer)).Where(p => !except.Contains(p)))
+        foreach (var part in Unblocked(parts).Where(p => !except.Contains(p)))
         {
             var outcome = host.LayerSelf(peer, part);
             if (outcome is "layered" or "advanced")
@@ -1330,15 +1447,6 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             if (outcome is not ("blocked" or "full")) return false;
         }
         return false;
-    }
-
-    /// The giver's aim onto this character, or a shuffled order when the bones can't be read.
-    private string[] AimOrder(PeerRecord peer)
-    {
-        if (host.AimParts(peer, BodyOf(peer)?.Anatomy ?? Anatomy.NotSet) is { Count: > 0 } aimed) return aimed.ToArray();
-        var parts = CummyParts.All.ToArray();
-        random.Shuffle(parts);
-        return parts;
     }
 
     private void PayLayer()
@@ -1353,9 +1461,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// older client still sends Cummy's own tell instead.
     /// The shot goes to the part nearest the giver's genitals, then the next nearest while a part is full or blocked.
     /// Random only when the bones can't be read. An outside shot never leads to conception, wherever it lands.
-    private void LayerSelfFor(PeerRecord peer, bool fullBody = false)
+    private void LayerSelfFor(PeerRecord peer, IReadOnlyList<string> parts, bool fullBody = false)
     {
-        if (!LayerOnPartnerClimax || BodyOf(peer) is null) return;
         // A group's third climax in a minute coats every unblocked part one stage. Anything but a landed layer falls back
         // to the usual aim.
         if (fullBody && host.LayerSelf(peer, CummyParts.FullBody) is "layered" or "advanced")
@@ -1368,7 +1475,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         }
         var wanted = ItemBook.IsActive(save, ItemIds.CumMagnet, DateTime.MaxValue) ? 2 : 1;
         var landed = 0;
-        foreach (var part in Unblocked(AimOrder(peer)))
+        foreach (var part in Unblocked(parts))
         {
             var outcome = host.LayerSelf(peer, part);
             if (outcome is "layered" or "advanced")
@@ -1714,6 +1821,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         verifiedAct = null;
         finish.Reset();
         heldClimax = false;
+        picker.Reset();
+        landingWait.Clear();
         Status = Status with { State = SceneState.Paused, Failure = SceneFailure.Paused };
         host.Notify("Paused: scene XP and arousal have stopped. /corr resume to continue.");
         host.SaveProgress();
@@ -1725,6 +1834,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         if (save.Hidden == hidden) return;
         save.Hidden = hidden;
         finish.Reset();
+        picker.Reset();
+        landingWait.Clear();
         heldClimax = false;
         host.Notify(hidden
             ? "You're hidden: other players can't see you have Corruption, and scenes can't earn."

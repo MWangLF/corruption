@@ -89,6 +89,16 @@ public class FakeHost : IEngineHost
     }
 
     public List<string?> SignalTags { get; } = [];
+    public List<string?> LandingTags { get; } = [];
+    public bool PenisBones;
+
+    public bool HasPenisBones() => PenisBones;
+
+    public bool PublishLandingTag(string? value)
+    {
+        if (TagsWork) LandingTags.Add(value);
+        return TagsWork;
+    }
 
     public bool PublishSignalTag(string? value)
     {
@@ -224,6 +234,10 @@ public sealed class EngineRig
     public string? BobTitle;
     public PersonaTag? BobPersona;
     public SignalTag? BobSignal;
+    public LandingTag? BobLanding;
+
+    /// Bob's client has the picker and lets each climax land by itself, unless a test says otherwise.
+    public bool BobPicks = true;
     /// More players nearby, after Bob.
     public List<VisiblePlayer> Others = [];
 
@@ -257,7 +271,7 @@ public sealed class EngineRig
             // Move a little, as a player would.
             var position = new Vector3((Now - T0).Minutes % 2, 0, 0);
             Engine.Sample(Now, new SceneSample(Playing ? Act : null, Playing ? Act.Pose : null, position,
-                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact));
+                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact));
             Now = Now.AddSeconds(1);
         }
     }
@@ -265,6 +279,7 @@ public sealed class EngineRig
     public void BobClimaxes()
     {
         BobTag = BobTag with { ClimaxCount = BobTag.ClimaxCount + 1 };
+        if (BobPicks && SelfKey is { } self) BobLanding = new LandingTag(BondHashes.Of(self), BobTag.ClimaxCount, LandingTag.ByItself);
         Run(1);
     }
 }
