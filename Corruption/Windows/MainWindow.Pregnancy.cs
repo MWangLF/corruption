@@ -290,7 +290,7 @@ public sealed partial class MainWindow
                     scene.SaveProgress();
                 }
                 if (ImGui.IsItemDeactivatedAfterEdit()) scene.SaveProgress();
-                Theme.MutedWrapped($"×1 为正常值，排卵日最高 {CycleClock.PhaseOf(5).ConceptionChance:P0}。场景联动需要 Cummy API 6 或已获授权的 Slappy UI 事件。只有阴道内射可能触发受孕判定，外部痕迹和后穴滴落均不会触发。其他插件的受孕请求仍受本角色授权、身体设置和避孕效果限制。");
+                Theme.MutedWrapped($"×1 为正常值，排卵日最高 {CycleClock.PhaseOf(5).ConceptionChance:P0}。场景联动需要 Cummy API 6 或已获授权的 Slappy 事件。只有阴道内射可能触发受孕判定，外部痕迹和后穴滴落均不会触发。其他插件的受孕请求仍受本角色授权、身体设置和避孕效果限制。");
                 if (scene.EffectiveSource == ExposureSource.Cummy && !cummy.HasV6)
                     ImGui.TextColored(Theme.Warning, "当前 Cummy 版本不支持内射，无法通过 Cummy 触发受孕。");
                 DrawBellyPicker(p);

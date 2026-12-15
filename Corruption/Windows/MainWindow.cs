@@ -113,7 +113,7 @@ public sealed partial class MainWindow : Window
         DrawNav();
 
         // The page leaves room for the integrations footer below it.
-        var integrations = Integrations();
+        var integrations = Integrations(engine);
         var footer = FooterLines(integrations) * ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().ItemSpacing.Y;
         ImGui.BeginChild("##page", new Vector2(0, -footer));
         switch (page)
@@ -134,15 +134,35 @@ public sealed partial class MainWindow : Window
     }
 
     /// Every integration: its name, whether it's there, whether Corruption needs it, and what that means.
-    private (string Name, bool Ok, bool Required, string Detail)[] Integrations() =>
+    private (string Name, bool Ok, bool Required, string Detail)[] Integrations(SceneEngine engine) =>
     [
         ("Penumbra", penumbra.IsAvailable, true, penumbra.IsAvailable ? "已连接" : "不可用。检测表演需要它。"),
         ("SimpleHeels", heels.IsAvailable, true, heels.IsAvailable ? "已连接" : "不可用。找到其他玩家需要它。"),
-        ("Cummy", cummy.IsAvailable, false, cummy.Status),
+        ExposureIntegration(engine),
         ("Glamourer", bridges.Glamourer.IsAvailable, false, bridges.Glamourer.IsAvailable ? "已连接，用于层级视觉" : "未安装。只有层级外观需要它。"),
         ("Moodles", bridges.Moodles.IsAvailable, false, bridges.Moodles.IsAvailable ? "已连接，用于状态图标" : "未安装。只有状态需要它。"),
         ("名牌", plateRenderer.IsAvailable, false, plateRenderer.IsAvailable ? "名牌覆盖层正在运行" : "覆盖层无法启动，本次会话已关闭"),
     ];
+
+    private (string Name, bool Ok, bool Required, string Detail) ExposureIntegration(SceneEngine engine)
+        => scene.EffectiveSource switch
+        {
+            ExposureSource.Cummy => ("Cummy", cummy.IsAvailable, false, cummy.Status),
+            ExposureSource.Slappy when !engine.Save.PluginConsent.Allowed =>
+                ("Slappy", false, false, "已检测到 Slappy。请在「设置 → 其他插件」中允许其他插件控制 Corruption。"),
+            ExposureSource.Slappy when !engine.UseSlappyExposures =>
+                ("Slappy", false, false, "已检测到 Slappy，当前暂停接收痕迹与滴落。"),
+            ExposureSource.Slappy when !engine.LayerOnPartnerClimax =>
+                ("Slappy", false, false, "已检测到 Slappy。请在设置中开启「伙伴高潮时获得叠层」。"),
+            ExposureSource.Slappy => ("Slappy", true, false, "Cummy 未连接，目前由 Slappy 接管。"),
+            _ when settings.ExposureSource == ExposureSource.Off => ("痕迹", false, false, "痕迹与滴落联动已关闭。"),
+            _ when scene.ExposureProvidersAbsent =>
+                ("Cummy 或 Slappy 未连接", false, false, "Cummy 或 Slappy 未连接。请启用其中一个插件。"),
+            _ when settings.ExposureSource == ExposureSource.Slappy =>
+                ("Slappy", false, false, "无法接收 Slappy 事件。请确认 Slappy 已加载且 Cummy 未运行。"),
+            _ when settings.ExposureSource == ExposureSource.Cummy => ("Cummy", false, false, "Cummy 未连接。"),
+            _ => ("痕迹", false, false, "暂时无法确认 Cummy 或 Slappy 的连接状态。"),
+        };
 
     private static float PillWidth(string name) => ImGui.CalcTextSize(name).X + 30f * Scale;
 

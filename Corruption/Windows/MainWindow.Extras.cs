@@ -411,14 +411,10 @@ public sealed partial class MainWindow
                 settings.Save();
                 scene.RefreshSource(engine);
             }
-            Theme.MutedWrapped("自动优先使用 Cummy。仅在 Cummy 未运行、Slappy UI 已启用且本角色允许其他插件控制时，才接收 Slappy 事件。受孕另需在发送端开启联动。关闭会停止两种来源的痕迹联动。");
-            Theme.MutedText(scene.EffectiveSource switch
-            {
-                ExposureSource.Cummy => "当前来源：Cummy",
-                ExposureSource.Slappy when engine.UseSlappyExposures => "当前来源：Slappy UI（等待或接收本机事件）",
-                ExposureSource.Slappy => "Slappy UI 暂停接收，请检查本角色授权及暂停状态。",
-                _ => "未接收事件。来源关闭、不可用或与运行中的 Cummy 冲突。",
-            });
+            Theme.MutedWrapped("自动模式优先使用 Cummy。仅在 Cummy 未运行、Slappy 已启用且本角色允许其他插件控制时，才接收 Slappy 事件。受孕另需在发送端开启联动。关闭会停止两种来源的痕迹联动。");
+            Theme.MutedWrapped(scene.EffectiveSource == ExposureSource.Cummy
+                ? "当前来源：Cummy"
+                : ExposureIntegration(engine).Detail);
             var layer = settings.LayerOnPartnerClimax;
             if (ImGui.Checkbox("伙伴高潮时获得叠层", ref layer))
             {

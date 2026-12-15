@@ -1,209 +1,92 @@
-# Corruption 简体中文
+# Corruption（中文版 · 适配版）
 
-基于 [Rayla Petal 的 Corruption](https://github.com/RaylaPetal/corruption) 0.3.9.0，遵循 GNU AGPL v3。内置简体中文及中文标题字体修复，无需额外补丁。仅限成年人。
+一款《最终幻想 XIV》的 Dalamud（卫月）插件。仅限 18+ 用户。
 
-在 `/xlsettings` 的自定义插件仓库中添加 `https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json`，然后用 `/xlplugins` 选择 **一个** 版本。输入 `/corr` 打开窗口。
+> 本仓库是 [RaylaPetal/corruption](https://github.com/RaylaPetal/corruption) 的中文翻译分支（fork）。
+> 当前为 **`compat` 适配分支**，适配版 **0.3.9.3** 基于上游稳定版 **0.3.9.0**，保留 Cummy 联动并支持 Slappy 的痕迹、滴落和清理同步。
+> 界面、提示和插件说明已翻译为简体中文。仅需上游玩法的玩家可以选择 [纯汉化版 `main`](https://github.com/MWangLF/corruption/tree/main)。
+> [英文原文](README.en.md) · [汉化与上游同步说明](TRANSLATION.md) · [AGPL-3.0 许可证](LICENSE.md)
 
-| 版本 | 分支 | 内部名称 | 用途 |
+## 安装
+
+在游戏中输入 `/xlsettings`，进入 **Experimental（实验性功能）→ Custom Plugin Repositories（自定义插件仓库）**，添加以下地址。
+
+```text
+https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json
+```
+
+保存并刷新仓库，在 `/xlplugins` 搜索 `Corruption`。同一个订阅地址提供两个正式下载项目，**只启用其中一个**，无需开启测试版。
+
+| 卫月中的名称 | 分支 | 适合谁 | 正式下载 |
 |---|---|---|---|
-| 普通汉化版 | [main](https://github.com/MWangLF/corruption/tree/main) | `Corruption` | 上游玩法和插件 API v2 |
-| 兼容汉化版 | [compat](https://github.com/MWangLF/corruption/tree/compat) | `CorruptionCompat` | 在普通版基础上接收 Slappy UI 本机事件 |
+| **Corruption（中文版）** | [main](https://github.com/MWangLF/corruption/tree/main) | 希望保留上游玩法，或使用原有 Cummy 联动 | [0.3.9.1 ZIP](https://github.com/MWangLF/corruption/releases/download/zh-v0.3.9.1-r2/Corruption-0.3.9.1.zip) |
+| **Corruption（中文版 · 适配版）** | [compat](https://github.com/MWangLF/corruption/tree/compat) | 还需要 Slappy 的痕迹、滴落和清理同步 | [0.3.9.3 ZIP](https://github.com/MWangLF/corruption/releases/download/compat-v0.3.9.3/CorruptionCompat-0.3.9.3.zip) |
 
-**切换前先停用另一版**，包括开发插件。两版共用 `Corruption.json` 以及 `Corruption/` 中的 `progress.json`、`acts.json` 和 `backups/`。切换前建议备份这些文件。遇到冲突或损坏请先保留文件，检查备份。以前的英文版或旧版不具备本次新增的互斥保护。
+> 纯汉化版沿用英文原版的内部名称 `Corruption`，适配版使用 `CorruptionCompat`。两版共用设置、角色等级、经验、表演选择和备份。切换前请先停用当前版本，包括开发插件。首次升级前建议备份 `Corruption.json` 和 `Corruption/` 目录。
 
-兼容版在设置中提供自动、Cummy、Slappy、关闭四档来源。自动优先使用 Cummy，Cummy 运行中或状态不明时不会由 Slappy 补判。需要开启本角色的「允许其他插件控制 Corruption」，并在 Slappy UI 中另行开启同步。受孕还需要发送端独立授权，仍受本角色设置、身体条件和道具限制。来源选项和事件去重记录保存在 `CorruptionCompat/`，临时痕迹在切区时清除。
+已安装纯汉化版 0.3.9.1 的玩家可以继续使用。此次同号修订仅更新插件列表中的名称、署名和介绍，卫月不会自动推送同号更新。如需同步新名称，请备份后手动重装并保留配置。
 
-扩展仅在兼容版注册。`Corruption.ExposureApiVersion()` 返回 `1`，`Corruption.ReportExposure(string json)` 接收最多 2048 字节 UTF-8 数据，在本机框架线程调用。支持 `layer`、`creampie`、`drip-end`、`clean`、`reset`。仅凭事件无法获得场景经验。原有 `Corruption.ApiVersion` 仍为 `2`。这些本地 IPC 依赖已安装插件的可信行为，插件名称不构成身份认证。
+## 使用
 
-## 上游说明
+先安装 **Penumbra** 和 **SimpleHeels**，通过 **Lightless** 等同步服务与伙伴同步。Corruption 通过 SimpleHeels 标签识别伙伴，无需另外配对。角色进度保存在本机。
 
-A Dalamud plugin for FINAL FANTASY XIV. Two nearby players with the plugin earn XP and arousal while each plays an animation from their own picked Penumbra mods, level up through corruption tiers, and climax into [Cummy](https://github.com/RaylaPetal/cummy) layers. **18+.**
+1. 输入 `/corr`，按首次引导完成角色设置。难度、衰减、性格和特质等选项会在确认后锁定。
+2. 进入 **表演**，先勾选 Penumbra 文件夹，再选择要计入场景的动画模组。可以单独排除不想计入的动作。
+3. 与同样安装了 Corruption 的伙伴保持在 3 米内，分别循环播放各自选中的动作。双方看到对方的动作并持续满足条件 10 秒后，开始获得经验和兴奋度。两人可以使用不同的动作。
+4. 如果没有获得经验，输入 `/corr hud` 查看尚未满足的条件。也可以在 **表演** 中指定允许单人计入的模组，单人场景按一半经验结算，每天有时长限制。
 
-Everything runs locally. There is no server and no pairing: clients find each other through a small hidden SimpleHeels tag, and progress is a file on your own PC.
+### 常用功能
 
-## How a scene earns
+- **档案**显示当前等级、称号和最近一次场景总结。达到 100 级后可以转生，获得永久经验加成。
+- **目标与商店**提供每日目标、每周目标和成就。签到及参与场景可获得货币，用于兑换道具、称号和加成。
+- **附近**列出已同步的伙伴和共同记录。双方互相选择建立羁绊后，可以随相处时间解锁加成。
+- **名牌**可以调整显示文字、字号和高度。`{title}` 显示称号，`{prestige}` 显示转生星数，`{personality}` 显示性格。
+- **设置**可以调整安全词、窗口和提醒，按需启用怀孕、Glamourer 外观、Moodles 状态和 Intiface Central 玩具联动。可在备份区导出或导入当前角色的进度。
 
-Each client checks these for itself, once a second. A tick of XP and arousal lands after 10 seconds of them all holding:
+### 常用命令
 
-1. You're looping an emote that one of your picked mods replaces, and Penumbra is serving that mod's file.
-2. Someone nearby has Corruption, which you can tell from their tag.
-3. Their tag says they're playing an animation from one of their own picked mods.
-4. You can see them playing the emote they declared.
-5. You're within 3 yalms of each other.
+| 命令 | 作用 |
+|---|---|
+| `/corr` | 打开或关闭主窗口 |
+| `/corr hud` | 显示或隐藏场景悬浮窗 |
+| `/corr plate` | 显示或隐藏名牌文字 |
+| `/corr hide` | 切换隐藏状态，隐藏时不结算场景收益 |
+| `/corr pause` | 立即暂停场景经验和兴奋度增长，默认安全词快捷键为 `Ctrl + Shift + End` |
+| `/corr resume` | 解除暂停 |
+| `/corr climax` | 在满足场景、兴奋度和冷却条件时手动高潮 |
+| `/corr prestige` | 查看转生条件和确认提示 |
+| `/corr changelog` | 查看更新记录 |
 
-Your animations don't need to match, or even come from the same mod. Playing alone earns nothing, unless the mod is marked to count alone (see Solo scenes below). The HUD says which condition is failing. A quiet scene builds to a climax in about 11 minutes.
+## Cummy 与 Slappy 联动
 
-## Using it
+两版都支持 [Cummy](https://github.com/RaylaPetal/cummy) 和原有插件 API v2。只需要同步本人高潮、互动兴奋度或受孕判定时，纯汉化版即可使用。要同步 Slappy 的体表痕迹、内射、滴落和清理，请安装 **Corruption（中文版 · 适配版）**。
 
-- The first time you log in, a welcome window takes you through setup: difficulty and decay (locked afterward unless you reset your profile), climax mode and arousal gain (change them any time on **Profile**), then your anatomy, pregnancy, Cummy layering, the safeword, and what shows. You can go through it again from **Settings**. `/corr` opens the main window.
-- **Personality and traits:** during setup you pick one personality and up to two traits. Each gives something and costs something: *Shy* earns more when nobody watches but counts watchers half, *Hypersexual* builds arousal faster but gets Pent Up after a day without a scene, *Thrifty* pays less in the shop but its items don't last as long. *Easygoing* does neither. They're locked with the rest of your profile until you reset it. Characters set up before this choose once when the welcome opens again. Some personalities have chemistry, such as Dominant with Submissive, and scenes between them pay a little more. Nearby shows other players' personalities, and `{personality}` puts yours on your nameplate.
-- In **Acts**, tick your Penumbra folders, then tick the mods that count. Every looping animation in a ticked mod counts, except any you exclude. Click **Exclude some** on a mod to search its animations (try "cuddle") and untick them, or click **Exclude this animation** on the Profile scene card while it plays.
-- **Goals** has your daily and weekly goals and your achievements. You're only given goals you can meet, so craving goals come only while pregnant and climax-together goals with a level 3 bond. Some achievements have higher tiers (Insatiable II and III, for example), and a few are hidden as "???" until you earn them.
-- **Shop** sells items for Sins, which you earn from a daily check-in, scenes, levels, goals and achievements: faster or slower arousal, XP incense, a refractory cut, a streak charm and more, plus pregnancy items. Sins also buy **Indulgences** (ranks of +2% scene XP that cost more each time and start over when you prestige), a **reroll** of an unfinished daily goal on **Goals** (40 Sins, doubling with each reroll that day), and **Absolution** while decay is on (3 days with nothing fading for 200 Sins, up to 14 days).
-- **Titles:** reaching levels 10, 25, 50, 75 and 100, prestiging, and earning achievements each unlock a title, and the shop sells ten for Sins, from *Tease* at 400 to *Unholy* at 10,000. Wear one from **Profile**: it shows over your nameplate and gives a small bonus that suits it. *Insatiable* shortens your refractory period, *Shameless* raises the watcher bonus, *Devout* adds to your check-in, and so on. Only the one you wear counts, and you can't change it during a scene or while you recover from a climax. Prestige keeps your titles. A profile reset clears them, bought ones too.
-- **Scene summary:** when a scene of a minute or more ends, a popup sums it up: its length, XP, Sins, climaxes, the most watchers at once, and who it was with. The last one stays on **Profile**. Turn the popup off in **Settings**.
-- **Solo scenes:** in **Acts**, tick **Counts alone** on a mod you want to count by yourself. Its animations then earn with nobody nearby, at half the XP for ticks and climaxes, for up to 45 minutes a day. After that, solo scenes earn nothing until the next UTC day. A partner with Corruption in an act still makes it a normal scene at the full rate. A climax alone layers you through your own Cummy: the groin with a vagina, otherwise the part nearest your genitals, usually a hand. Turn that off in **Settings → Cummy**. The shop's **Alone time** section sells a Toy, a Do Not Disturb Sign (20 more solo minutes today), a Vanity Mirror and an Afterglow Candle. There are solo goals, the *Self-Love*, *Hands-On*, *Self-Sufficient* and *Me Time* achievements (and a hidden one), each with a title that helps alone, and a *Lone Wolf* title in the shop.
-- **Moon events** follow Eorzea's own moon, so everyone shares them with no server. During a Full Moon arousal builds 1.1x as fast, and during a New Moon scene time pays 1.5x Sins. Each phase lasts 4 hours 40 minutes of real time. The header and HUD show the moon and when the next event starts.
-- **Nearby** lists who's around with Corruption, with their title and your history together (scenes, time together and when you were last together), plus a list of past partners. **Hide me** there, or `/corr hide`, stops other players seeing you have it. Scenes can't earn while you're hidden.
-- `/corr hud` toggles the HUD. `/corr plate` toggles your nameplate text. `/corr climax` climaxes by hand at 70 arousal or more (40 with a Hair Trigger); at 100 it happens by itself.
-- **Safeword:** Ctrl+Shift+End, or `/corr pause`, stops scene XP and arousal at once, and shows others you've paused. `/corr resume` continues. Change the key in **Settings**.
-- **Backups:** a copy of your progress is kept each day for the last 7 days, in `backups` beside the save. If the save is ever damaged or missing, the newest good copy loads by itself and you're told which day it's from. **Settings → Backup** exports this character's progress to a file you choose, and imports one back after showing you what changes, backing up your current progress first. A character that hasn't finished setup can import from the setup screen. An import goes into whichever character is logged in.
-- `/corr changelog` shows what's new. It also opens by itself once after each update.
+1. 安装 [Slappy & Grabby（中文版 · UI重做版）](https://github.com/MWangLF/SlappyGrabby/tree/ui-purple) 0.1.1275 或更新版本。下文简称 Slappy。
+2. 在 `/corr` 的 **设置 → 其他插件** 中为当前角色开启「允许其他插件控制 Corruption」。此授权适用于其他插件的写入请求，默认关闭。
+3. 在适配版的 **设置 → 痕迹与滴落来源** 中选择「自动」，保持「伙伴高潮时获得叠层」开启。
+4. 输入 `/slappy settings`，在 **通用 → Corruption 联动** 中开启「向兼容版同步痕迹和滴落」。如需受孕判定，还需单独开启对应选项并完成角色的生育设置。
 
-XP comes from your tier, your partner's tier if higher, people watching you, your streak, your bond, Cummy layers you're wearing, your prestige stars and your difficulty, not from which animation is playing.
+自动模式优先使用 Cummy。Cummy 未运行且 Slappy 接收条件满足时，底部显示绿色 **Slappy**，悬停可查看接管提示。Cummy 状态不明时不会补判。Slappy 的清理只移除表面记录，滴落按部位单独计时。舔舐等 Cummy 专属功能仍需 Cummy。
 
-- **Prestige:** at level 100, prestige from **Profile** or with `/corr prestige confirm`. You go back to level 1 for a star and +5% XP for good, up to +50% at 10 stars. Everything else stays.
-- **Bonds:** at any level, click **Bond** on someone in **Nearby**. When they bond back, scenes together pay 1.25x. The bond levels up with time together (1, 3, 6 and 12 hours), adding faster arousal, a reward for climaxing together, better conception odds, and finally 1.35x XP and a shorter refractory period. Either of you can unbond.
-- **Marked:** each Cummy layer stage you wear adds 3% XP, up to 1.3x. This needs Cummy's plugin API version 2. With API version 5, face layers count double, and a full coat (every part you don't block layered) counts 1.5x. **Your story** then shows what's layered now, part by part. With API version 6, each dripping hole counts as 3 more stages, and **Your story** shows it with the time it has left.
-- **Licking clean (Cummy API 5):** for two minutes after you climax with a partner, a **Lick clean** button on the scene card and their Nearby card licks off the part your climax most likely landed on. If it comes off, you get a little XP, and bond time if they're your bond. Cummy's own rules decide whether the lick goes through: you need to be paired in Cummy, or in Public mode, and close enough. When a recent scene partner licks or kisses you clean, your arousal goes up a little. There are lick goals, and the *Cleanup Crew*, *Head to Toe* and *Glazed* achievements, each with a title. Parts you block in Cummy are never aimed at.
-- **Creampies (Cummy API 6):** when your scene partner climaxes with the tip of their penis inside your pussy or ass (within 7 cm, read from both IVCS skeletons), your own Cummy creampies that hole instead of layering you outside: it drips for a while and steps up your groin or butt. You get 50 XP, and it counts for creampie goals and the *Filled*, *Both Ways*, *Seconds* and *Well Bred* achievements, each with a title. If you block that hole in Cummy, the climax lands outside as usual. A partner set to Vagina never creampies, and a pussy needs your anatomy to be Vagina, Both or not set. If you came inside your partner, **Lick clean** licks it out of them for 30 XP, and a recent partner licking you out gives you 10 arousal. While you drip, a Dripping Moodle shows which hole.
-- **Profile** shows your status, how long since your last scene, and how long until decay starts, or until the next fade. **Your story** there counts everything: time in scenes and your longest, climaxes, loads taken and given, time watched, conceptions and babies (each birth with its date and father), Sins and progress.
-- **Pregnancy** is off until you turn it on in **Settings**, as someone who can carry, breed or both. Carriers get a 7-day cycle with fertile days, and can conceive only from a breeder partner's creampie in their pussy, one roll each time, so it needs Cummy's plugin API 6. That's a partner's climax in a scene, or a partner creampying you straight from Cummy's menu (at most one roll a minute from each partner). A shot outside, even on the groin, or a creampie in the ass never leads to conception; block "Creampie: pussy" in Cummy to stay safe. You can set your own conception chance. A conception is secret: nothing tells you, and your cycle shows as before. Take a **Pregnancy Test** from the shop to find out, or wait until your belly starts to show on day 5. Until then there's no card, status, look or craving, and the father isn't told. A pregnancy lasts 14 days, with daily cravings and a baby on **Profile** that grows as it goes, then a birth.
+## 关于汉化
 
-Under **Settings → Bridges**, all off until you turn them on:
+- 主窗口、首次引导、悬浮窗、名牌、目标、成就、道具、称号及特质说明均内置简体中文，无需额外汉化补丁。
+- 插件命令、配置键、IPC 名称和同步标签保持原样，方便与英文原版互通。代码注释和部分开发日志保留英文。
+- 两版的差异、翻译维护流程和接口说明见 [TRANSLATION.md](TRANSLATION.md)。
 
-- **Tier visuals:** pick a Glamourer design or a Penumbra mod option for each tier, and for each trimester if you can carry. It goes on when you reach that tier, and synced players see it.
-- **Toys:** through [Intiface Central](https://intiface.com/central/). Toys follow your arousal during a scene, and a climax gives a 3 second burst. The safeword stops them at once.
-- **Moodles:** Aroused, Marked, Watched, Bonded, Refractory and Fading statuses on your character, plus Fertile, Pregnant, Craving, Unsatisfied and Recovering with pregnancy on. Moodles needs "Allow other plugins to apply Moodles" turned on.
+## 源码与构建
 
-Requirements: Penumbra, SimpleHeels, and a sync service such as Lightless. **You can only find someone you're synced with**, because the tag travels through your sync service. Optional: Glamourer, Moodles and Intiface Central for the bridges, and Cummy (plugin API 3 or later), which layers you where your scene partner climaxes: the part of you nearest their genitals, read from both skeletons, then the next nearest if it's full. Set **Your anatomy** in **Settings** (Penis, Vagina or Both), so partners aim your climaxes from the right place. No pairing is needed, your own Cummy part blocks still apply, and you can turn it off in **Settings**.
+需要 .NET 10 SDK、Dalamud API 15 开发库和 Git 子模块。在所选分支的仓库根目录执行以下命令。下面以国服启动器和 Windows 命令提示符为例。
 
-**Nameplate text:** your tier and level show above your nameplate. Add `{prestige}` to show your stars, or `{title}` for your title. Your equipped title also gets its own line, above the text or below your name, or off, under **Nameplate**. It shows even when the text is turned off. During an act, or while you have any arousal, it cycles with your arousal, and after a climax with a climax line. Edit the texts, size, height and pace under **Nameplate**. Only you and players with Corruption who are synced with you can see it. Anyone else sees nothing.
-
-Progress is local and your partner's plugin is trusted, so it's easy to cheat. That's accepted for a hobby plugin.
-
-## Plugin API
-
-Other Dalamud plugins can read Corruption's state for the local character, hear when things happen, and, where the player allows it, breed, change arousal or ask for a climax. Copy [`Corruption.Api/CorruptionIpc.cs`](Corruption.Api/CorruptionIpc.cs) into your plugin for typed calls, records, named outcome strings (`CorruptionStrings`) and events that survive Corruption reloading. Or call the gates directly by name.
-
-- **Threads:** call everything from the framework thread (`Framework.Update`, `RunOnFrameworkThread`, or your UI's Draw). From any other thread, reads return their empty value and writes return `wrong-thread`. Events are raised on the framework thread.
-- **Before setup:** reads have `Ready = false` and empty values, and writes return `not-set-up`.
-- **Formats:**
-  - enums cross as lower-case strings (`"ovulation"`, `"second"`, `"earning"`);
-  - times are UTC `DateTime`, with `default` for none;
-  - names and worlds are separate strings.
-- **Stability:** version 2 changed `Breed` and `BreedChance` (see below), and is now frozen. Later versions only add gates.
-- **Secret pregnancies (version 2):** a conception stays secret until the player takes a Pregnancy Test or it shows at day 5. Until then `GetPregnancy` reads `none`, `GetCycle` and `BreedChance` read as if nothing happened, `Breed` answers `bred`, and `OnConceived` hasn't fired. Plugins see exactly what the player knows.
-
-### Lifecycle
-
-| Gate | Signature | Notes |
-| --- | --- | --- |
-| `Corruption.ApiVersion` | `() -> int` | 2 |
-| `Corruption.Ready` | event `()` | Gates are registered. Re-read your state. |
-| `Corruption.Disposing` | event `()` | Corruption is unloading. |
-
-### Reads
-
-| Gate | Returns |
-| --- | --- |
-| `Corruption.GetProfile` | `(bool Ready, string Name, string World, int Level, string Tier, double Xp, double XpToNext, int Prestige, string Title, string Personality, string Anatomy, long Sins, int StreakDays, bool Paused, bool Hidden)` |
-| `Corruption.GetArousal` | `(bool Ready, int Arousal, double RefractorySeconds, bool Edging, string ClimaxMode)`. Arousal is 0 to 100 as shown. Edging is held at 100 outside refractory. ClimaxMode is `auto` or `manual`. |
-| `Corruption.GetScene` | `(bool Ready, string State, bool Solo, string PartnerName, string PartnerWorld, int Watchers, double Seconds)`. State is `idle`, `waiting`, `earning` or `paused`. |
-| `Corruption.GetBond` | `(bool Ready, string Name, string World, bool Formed, int Level)`. This is the bond or bond request; Level is 0 until formed. |
-| `Corruption.GetCycle` | `(bool Ready, bool Enabled, bool CanCarry, bool CanBreed, bool Running, int Day, string Phase, double Chance, bool Protected, DateTime NextPhaseUtc)`. Phase is `period`, `follicular`, `fertile`, `ovulation` or `luteal`. Chance is what a breeding would have now from this character's side (cycle, items, chance setting, own titles). Day and Chance are 0 without a running cycle. A pregnancy that isn't confirmed yet reads as the cycle running on. Protected means a Contraceptive Pill is active. |
-| `Corruption.GetPregnancy` | `(bool Ready, string Stage, double DaysPregnant, DateTime ConceivedUtc, DateTime DueUtc, string FatherName, string FatherWorld, DateTime RecoveryUntilUtc, string Craving, bool CravingMet, bool Unsatisfied, int Conceptions, int Births, int Fathered)`. Stage is `none`, `first`, `second`, `third` or `recovering`. A pregnancy reads as `none` until it's confirmed. |
-| `Corruption.GetBirths` | `List<(DateTime BornUtc, DateTime ConceivedUtc, string FatherName, string FatherWorld)>`, oldest first |
-| `Corruption.GetForceCreampie` | `() -> bool`: whether this character's climaxes always creampie (some plugin turned it on, and the player still allows plugins to control Corruption). |
-| `Corruption.GetNearby` | `List<(string Name, string World, double Distance, int Level, int Arousal, bool InAct, int ClimaxCount, bool HasBodyTag, bool CanCarry, bool CanBreed, bool Virile, string Anatomy, string Stage)>`. This is only what each player's tags publish to everyone, never their cycle or father. The body fields need `HasBodyTag`. |
-| `Corruption.BreedChance` | `(string breederName, string breederWorld, double chanceFactor) -> double`. This is the chance a `Breed` by that player with that factor would have now, without rolling, or 0 when `Breed` would refuse. |
-
-### Events
-
-Every event is raised at most once per transition. `OnArousalChanged` and `OnStateChanged` are raised at most once a second.
-
-| Gate | Arguments |
-| --- | --- |
-| `Corruption.OnClimax` | `()`: the local character climaxed. |
-| `Corruption.OnPartnerClimax` | `(string name, string world)`: a scene partner's climax was credited. |
-| `Corruption.OnSceneStarted` | `(string partnerName, string partnerWorld, bool solo)` |
-| `Corruption.OnSceneEnded` | `(double verifiedSeconds, double xp)` |
-| `Corruption.OnLevelUp` | `(int level)` |
-| `Corruption.OnCyclePhaseChanged` | `(string phase)` |
-| `Corruption.OnConceived` | `(string fatherName, string fatherWorld, string source)`: a pregnancy was confirmed, by a test or by showing at day 5, not when it was conceived. Source is `scene`, `cummy` (a creampie made straight from Cummy) or the plugin whose `Breed` started it. |
-| `Corruption.OnTrimesterChanged` | `(string stage)`: `first`, `second` or `third`. |
-| `Corruption.OnBirth` | `(string fatherName, string fatherWorld)` |
-| `Corruption.OnRecoveryEnded` | `()` |
-| `Corruption.OnArousalChanged` | `(int arousal)`: the shown whole number changed. |
-| `Corruption.OnStateChanged` | `()`: something a read returns changed. Values that tick every second alone don't count: scene seconds, refractory left, days pregnant, distance. |
-
-### Writes
-
-Each write needs the player's consent, the one "Let other plugins control Corruption" switch under **Settings → Other plugins**, for that character. It's off by default, and without consent a write returns `not-allowed`. Every call is listed there with its plugin name, time and outcome. No write gives XP, Sins or items.
-
-| Gate | Signature | Outcomes |
-| --- | --- | --- |
-| `Corruption.Breed` | `(string breederName, string breederWorld, string pluginName, double chanceFactor) -> string` | `bred`, `not-allowed`, `not-set-up`, `pregnancy-off`, `cant-carry`, `pregnant`, `recovering`, `protected`, `paused`, `hidden`, `not-a-breeder`, `too-soon`, `no-character` |
-| `Corruption.SetForceCreampie` | `(string pluginName, bool on) -> string` | `ok`, `not-allowed`, `not-set-up` |
-| `Corruption.AddArousal` | `(double amount, string pluginName) -> string` | `ok`, `limited`, `not-allowed`, `not-set-up`, `paused`, `refractory` |
-| `Corruption.Climax` | `(string pluginName) -> string` | `climaxed`, `not-allowed`, `not-set-up`, `paused`, `no-scene`, `refractory`, `too-low` |
-
-- **Breed:**
-  - rolls conception once for the local character, as if that player bred them, with the same odds as a scene: cycle phase, Fertility Charm, the chance setting, the bond, both players' titles and traits where known, and the breeder's Virility Tonic from their tag;
-  - a breeder whose Corruption body tag is seen must have "can breed" (`not-a-breeder` otherwise);
-  - a breeder without Corruption rolls with no virility factor;
-  - `chanceFactor` multiplies those odds, for example by the bull's level. It's kept to ×0.5–×2 (anything that isn't a number counts as ×1), and the 90% cap and the player's chance setting still apply after it. Settings lists the factor used;
-  - the same breeder can breed once a minute (`too-soon`);
-  - `bred` means it rolled, whether or not it took. A conception records the breeder as the father and stays secret until confirmed;
-  - while a pregnancy is secret, `Breed` answers `bred` without rolling, so a caller can't tell; once it's confirmed it answers `pregnant`.
-- **SetForceCreampie:** called on the bull's side. While on, every credited climax of the local character creampies the scene partner's pussy even when the bones aren't lined up, so it rolls for conception when the partner can carry:
-  - it needs the bull's consent to turn on (`not-allowed` otherwise), and turning off always works. The partner sets nothing;
-  - it goes out in the bull's body tag, and the partner's Corruption applies it to that bull's climaxes only. Both players need Corruption, the partner 0.3.5.0 or later;
-  - a hole the bones do find still wins, a partner set to Penis isn't forced, and the partner's Cummy blocks ("Creampie: pussy") still apply;
-  - it lasts until turned off or Corruption reloads, so set it again on `Ready`. Settings shows which plugin has it on.
-- **AddArousal:** at most 25 either way per call and 60 per plugin per minute (`limited` when part was cut). A rise isn't taken during refractory. Reaching 100 behaves as in a scene: in automatic mode the scene's next tick climaxes.
-- **Climax:** the same rules and effects as `/corr climax`. It needs a verified scene and enough arousal, and not refractory.
-
-### A breeding session
-
-A plugin with a bull/breeding role might:
-1. watch `OnArousalChanged`, and start its breeding timer once arousal rises;
-2. end it on `OnClimax` (the carrier) or `OnPartnerClimax` (the bull, if both have Corruption);
-3. check `GetPregnancy().Stage` is `none`, or call `BreedChance(bullName, bullWorld, factor)` to show the odds;
-4. call `Breed(bullName, bullWorld, "Your Plugin", factor)`; `bred` means the roll happened;
-5. listen for `OnConceived` to hear when the carrier finds out, by a test or at day 5.
-
-For breeding through real scenes instead, an "always creampie" checkbox on the bull's side can call `SetForceCreampie("Your Plugin", true)`, and `false` when it's unticked or the session ends. The cow's own Corruption then makes that bull's climaxes creampies.
-
-The carrier's own pregnancy settings decide, and a confirmed pregnancy answers `pregnant`.
-
-## Installing
-
-In game, open `/xlsettings` → **Experimental**, add this URL under **Custom Plugin Repositories**, save, then install **Corruption** from `/xlplugins`:
-
-```
-https://raw.githubusercontent.com/RaylaPetal/corruption/main/repo.json
+```bat
+git submodule update --init --recursive
+set "DALAMUD_HOME=%APPDATA%\XIVLauncherCN\addon\Hooks\dev"
+dotnet build Corruption.slnx -c Release
+dotnet test --project Corruption.Tests/Corruption.Tests.csproj -c Release
 ```
 
-Your partner needs it too. For Cummy, add its own repository, `https://raw.githubusercontent.com/RaylaPetal/cummy/main/repo.json`.
+[插件界面与联动](Corruption/) · [核心规则](Corruption.Core/) · [插件 API](Corruption.Api/CorruptionIpc.cs) · [测试](Corruption.Tests/)
 
-To test alone, build it in Debug (see below) and load it as a dev plugin: it has a **Debug** tab with a simulated partner and detection diagnostics.
+## 致谢
 
-## Releasing
-
-Bump `<Version>` in `Corruption/Corruption.csproj` (4 parts, e.g. `0.1.1.0`), commit it to `main`, then push a matching tag (`v0.1.1.0`). The release workflow builds and tests it, publishes a GitHub release with `Corruption-<version>.zip`, points `repo.json` on `main` at it and prunes old releases. A tag ending in `-testing` publishes a testing build only.
-
-## Building
-
-```
-git clone --recursive <this repo>
-dotnet build Corruption.slnx
-dotnet test --project Corruption.Tests/Corruption.Tests.csproj
-```
-
-Requires the .NET 10 SDK and Dalamud installed at least once. Rules that don't need the game live in `Corruption.Core`, which has the tests. Balance constants ship in `Corruption/balance.json`.
-
-## Help and support
-
-Found a bug or need help? [Open an issue on GitHub](https://github.com/RaylaPetal/corruption/issues) or message `raylapetal` on Discord. The **?** button in the main window's title bar has both.
-
-If you enjoy Corruption, you can support it on [Ko-fi](https://ko-fi.com/raylapetal) or [Patreon](https://www.patreon.com/cw/RaylaPetal).
-
-## Credits and licence
-
-Corruption is licensed under the **GNU AGPL v3** (see `LICENSE.md`).
-
-- The mod scanning and pose reading are adapted from PoseKit (AGPL-3.0), and the SimpleHeels tag approach from CoPose.
-- The nameplate overlay, and the Glamourer, Moodles and Intiface wrappers, are adapted from Oathbound. The overlay uses [KamiToolKit](https://github.com/MidoriKami/KamiToolKit).
-- Toys via [Buttplug](https://github.com/buttplugio/buttplug), and Glamourer via [Glamourer.Api](https://github.com/Ottermandias/Glamourer.Api).
-- Penumbra IPC via [Penumbra.Api](https://github.com/Ottermandias/Penumbra.Api).
+感谢原作者 Rayla Petal 和上游项目 [Corruption](https://github.com/RaylaPetal/corruption)，以及 PoseKit、CoPose、Oathbound、KamiToolKit、Penumbra 和各联动插件的开发者。中文翻译与适配由 [MWangLF](https://github.com/MWangLF) 维护。完整致谢见 [英文原文](README.en.md#credits-and-licence)。

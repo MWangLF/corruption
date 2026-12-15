@@ -60,9 +60,12 @@ public sealed partial class SceneService
             && Engine?.SelfKey == LocalCharacter && Providers() is (CummyPresence.Absent, true) && Find(source, me) is not null;
     }
 
+    internal bool ExposureProvidersAbsent { get; private set; }
+
     internal void RefreshSource(SceneEngine engine)
     {
         var (presence, senderLoaded) = Providers();
+        ExposureProvidersAbsent = presence == CummyPresence.Absent && !senderLoaded;
         EffectiveSource = ExposureRouting.Resolve(settings.ExposureSource, presence, senderLoaded);
         engine.LayerOnPartnerClimax = settings.LayerOnPartnerClimax && EffectiveSource != ExposureSource.Off;
         engine.LayerSelfWhenAlone = settings.LayerSelfWhenAlone && UseCummy;
