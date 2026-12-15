@@ -100,11 +100,10 @@ public sealed class RewardPopup : Window
         ImGui.TextColored(color, heading);
         if (reward.Kind != RewardKind.Scene)
         {
-            ImGui.SetWindowFontScale(1.2f);
+            using var font = Theme.Emphasis.Push();
             ImGui.TextUnformatted(reward.Kind == RewardKind.Tier && Enum.TryParse<Tier>(reward.Title, out var shownTier)
                 ? Progression.TierName(shownTier)
                 : reward.Title);
-            ImGui.SetWindowFontScale(1f);
         }
         if (reward.Xp > 0) Theme.MutedText($"+{reward.Xp:0} XP");
         if (reward.Detail is { } detail)

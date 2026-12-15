@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Corruption.Bridges;
 using Corruption.Core;
 using Corruption.Ipc;
@@ -48,73 +50,85 @@ public sealed class Plugin : IDalamudPlugin
     private readonly MainWindow mainWindow;
     private readonly ChangelogWindow changelog;
 
+    private readonly Stack<Action> cleanup = new();
+
     public Plugin()
     {
-        var saved = PluginInterface.GetPluginConfig() as Settings;
-        settings = saved ?? new Settings();
-        if (settings.Migrate()) settings.Save();
-        // A fresh install gets the welcome instead of notes about changes it never saw.
-        if (saved is null)
+        // Also catch an already-running older release which did not acquire the file lease.
+        var active = CommandManager.Commands.ContainsKey(CommandName) || PluginInterface.InstalledPlugins.Any(p =>
+            p.IsLoaded && p.InternalName is "Corruption" or "CorruptionCompat");
+        var storage = new SharedStorage(PluginInterface.ConfigFile, active);
+        cleanup.Push(storage.Dispose);
+        try
         {
-            settings.LastSeenChangelog = Changelog.Latest;
-            settings.Save();
+            settings = Settings.Load(storage);
+            ApplyUiHide(settings);
+            var configDirectory = storage.DataDirectory;
+            var balance = Balance.Load(Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "balance.json"), out var warning);
+            if (warning is not null) Log.Warning(warning);
+
+            penumbra = new PenumbraIpc();
+            cleanup.Push(penumbra.Dispose);
+            var emotes = new EmoteIndex();
+            var acts = new ActsService(penumbra, new ModScanner(emotes), configDirectory);
+            var detector = new ActDetector(penumbra, acts, emotes);
+            heels = new SimpleHeelsIpc();
+            cleanup.Push(heels.Dispose);
+            cummy = new CummyBridge();
+            cleanup.Push(cummy.Dispose);
+            bridges = new BridgeHub(settings, penumbra);
+            cleanup.Push(bridges.Dispose);
+            var plates = new PlateLabels();
+            plateRenderer = new PlateRenderer(settings, plates);
+            cleanup.Push(plateRenderer.Dispose);
+            var popup = new RewardPopup(settings);
+            windows.AddWindow(popup);
+            scene = new SceneService(settings, balance, penumbra, acts, detector, heels, cummy, plates, bridges, popup.Show, configDirectory);
+            cleanup.Push(scene.Dispose);
+            api = new CorruptionApi(scene);
+            cleanup.Push(api.Dispose);
+
+            mainWindow = new MainWindow(settings, balance, scene, acts, penumbra, heels, cummy, bridges, plateRenderer, detector, popup);
+#if DEBUG
+            cleanup.Push(mainWindow.DisposeDebug);
+#endif
+            cleanup.Push(windows.RemoveAllWindows);
+            windows.AddWindow(mainWindow);
+            var welcome = new WelcomeWindow(settings, scene, balance, cummy, bridges, () => mainWindow.IsOpen = true);
+            windows.AddWindow(welcome);
+            mainWindow.OpenWelcome = welcome.Show;
+            changelog = new ChangelogWindow(settings);
+            windows.AddWindow(changelog);
+            mainWindow.OpenChangelog = changelog.ShowAll;
+            windows.AddWindow(new HudWindow(settings, scene, balance, () => mainWindow.IsOpen = true));
+
+            if (!CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand) { HelpMessage = $"Corruption 命令：{Usage}" }))
+                throw new InvalidOperationException("/corr 已被注册，请先停用其他版本。");
+            cleanup.Push(() => CommandManager.RemoveHandler(CommandName));
+            Theme.CreateFonts(PluginInterface.UiBuilder.FontAtlas);
+            cleanup.Push(Theme.DisposeFonts);
+            PluginInterface.UiBuilder.Draw += DrawUi;
+            cleanup.Push(() => PluginInterface.UiBuilder.Draw -= DrawUi);
+            PluginInterface.UiBuilder.OpenMainUi += mainWindow.Toggle;
+            cleanup.Push(() => PluginInterface.UiBuilder.OpenMainUi -= mainWindow.Toggle);
+            PluginInterface.UiBuilder.OpenConfigUi += mainWindow.Toggle;
+            cleanup.Push(() => PluginInterface.UiBuilder.OpenConfigUi -= mainWindow.Toggle);
         }
-        ApplyUiHide(settings);
-
-        var configDirectory = PluginInterface.GetPluginConfigDirectory();
-        Directory.CreateDirectory(configDirectory);
-
-        var balance = Balance.Load(Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "balance.json"), out var warning);
-        if (warning is not null) Log.Warning(warning);
-
-        penumbra = new PenumbraIpc();
-        var emotes = new EmoteIndex();
-        var acts = new ActsService(penumbra, new ModScanner(emotes), configDirectory);
-        var detector = new ActDetector(penumbra, acts, emotes);
-        heels = new SimpleHeelsIpc();
-        cummy = new CummyBridge();
-        bridges = new BridgeHub(settings, penumbra);
-        var plates = new PlateLabels();
-        plateRenderer = new PlateRenderer(settings, plates);
-        var popup = new RewardPopup(settings);
-        windows.AddWindow(popup);
-        scene = new SceneService(settings, balance, penumbra, acts, detector, heels, cummy, plates, bridges, popup.Show, configDirectory);
-        api = new CorruptionApi(scene);
-
-        mainWindow = new MainWindow(settings, balance, scene, acts, penumbra, heels, cummy, bridges, plateRenderer, detector, popup);
-        windows.AddWindow(mainWindow);
-        var welcome = new WelcomeWindow(settings, scene, balance, cummy, bridges, () => mainWindow.IsOpen = true);
-        windows.AddWindow(welcome);
-        mainWindow.OpenWelcome = welcome.Show;
-        changelog = new ChangelogWindow(settings);
-        windows.AddWindow(changelog);
-        mainWindow.OpenChangelog = changelog.ShowAll;
-        windows.AddWindow(new HudWindow(settings, scene, balance, () => mainWindow.IsOpen = true));
-
-        CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand) { HelpMessage = $"Corruption 命令：{Usage}" });
-        PluginInterface.UiBuilder.Draw += DrawUi;
-        PluginInterface.UiBuilder.OpenMainUi += mainWindow.Toggle;
-        PluginInterface.UiBuilder.OpenConfigUi += mainWindow.Toggle;
+        catch
+        {
+            Dispose();
+            throw;
+        }
     }
 
     public void Dispose()
     {
-        PluginInterface.UiBuilder.Draw -= DrawUi;
-        PluginInterface.UiBuilder.OpenMainUi -= mainWindow.Toggle;
-        PluginInterface.UiBuilder.OpenConfigUi -= mainWindow.Toggle;
-        CommandManager.RemoveHandler(CommandName);
-        windows.RemoveAllWindows();
-#if DEBUG
-        mainWindow.DisposeDebug();
-#endif
-
-        api.Dispose();
-        scene.Dispose();
-        bridges.Dispose();
-        plateRenderer.Dispose();
-        cummy.Dispose();
-        heels.Dispose();
-        penumbra.Dispose();
+        // Release the lease last, after the scene has flushed, including on partial startup.
+        while (cleanup.TryPop(out var release))
+        {
+            try { release(); }
+            catch (Exception ex) { Log.Error(ex, "清理 Corruption 资源失败。"); }
+        }
     }
 
     /// The theme goes around everything at once, so its pushes and pops always match.

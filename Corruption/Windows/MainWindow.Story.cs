@@ -123,9 +123,9 @@ public sealed partial class MainWindow
     /// The width a tile's text needs: its label, or its value at the value's larger size.
     private static float TileContentWidth(string value, string label)
     {
-        ImGui.SetWindowFontScale(1.25f);
-        var valueWidth = ImGui.CalcTextSize(value).X;
-        ImGui.SetWindowFontScale(1f);
+        float valueWidth;
+        using (Theme.Emphasis.Push())
+            valueWidth = ImGui.CalcTextSize(value).X;
         return MathF.Max(valueWidth, ImGui.CalcTextSize(label).X);
     }
 
@@ -136,10 +136,11 @@ public sealed partial class MainWindow
         dl.AddRectFilled(at, at + size, ImGui.GetColorU32(Theme.Alpha(color, 0.12f)), 8f * Scale);
         dl.AddRect(at, at + size, ImGui.GetColorU32(Theme.Alpha(color, 0.35f)), 8f * Scale);
 
-        ImGui.SetWindowFontScale(1.25f);
-        var valueSize = ImGui.CalcTextSize(value);
-        dl.AddText(ImGui.GetFont(), ImGui.GetFontSize(), at + new Vector2((size.X - valueSize.X) / 2f, 5f * Scale), ImGui.GetColorU32(Theme.Text), value);
-        ImGui.SetWindowFontScale(1f);
+        using (Theme.Emphasis.Push())
+        {
+            var valueSize = ImGui.CalcTextSize(value);
+            dl.AddText(ImGui.GetFont(), ImGui.GetFontSize(), at + new Vector2((size.X - valueSize.X) / 2f, 5f * Scale), ImGui.GetColorU32(Theme.Text), value);
+        }
         var labelSize = ImGui.CalcTextSize(label);
         dl.AddText(at + new Vector2((size.X - labelSize.X) / 2f, size.Y - labelSize.Y - 5f * Scale), ImGui.GetColorU32(Theme.Muted), label);
         ImGui.Dummy(size);

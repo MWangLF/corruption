@@ -51,7 +51,8 @@ public sealed class HudWindow : Window
         using var content = Theme.Content();
         if (scene.Engine is not { } engine) return;
         var size = Scales[Math.Clamp(settings.HudSize, 0, Scales.Length - 1)];
-        ImGui.SetWindowFontScale(size);
+        var font = size < 1f ? Theme.Compact : size > 1f ? Theme.Emphasis : null;
+        using var hudFont = font?.Push();
         var width = BaseWidth * size * ImGuiHelpers.GlobalScale;
 
         var save = engine.Save;

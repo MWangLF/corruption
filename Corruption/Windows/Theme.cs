@@ -4,6 +4,7 @@ using Corruption.Core;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Components;
+using Dalamud.Interface.ManagedFontAtlas;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
@@ -13,6 +14,27 @@ namespace Corruption.Windows;
 internal static class Theme
 {
     private static float Scale => ImGuiHelpers.GlobalScale;
+
+    public static IFontHandle HeadingFont { get; private set; } = null!;
+    public static IFontHandle Emphasis { get; private set; } = null!;
+    public static IFontHandle Compact { get; private set; } = null!;
+
+    public static void CreateFonts(IFontAtlas atlas)
+    {
+        // Rasterize at whole pixel sizes to avoid filtering fine CJK strokes.
+        IFontHandle Create(float scale) => atlas.NewDelegateFontHandle(
+            step => step.OnPreBuild(tk => tk.AddDalamudDefaultFont(MathF.Round(UiBuilder.DefaultFontSizePx * scale))));
+        HeadingFont = Create(1.35f);
+        Emphasis = Create(1.25f);
+        Compact = Create(0.85f);
+    }
+
+    public static void DisposeFonts()
+    {
+        HeadingFont.Dispose();
+        Emphasis.Dispose();
+        Compact.Dispose();
+    }
 
     // Surfaces, darkest to lightest.
     public static readonly Vector4 WindowBg = Hex(0x150D1F, 0.97f);

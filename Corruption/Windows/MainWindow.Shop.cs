@@ -21,9 +21,8 @@ public sealed partial class MainWindow
         {
             Theme.Icon(FontAwesomeIcon.Gem, Theme.Pink);
             ImGui.SameLine();
-            ImGui.SetWindowFontScale(1.25f);
-            ImGui.TextColored(Theme.PinkSoft, $"{save.Wallet.Sins} Sins");
-            ImGui.SetWindowFontScale(1f);
+            using (Theme.Emphasis.Push())
+                ImGui.TextColored(Theme.PinkSoft, $"{save.Wallet.Sins} Sins");
             Theme.MutedText("通过每日签到、场景、等级、目标和成就获得。");
             if (shopMessage is { } message) ImGui.TextColored(Theme.Warning, message);
         }, stripe: Theme.Pink);

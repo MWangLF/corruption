@@ -67,9 +67,8 @@ public sealed partial class MainWindow
             BabyIllustration.Draw(150 * Scale, days / PregnancyBook.DaysLong);
             ImGui.SameLine(0, 14 * Scale);
             ImGui.BeginGroup();
-            ImGui.SetWindowFontScale(1.2f);
-            ImGui.TextColored(Theme.PinkSoft, TrimesterNames[(int)stage]);
-            ImGui.SetWindowFontScale(1f);
+            using (Theme.Emphasis.Push())
+                ImGui.TextColored(Theme.PinkSoft, TrimesterNames[(int)stage]);
             Theme.Pill(left >= 1 ? $"距离预产期 {Math.Ceiling(left):0} 天" : $"距离预产期 {ProfileTimers.Describe(p.DueUtc.Value - now)}", Theme.Pink);
             Theme.MutedText($"大约相当于 {BabyIllustration.SizeOn(days)}");
             if (p.FatherKey is { } father) Theme.MutedText($"父亲：{NameOf(father)}");

@@ -43,9 +43,8 @@ public sealed class ActsService
         this.penumbra = penumbra;
         this.scanner = scanner;
         path = Path.Combine(configDirectory, "acts.json");
-        File = JsonStore.Load<ActsFile>(path, out var error);
-        LoadError = error;
-        if (File.Migrate()) Save();
+        File = JsonStore.LoadRequired<ActsFile>(path, out _);
+        if (File.Migrate()) JsonStore.Save(path, File);
     }
 
     public void Save()

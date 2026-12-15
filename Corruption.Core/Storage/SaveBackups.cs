@@ -56,49 +56,41 @@ public static class SaveBackups
     {
         if (!File.Exists(path)) return;
         Directory.CreateDirectory(backupDir);
-        JsonStore.CopyDurably(path, Path.Combine(backupDir, $"{SafetyPrefix}{now:yyyyMMddHHmmss}.json"));
+        var target = Path.Combine(backupDir, $"{SafetyPrefix}{now:yyyyMMddHHmmss}.json");
+        if (File.Exists(target)) target = Path.Combine(backupDir, $"{SafetyPrefix}{now:yyyyMMddHHmmss}-{Guid.NewGuid():N}.json");
+        JsonStore.CopyDurably(path, target);
         foreach (var old in Safety(backupDir).Skip(SafetyKept)) File.Delete(old);
     }
 
     /// Loads <paramref name="path"/>. When it's unreadable, or missing while backups exist, loads the newest backup that
     /// reads instead. <paramref name="message"/> tells the user what happened; it's null for a normal load or a fresh
     /// install.
-    public static T LoadWithRecovery<T>(string path, string backupDir, out string? message) where T : new()
+    public static T LoadWithRecovery<T>(string path, string backupDir, out string? message) where T : class, new()
     {
-        var missing = !File.Exists(path);
         var value = JsonStore.Load<T>(path, out var error);
-        message = error;
+        var missing = !File.Exists(path);
+        message = null;
         if (!missing && error is null) return value;
 
-        var candidates = Daily(path, backupDir).Concat(Safety(backupDir)).ToList();
-        if (candidates.Count == 0) return value;
+        var candidates = Daily(path, backupDir).Concat(Safety(backupDir))
+            .Concat(File.Exists(path + ".previous") ? [path + ".previous"] : Array.Empty<string>())
+            .OrderByDescending(File.GetLastWriteTimeUtc).ToList();
+        if (candidates.Count == 0 && error is null) return value;
 
         foreach (var backup in candidates)
         {
-            if (!TryRead<T>(backup, out var recovered)) continue;
+            T recovered;
+            try { recovered = JsonStore.Decode<T>(File.ReadAllBytes(backup)); }
+            catch (Exception ex) when (ex is JsonException or InvalidDataException or IOException or UnauthorizedAccessException)
+            {
+                continue;
+            }
+            JsonStore.Recover(value, recovered);
             var what = missing ? $"{Path.GetFileName(path)} 已缺失" : $"{Path.GetFileName(path)} 无法读取";
             message = $"{what}，已从{Describe(backup)}恢复你的进度。";
             return recovered;
         }
-
-        message = missing
-            ? $"{Path.GetFileName(path)} 缺失且无法读取任何备份，所以进度从头开始。"
-            : $"{error} 也读不到任何备份，所以进度从头开始。";
-        return value;
-    }
-
-    private static bool TryRead<T>(string path, out T value) where T : new()
-    {
-        try
-        {
-            value = JsonStore.Deserialize<T>(File.ReadAllText(path)) ?? new T();
-            return true;
-        }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            value = new T();
-            return false;
-        }
+        throw new IOException($"{Path.GetFileName(path)} 缺失或损坏，且没有可用备份，已停止写入。");
     }
 
     /// "the backup of 8 December 2026", or "the copy saved before an import on 8 December 2026".

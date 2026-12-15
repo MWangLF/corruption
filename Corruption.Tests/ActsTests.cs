@@ -220,16 +220,15 @@ public class JsonStoreTests : IDisposable
     }
 
     [Fact]
-    public void UnreadableFileIsKeptAsABackup()
+    public void UnreadableFileIsKeptInPlaceAndDefaultsCannotOverwriteIt()
     {
         var path = Path.Combine(dir, "progress.json");
         File.WriteAllText(path, "{ not json");
         var loaded = JsonStore.Load<ProgressFile>(path, out var error);
         Assert.Empty(loaded.Characters);
         Assert.NotNull(error);
-        Assert.False(File.Exists(path));
-        var backup = Assert.Single(Directory.GetFiles(dir, "progress.json.bak-*"));
-        Assert.Equal("{ not json", File.ReadAllText(backup));
+        Assert.Throws<IOException>(() => JsonStore.Save(path, loaded));
+        Assert.Equal("{ not json", File.ReadAllText(path));
     }
 
     [Fact]

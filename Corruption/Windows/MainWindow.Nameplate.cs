@@ -135,11 +135,10 @@ public sealed partial class MainWindow
 
     private static void DrawPreviewTitle(PlateTitle title)
     {
-        ImGui.SetWindowFontScale(1.15f);
+        using var font = Theme.Emphasis.Push();
         var size = ImGui.CalcTextSize(title.Text);
         ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0, (ImGui.GetContentRegionAvail().X - size.X) / 2f));
         ImGui.TextColored(new Vector4(title.Color, 1f), title.Text);
-        ImGui.SetWindowFontScale(1f);
     }
 
     private static void DrawPreviewName()
@@ -153,7 +152,7 @@ public sealed partial class MainWindow
     private static void DrawPreviewText(RenderedPlate preview)
     {
         var text = preview.Text;
-        ImGui.SetWindowFontScale(1.35f);
+        using var font = Theme.HeadingFont.Push();
         var size = ImGui.CalcTextSize(text);
         var left = ImGui.GetCursorScreenPos().X + MathF.Max(0, (ImGui.GetContentRegionAvail().X - size.X) / 2f);
         var at = new Vector2(left, ImGui.GetCursorScreenPos().Y);
@@ -167,6 +166,5 @@ public sealed partial class MainWindow
         }
         dl.AddText(at, ImGui.GetColorU32(new Vector4(preview.Color, 1f)), text);
         ImGui.Dummy(size);
-        ImGui.SetWindowFontScale(1f);
     }
 }

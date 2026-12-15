@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.3.9.0</Version>
+    <Version>0.3.9.1</Version>
     <!-- Manifest fields -->
     <Author>Rayla Petal</Author>
     <Name>Corruption</Name>
@@ -9,7 +9,8 @@
     <Description>当你与附近同样安装了本插件的玩家各自播放自己在 Penumbra 中选择的 mod 动画时，双方都会获得经验和兴奋度。跨越各个堕落层级升级，高潮后通过 Cummy 叠层，与固定伙伴建立羁绊，赢取并佩戴称号，在商店消费 Sins，还可选择开启完整的怀孕系统。一切都在本地运行。
 需要 Penumbra、SimpleHeels 以及 Lightless 之类的同步服务。Cummy、Glamourer、Moodles 和 Intiface Central 为可选项。18+ 内容。</Description>
     <Tags>nsfw;penumbra;scene;progression</Tags>
-    <IconUrl>https://raw.githubusercontent.com/RaylaPetal/corruption/main/Corruption/images/icon.png</IconUrl>
+    <RepoUrl>https://github.com/MWangLF/corruption</RepoUrl>
+    <IconUrl>https://raw.githubusercontent.com/MWangLF/corruption/main/Corruption/images/icon.png</IconUrl>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 

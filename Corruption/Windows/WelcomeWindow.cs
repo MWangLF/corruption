@@ -237,9 +237,8 @@ public sealed class WelcomeWindow : Window
     {
         Theme.CardBox("hello", () =>
         {
-            ImGui.SetWindowFontScale(1.3f);
-            ImGui.TextColored(Theme.PinkSoft, engine.Save.Setup is null ? "欢迎来到 Corruption" : "有几项新设置待处理");
-            ImGui.SetWindowFontScale(1f);
+            using (Theme.HeadingFont.Push())
+                ImGui.TextColored(Theme.PinkSoft, engine.Save.Setup is null ? "欢迎来到 Corruption" : "有几项新设置待处理");
             Theme.MutedWrapped(engine.Save.Setup is null
                 ? "两个装了 Corruption 的玩家，各自播放所选 mod 里的动画、靠近站在一起，就会获得经验值和兴奋度。升级会带你走过各个堕落层级，高潮会通过 Cummy 给你的伙伴叠层，一切都在你自己的电脑上运行。"
                 : Welcome.NeedsPersona(engine.Save)

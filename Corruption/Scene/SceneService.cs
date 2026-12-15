@@ -413,16 +413,19 @@ public sealed class SceneService : IDisposable, IEngineHost
     public void Celebrate(GoalReward reward) => celebrate(reward);
 
     /// Public too, for windows that change the save directly, such as tier visual choices.
-    public void SaveProgress()
+    public void SaveProgress() => TrySaveProgress();
+
+    private bool TrySaveProgress()
     {
         try { JsonStore.Save(progressPath, progress); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Plugin.Log.Error(ex, "没能保存 progress.json。");
-            return;
+            return false;
         }
         // Copied from the file just written, so a damaged file never becomes a backup.
         if (SaveBackups.TryDaily(progressPath, backupDirectory, DateTime.UtcNow) is { } error) Plugin.Log.Warning(error);
+        return true;
     }
 
     // ── Export and import ─────────────────────────────────────────────────────
@@ -441,6 +444,10 @@ public sealed class SceneService : IDisposable, IEngineHost
         var save = progress.ForCharacter(contentId, now);
         try
         {
+            var configRoot = Path.GetDirectoryName(Path.GetDirectoryName(progressPath))!;
+            var relative = Path.GetRelativePath(configRoot, path);
+            if (!Path.IsPathRooted(relative) && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                return "请将导出文件保存在插件配置目录之外。";
             JsonStore.WriteDurably(path, ProgressExport.Create(save, LocalCharacter ?? "", PluginVersion, now).Serialize());
             return null;
         }
@@ -473,8 +480,13 @@ public sealed class SceneService : IDisposable, IEngineHost
         }
 
         var key = contentId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var original = progress.Characters[key];
         progress.Characters[key] = ProgressExport.PrepareForImport(export.Save, now);
-        SaveProgress();
+        if (!TrySaveProgress())
+        {
+            progress.Characters[key] = original;
+            return "进度保存失败，未导入。请检查文件是否已被修改。";
+        }
         // Next frame's UpdateSession sees a "new" character and rebuilds the engine, tags and bridges from the save.
         contentId = 0;
         return null;

@@ -219,9 +219,8 @@ public sealed partial class MainWindow : Window
         ImGui.BeginGroup();
 
         var inner = width - pad.X * 2f;
-        ImGui.SetWindowFontScale(1.35f);
-        ImGui.TextColored(Theme.TierColor(tier), Progression.TierName(tier));
-        ImGui.SetWindowFontScale(1f);
+        using (Theme.HeadingFont.Push())
+            ImGui.TextColored(Theme.TierColor(tier), Progression.TierName(tier));
         ImGui.SameLine();
         Theme.Pill($"等级 {save.Level}", Theme.Violet);
         if (save.Prestige > 0)

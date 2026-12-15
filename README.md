@@ -1,9 +1,21 @@
-# Corruption
+# Corruption 简体中文
 
-> **中文汉化分支（MWangLF/corruption）**：本分支基于上游 v0.3.9.0，界面与核心文案已直接在源码中汉化，构建后即为内置中文，无需再使用外置补丁。原项目作者为 Rayla Petal，遵循 GNU AGPL v3 许可；本分支仅修改显示文本并同步更新了测试。
->
-> 汉化版可直接在游戏的 `/xlsettings` → **Experimental** → **Custom Plugin Repositories** 中添加以下地址，然后从 `/xlplugins` 安装或更新：
-> `https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json`
+基于 [Rayla Petal 的 Corruption](https://github.com/RaylaPetal/corruption) 0.3.9.0，遵循 GNU AGPL v3。内置简体中文及中文标题字体修复，无需额外补丁。仅限成年人。
+
+在 `/xlsettings` 的自定义插件仓库中添加 `https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json`，然后用 `/xlplugins` 选择 **一个** 版本。输入 `/corr` 打开窗口。
+
+| 版本 | 分支 | 内部名称 | 用途 |
+|---|---|---|---|
+| 普通汉化版 | [main](https://github.com/MWangLF/corruption/tree/main) | `Corruption` | 上游玩法和插件 API v2 |
+| 兼容汉化版 | [compat](https://github.com/MWangLF/corruption/tree/compat) | `CorruptionCompat` | 在普通版基础上接收 Slappy UI 本机事件 |
+
+**切换前先停用另一版**，包括开发插件。两版共用 `Corruption.json` 以及 `Corruption/` 中的 `progress.json`、`acts.json` 和 `backups/`。切换前建议备份这些文件。遇到冲突或损坏请先保留文件，检查备份。以前的英文版或旧版不具备本次新增的互斥保护。
+
+兼容版在设置中提供自动、Cummy、Slappy、关闭四档来源。自动优先使用 Cummy，Cummy 运行中或状态不明时不会由 Slappy 补判。需要开启本角色的「允许其他插件控制 Corruption」，并在 Slappy UI 中另行开启同步。受孕还需要发送端独立授权，仍受本角色设置、身体条件和道具限制。来源选项和事件去重记录保存在 `CorruptionCompat/`，临时痕迹在切区时清除。
+
+扩展仅在兼容版注册。`Corruption.ExposureApiVersion()` 返回 `1`，`Corruption.ReportExposure(string json)` 接收最多 2048 字节 UTF-8 数据，在本机框架线程调用。支持 `layer`、`creampie`、`drip-end`、`clean`、`reset`。仅凭事件无法获得场景经验。原有 `Corruption.ApiVersion` 仍为 `2`。这些本地 IPC 依赖已安装插件的可信行为，插件名称不构成身份认证。
+
+## 上游说明
 
 A Dalamud plugin for FINAL FANTASY XIV. Two nearby players with the plugin earn XP and arousal while each plays an animation from their own picked Penumbra mods, level up through corruption tiers, and climax into [Cummy](https://github.com/RaylaPetal/cummy) layers. **18+.**
 

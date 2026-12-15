@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Corruption.Core;
 using Dalamud.Configuration;
 using Dalamud.Game.ClientState.Keys;
@@ -6,11 +7,12 @@ using Dalamud.Game.ClientState.Keys;
 namespace Corruption;
 
 [Serializable]
-public sealed class Settings : IPluginConfiguration
+public sealed class Settings : SharedSettings, IPluginConfiguration
 {
     public const int CurrentVersion = 4;
+    private string path = null!;
 
-    public int Version { get; set; } = CurrentVersion;
+    public Settings() : base(CurrentVersion) { }
 
     public bool PlateShowOwn { get; set; } = true;
     public bool PlateShowPartners { get; set; } = true;
@@ -80,5 +82,22 @@ public sealed class Settings : IPluginConfiguration
         return true;
     }
 
-    public void Save() => Plugin.PluginInterface.SavePluginConfig(this);
+    internal static Settings Load(SharedStorage storage)
+    {
+        var settings = JsonStore.LoadRequired<Settings>(storage.SettingsPath, out var fresh);
+        settings.path = storage.SettingsPath;
+        if (fresh) settings.LastSeenChangelog = Changelog.Latest;
+        if (settings.Version < CurrentVersion) JsonStore.BeforeMigration(settings);
+        if (settings.Migrate() || fresh) JsonStore.Save(settings.path, settings);
+        return settings;
+    }
+
+    public void Save()
+    {
+        try { JsonStore.Save(path, this); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Plugin.Log.Error(ex, "没能保存 Corruption 设置。请检查文件是否被其他程序修改。");
+        }
+    }
 }

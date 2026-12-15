@@ -12,9 +12,9 @@ public sealed class SaveBackupTests : IDisposable
 
     public void Dispose() => Directory.Delete(dir, recursive: true);
 
-    private static ProgressFile WithLevel(int level)
+    private ProgressFile WithLevel(int level)
     {
-        var file = new ProgressFile();
+        var file = JsonStore.LoadRequired<ProgressFile>(SavePath, out _);
         file.Characters["1"] = new CharacterSave { Level = level };
         return file;
     }
@@ -155,16 +155,15 @@ public sealed class SaveBackupTests : IDisposable
     }
 
     [Fact]
-    public void NoUsableBackupStartsFreshAndSaysSo()
+    public void NoUsableBackupStopsLoadingAndRetainsTheOriginal()
     {
         JsonStore.Save(SavePath, WithLevel(3));
         SaveBackups.TryDaily(SavePath, BackupDir, Day1);
         Damage(Backup("progress-20261201.json"));
         Damage(SavePath);
 
-        var loaded = SaveBackups.LoadWithRecovery<ProgressFile>(SavePath, BackupDir, out var message);
-        Assert.Empty(loaded.Characters);
-        Assert.Contains("从头开始", message);
+        Assert.Throws<IOException>(() => SaveBackups.LoadWithRecovery<ProgressFile>(SavePath, BackupDir, out _));
+        Assert.Equal("{ not json", File.ReadAllText(SavePath));
     }
 
     [Fact]
