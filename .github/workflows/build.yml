@@ -29,8 +29,9 @@ jobs:
 
     - name: Download Dalamud
       run: |
-        Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
-        Expand-Archive -Force latest.zip "$env:AppData\XIVLauncher\addon\Hooks\dev"
+        $sdk = Join-Path $env:RUNNER_TEMP 'dalamud.zip'
+        Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile $sdk
+        Expand-Archive -Force $sdk "$env:AppData\XIVLauncher\addon\Hooks\dev"
 
     - name: Build with dotnet
       run: dotnet build Corruption.slnx --configuration Release

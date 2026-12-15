@@ -23,8 +23,9 @@ packages/
 *.nuget.props
 *.nuget.targets
 
-# DalamudPackager output
+# Keep only the branch's verified release package.
 latest.zip
+!/latest.zip
 
 # IDEs
 .vs/
