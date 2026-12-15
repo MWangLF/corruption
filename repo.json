@@ -55,9 +55,9 @@
     "RepoUrl": "https://github.com/MWangLF/corruption/tree/compat",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/latest/latest-compat.zip?v=0.3.9.3&sha=b29e898d4e09",
-    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/latest/latest-compat.zip?v=0.3.9.3&sha=b29e898d4e09",
-    "LastUpdate": 1797341398,
+    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/compat/latest.zip?v=0.3.9.3&sha=b29e898d4e09",
+    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/compat/latest.zip?v=0.3.9.3&sha=b29e898d4e09",
+    "LastUpdate": 1797343482,
     "DownloadCount": 11,
     "Changelog": "底部连接状态跟随实际来源。Slappy 接管、未连接、暂停或未授权时分别显示对应提示。更新中文说明和分支入口。"
   }

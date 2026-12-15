@@ -1,4 +1,4 @@
-"""Publish the two checked-in packages as one rolling GitHub release, then update main/repo.json."""
+"""Maintain one rolling release per edition and a shared main/repo.json."""
 import hashlib
 import io
 import json
@@ -13,11 +13,10 @@ from pathlib import Path
 
 REPO = 'MWangLF/corruption'
 EDITIONS = {
-    'Corruption': ('main', 'latest.zip'),
-    'CorruptionCompat': ('compat', 'latest-compat.zip'),
+    'Corruption': ('main', 'latest'),
+    'CorruptionCompat': ('compat', 'compat'),
 }
 LISTING = Path('repo.json')
-TAG = 'latest'
 
 
 def run(*args, data=None):
@@ -42,7 +41,7 @@ def version(text):
 
 
 def package(name, row, directory):
-    branch, filename = EDITIONS[name]
+    branch, _ = EDITIONS[name]
     ref = 'HEAD' if branch == 'main' else 'refs/remotes/origin/compat'
     commit = run('git', 'rev-parse', ref).decode().strip()
     number = run('git', 'show', f'{commit}:version.txt').decode().strip()
@@ -60,7 +59,8 @@ def package(name, row, directory):
         deps = json.loads(z.read(name + '.deps.json'))['libraries']
         require(manifest['InternalName'] == name and manifest['AssemblyVersion'] == number and
                 f'{name}/{number}' in deps, f'{branch}: version or internal name mismatch')
-    path = directory / filename
+    path = directory / name / 'latest.zip'
+    path.parent.mkdir()
     path.write_bytes(data)
     return path, manifest, hashlib.sha256(data).hexdigest(), commit
 
@@ -73,75 +73,82 @@ def matches(asset, digest):
     return asset and asset['state'] == 'uploaded' and asset['digest'] == 'sha256:' + digest
 
 
-def update_asset(path, digest, current):
-    if matches(current, digest):
-        return
+def update_asset(tag, path, digest, current):
     # Upload and verify the replacement before retiring a working download.
     pending = path.with_name('pending-' + path.name)
     path.rename(pending)
-    run('gh', 'release', 'upload', TAG, pending, '--clobber')
-    staged = assets(api('releases/tags/latest'))[pending.name]
+    run('gh', 'release', 'upload', tag, pending, '--clobber')
+    staged = assets(api('releases/tags/' + tag))[pending.name]
     require(matches(staged, digest), f'Bad upload: {pending.name}')
     if current:
         api('releases/assets/' + str(current['id']), {'name': 'previous-' + path.name})
     try:
         api('releases/assets/' + str(staged['id']), {'name': path.name})
     except Exception:
-        if current and path.name not in assets(api('releases/tags/latest')):
+        if current and path.name not in assets(api('releases/tags/' + tag)):
             api('releases/assets/' + str(current['id']), {'name': path.name})
         raise
 
 
-def notes(packages, before):
-    lines = ['两个正式下载项目共用角色存档，请只启用一版。', '']
-    for name, (path, meta, digest, commit) in packages.items():
-        lines.append(f"- **{meta['Name']}** {meta['AssemblyVersion']} · [{path.name}]({meta['DownloadLinkInstall']}) · [源码](https://github.com/{REPO}/tree/{commit})")
-    lines.extend(['', f'[卫月订阅地址](https://raw.githubusercontent.com/{REPO}/main/repo.json)', '',
-                  '<!-- downloads-before: ' + json.dumps(before, sort_keys=True) + ' -->'])
-    return '\n'.join(lines)
+def notes(name, meta, commit, before):
+    if name == 'Corruption':
+        edition = '纯汉化版'
+        description = '纯汉化版保留上游玩法和 Cummy 联动。'
+    else:
+        edition = '适配版'
+        description = '适配版保留 Cummy 联动，支持 Slappy 的痕迹、滴落和清理同步。'
+    return '\n'.join([
+        description + '两版共用角色存档，请只启用一版。', '',
+        f"[下载 latest.zip]({meta['DownloadLinkInstall']}) · [{edition}源码](https://github.com/{REPO}/tree/{commit}) · "
+        f'[卫月订阅](https://raw.githubusercontent.com/{REPO}/main/repo.json)', '',
+        '<!-- downloads-before: ' + json.dumps({name: before}) + ' -->',
+    ])
 
 
-def publish(packages, rows, directory):
-    for name, (branch, _) in EDITIONS.items():
-        require(api('git/ref/heads/' + branch)['object']['sha'] == packages[name][3], f'Stale {branch} checkout')
-    releases = api('releases?per_page=100')
-    release = next((r for r in releases if r['tag_name'] == TAG), None)
-    main_sha = packages['Corruption'][3]
-    if not release:
-        before = {n: sum(a['download_count'] for r in releases if not r['draft'] for a in r['assets']
-                         if a['name'].startswith(n + '-') and a['name'].endswith('.zip')) for n in EDITIONS}
-        title = directory / 'title.txt'
-        title.write_text('Corruption（中文版 / 适配版）', encoding='utf-8')
-        body = directory / 'notes.md'
-        body.write_text(notes(packages, before), encoding='utf-8')
-        run('gh', 'release', 'create', TAG, *(p[0] for p in packages.values()), '--target', main_sha,
-            '--title', title.read_text(encoding='utf-8'), '--notes-file', body, '--latest')
-        release = api('releases/tags/latest')
-    require(not release['draft'] and not release['prerelease'] and not release['immutable'], 'Unexpected release state')
-    marker = re.search(r'<!-- downloads-before: (\{.*?\}) -->', release['body'])
-    require(marker, 'Unrecognized latest release, refusing to overwrite')
-    before = json.loads(marker[1])
-    current = assets(release)
-    for name, (path, _, digest, _) in packages.items():
-        old = current.get(path.name)
-        if old and not matches(old, digest):
-            before[name] += old['download_count']
-        update_asset(path, digest, old)
+def publish_edition(name, package_info, row, release):
+    branch, tag = EDITIONS[name]
+    path, meta, digest, commit = package_info
+    require(api('git/ref/heads/' + branch)['object']['sha'] == commit, f'Stale {branch} checkout')
+    title = f"{meta['Name']} {meta['AssemblyVersion']}"
+    if release is None:
+        before = int(row.get('DownloadCount') or 0)
+        body = path.with_name('notes.md')
+        body.write_text(notes(name, meta, commit, before), encoding='utf-8')
+        title_file = path.with_name('title.txt')
+        title_file.write_text(title, encoding='utf-8')
+        run('gh', 'release', 'create', tag, path, '--target', commit, '--title', title_file.read_text(encoding='utf-8'),
+            '--notes-file', body, '--latest=true' if branch == 'main' else '--latest=false')
+        release = api('releases/tags/' + tag)
 
-    verified = assets(api('releases/tags/latest'))
-    for name, (path, _, digest, _) in packages.items():
-        require(matches(verified.get(path.name), digest), f'Unverified: {path.name}')
-        rows[name]['DownloadCount'] = max(int(rows[name].get('DownloadCount', 0)),
-                                         before[name] + verified[path.name]['download_count'])
-    body = notes(packages, before)
-    if release['body'].strip() != body:
-        api('releases/' + str(release['id']), {'body': body})
-        if api('git/ref/tags/latest')['object']['sha'] != main_sha:
-            api('git/refs/tags/latest', {'sha': main_sha, 'force': False})
-    for path, *_ in packages.values():
-        previous = verified.get('previous-' + path.name)
-        if previous:
-            run('gh', 'api', '-X', 'DELETE', f"repos/{REPO}/releases/assets/{previous['id']}")
+    require(release['tag_name'] == tag and not release['draft'] and not release['prerelease']
+            and not release['immutable'], f'Unexpected release state: {tag}')
+    marker = re.search(r'<!-- downloads-before: (\{.*?\}) -->', release['body'] or '')
+    require(marker, f'Unrecognized release: {tag}')
+    history = json.loads(marker[1])
+    require(name in history and type(history[name]) is int and history[name] >= 0, f'Invalid counter for {name}')
+    before = history[name]
+    current = assets(release).get(path.name)
+    replacing = not matches(current, digest)
+    if replacing:
+        if current:
+            before += current['download_count']
+        update_asset(tag, path, digest, current)
+
+    verified = assets(api('releases/tags/' + tag))
+    require(matches(verified.get(path.name), digest), f'Unverified: {tag}/{path.name}')
+    row['DownloadCount'] = max(int(row.get('DownloadCount') or 0), before + verified[path.name]['download_count'])
+    # A listing-only commit must not move either tag or change the other edition's release notes.
+    source = api('git/ref/tags/' + tag)['object']['sha']
+    if replacing and source != commit:
+        api('git/refs/tags/' + tag, {'sha': commit, 'force': False})
+        source = commit
+    body = notes(name, meta, source, before)
+    if release['body'].strip() != body or release['name'] != title:
+        api('releases/' + str(release['id']), {'name': title, 'body': body,
+                                             'make_latest': 'true' if branch == 'main' else 'false'})
+    previous = verified.get('previous-' + path.name)
+    if previous:
+        run('gh', 'api', '-X', 'DELETE', f"repos/{REPO}/releases/assets/{previous['id']}")
 
 
 def main(directory):
@@ -153,7 +160,8 @@ def main(directory):
     for name, (path, meta, digest, _) in packages.items():
         row = rows[name]
         number = meta['AssemblyVersion']
-        url = f'https://github.com/{REPO}/releases/download/latest/{path.name}?v={number}&sha={digest[:12]}'
+        _, tag = EDITIONS[name]
+        url = f'https://github.com/{REPO}/releases/download/{tag}/{path.name}?v={number}&sha={digest[:12]}'
         if row.get('DownloadLinkInstall') != url:
             row['LastUpdate'] = int(time.time())
             if row['AssemblyVersion'] != number:
@@ -167,7 +175,9 @@ def main(directory):
     if sys.argv[1:] == ['--check']:
         return
     require(not sys.argv[1:], 'Use --check for validation only')
-    publish(packages, rows, directory)
+    releases = {r['tag_name']: r for r in api('releases?per_page=100')}
+    for name, (_, tag) in EDITIONS.items():
+        publish_edition(name, packages[name], rows[name], releases.get(tag))
     LISTING.write_text(json.dumps(listing, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 
 

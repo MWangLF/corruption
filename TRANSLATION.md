@@ -4,10 +4,10 @@
 
 ## 分支与版本
 
-| 分支 | 卫月显示名称 | 内部名称 | `latest` 发布附件 |
-|---|---|---|---|
-| `main` | Corruption（中文版） | `Corruption` | `latest.zip` |
-| `compat` | Corruption（中文版 · 适配版） | `CorruptionCompat` | `latest-compat.zip` |
+| 分支 | 卫月显示名称 | 内部名称 | 固定 Release | 附件 |
+|---|---|---|---|---|
+| `main` | Corruption（中文版） | `Corruption` | [latest](https://github.com/MWangLF/corruption/releases/tag/latest) | `latest.zip` |
+| `compat` | Corruption（中文版 · 适配版） | `CorruptionCompat` | [compat](https://github.com/MWangLF/corruption/releases/tag/compat) | `latest.zip` |
 
 纯汉化版跟随上游稳定版。当前上游基线为 0.3.9.0，已发布的中文版 0.3.9.1 包含字体和共享存档修复，保留该版本以避免降级。后续在上游版本允许时恢复与上游同号。纯汉化版同号修订时，在说明中注明需要手动更新。适配版使用独立、递增的第四段修订号。
 
@@ -22,8 +22,8 @@
 1. 核对上游的最新正式标签和变更记录，分别比较 `main` 与 `compat`。先在纯汉化版同步上游玩法与中文文本，再将相同改动合入适配版。保留各自的程序集名称和扩展边界。
 2. 按 [构建步骤](README.md#源码与构建) 更新子模块、编译并运行测试。用模拟角色在两个版本间交替读取、保存和恢复，检查 `Corruption.json`、`Corruption/progress.json`、`Corruption/acts.json` 和 `Corruption/backups/`。适配版的来源偏好与去重记录单独存在 `CorruptionCompat/`。
 3. 验证 DLL、同名 JSON、程序集版本、卫月 API 等级及 ZIP 文件清单。把 `Corruption/bin/x64/Release/<内部名称>/latest.zip` 复制到对应分支根目录的 `latest.zip`，将 `version.txt` 写为同一四段版本号，随源码一起提交到对应分支。不要将两个包放在同一分支，也不要逐版本创建 Release。
-4. 推送任一分支的安装包或版本文件会触发 **Publish Corruption**。工作流使用 `main` 上的 `.github/publish.py` 检查两个包，仅在摘要变化时替换对应附件，校验成功后更新 [main/repo.json](https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json)。订阅地址保持不变。下载链接带版本号和摘要前缀，避免同号修订读到旧缓存。
-5. [固定发布页](https://github.com/MWangLF/corruption/releases/tag/latest) 分别列出两版的下载和源码。发布说明末尾的隐藏注释保存各附件过往下载次数，请保留。工作流每六小时同步累计下载量，也可手动运行。发布失败时先核对两个分支的文件与工作流日志，再重新运行。历史文件可从对应的 Git 提交取回。
+4. 推送任一分支的安装包或版本文件会触发 **Publish Corruption**。工作流使用 `main` 上的 `.github/publish.py` 检查两个包，分别校验两个发布页。仅在摘要变化时替换该版本的 `latest.zip` 及更新对应标签，校验成功后更新 [main/repo.json](https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json)。订阅地址保持不变。下载链接带版本号和摘要前缀，避免同号修订读到旧缓存。
+5. 每个版本只维护自己的固定发布页。同名附件的下载地址由标签区分，分别为 `releases/download/latest/latest.zip` 和 `releases/download/compat/latest.zip`。`compat` 同时是分支名和标签名，操作 Git 时使用 `refs/heads/compat` 或 `refs/tags/compat` 指明目标。每页说明末尾的隐藏注释保存该版本的历史下载次数，请保留。工作流每六小时同步累计下载量，也可手动运行。发布失败时先核对两个分支的文件与工作流日志，再重新运行。历史文件可从对应的 Git 提交取回。
 
 ## 适配版接口
 
