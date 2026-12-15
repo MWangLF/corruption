@@ -24,15 +24,23 @@ public sealed partial class CorruptionApi : IDisposable
     {
         this.scene = scene;
         var pi = Plugin.PluginInterface;
-        var version = pi.GetIpcProvider<int>("Corruption.ApiVersion");
-        version.RegisterFunc(() => Version);
-        unregister.Add(version.UnregisterFunc);
-        ready = pi.GetIpcProvider<object>("Corruption.Ready");
-        disposing = pi.GetIpcProvider<object>("Corruption.Disposing");
+        try
+        {
+            var version = pi.GetIpcProvider<int>("Corruption.ApiVersion");
+            version.RegisterFunc(() => Version);
+            unregister.Add(version.UnregisterFunc);
+            ready = pi.GetIpcProvider<object>("Corruption.Ready");
+            disposing = pi.GetIpcProvider<object>("Corruption.Disposing");
 
-        RegisterReads();
-        RegisterWrites();
-        RegisterEvents();
+            RegisterReads();
+            RegisterWrites();
+            RegisterEvents();
+        }
+        catch
+        {
+            Unregister();
+            throw;
+        }
 
         Send("Corruption.Ready", () => ready.SendMessage());
     }
@@ -40,8 +48,14 @@ public sealed partial class CorruptionApi : IDisposable
     public void Dispose()
     {
         Send("Corruption.Disposing", () => disposing.SendMessage());
+        Unregister();
+    }
+
+    private void Unregister()
+    {
         UnhookEvents();
-        foreach (var undo in unregister) undo();
+        foreach (var undo in unregister) Send("IPC unregister", undo);
+        unregister.Clear();
     }
 
     private SceneEngine? Engine => scene.Engine;
