@@ -1,37 +1,40 @@
-name: Validate release package
+name: Publish Corruption
 
-# Publication and the two-entry index update are separate, after public download verification.
 on:
   push:
-    tags: ['zh-v*', 'compat-v*']
+    branches: [main, compat]
+    paths: [latest.zip, version.txt]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: corruption-latest
+  cancel-in-progress: false
+
 jobs:
-  validate:
-    runs-on: windows-2022
+  publish:
+    if: github.repository == 'MWangLF/corruption' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/compat')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
-          submodules: recursive
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: 10.0.x
-      - name: Download Dalamud
+          ref: main
+      - name: Read both branch tips and update the rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
-          Expand-Archive latest.zip "$env:AppData\XIVLauncher\addon\Hooks\dev"
-      - run: dotnet build Corruption.slnx -c Release
-      - run: dotnet test --project Corruption.Tests/Corruption.Tests.csproj -c Release
-      - name: Check tagged package identity
+          git fetch --no-tags --depth=1 origin refs/heads/compat:refs/remotes/origin/compat
+          python3 -I .github/publish.py
+      - name: Publish the verified installer listing
         run: |
-          # A Chinese metadata reissue keeps its assembly version, e.g. zh-v0.3.9.1-r2.
-          $tag = $env:GITHUB_REF_NAME -creplace '^(zh-v[0-9.]+)-r[1-9][0-9]*$', '$1'
-          if ($tag -cnotmatch '^(zh|compat)-v([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)$') { throw 'Invalid tag' }
-          $name = if ($Matches[1] -eq 'compat') { 'CorruptionCompat' } else { 'Corruption' }
-          $version = $Matches[2]
-          $zip = "Corruption/bin/x64/Release/$name/latest.zip"
-          Expand-Archive $zip 'package'
-          $manifest = Get-Content "package/$name.json" -Raw | ConvertFrom-Json
-          $assembly = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path "package/$name.dll").Path)
-          if ($manifest.InternalName -cne $name -or $assembly.Name -cne $name -or
-              $manifest.AssemblyVersion -ne $version -or $assembly.Version.ToString() -ne $version) { throw 'Package identity mismatch' }
+          if ! git diff --quiet -- repo.json; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Update Dalamud listing' -- repo.json
+            git push origin HEAD:refs/heads/main
+          fi

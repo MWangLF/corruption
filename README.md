@@ -19,12 +19,12 @@ https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json
 
 | 卫月中的名称 | 分支 | 适合谁 | 正式下载 |
 |---|---|---|---|
-| **Corruption（中文版）** | [main](https://github.com/MWangLF/corruption/tree/main) | 希望保留上游玩法，或使用原有 Cummy 联动 | [0.3.9.1 ZIP](https://github.com/MWangLF/corruption/releases/download/zh-v0.3.9.1-r2/Corruption-0.3.9.1.zip) |
-| **Corruption（中文版 · 适配版）** | [compat](https://github.com/MWangLF/corruption/tree/compat) | 还需要 Slappy 的痕迹、滴落和清理同步 | [0.3.9.3 ZIP](https://github.com/MWangLF/corruption/releases/download/compat-v0.3.9.3/CorruptionCompat-0.3.9.3.zip) |
+| **Corruption（中文版）** | [main](https://github.com/MWangLF/corruption/tree/main) | 希望保留上游玩法，或使用原有 Cummy 联动 | [纯汉化版 ZIP](https://github.com/MWangLF/corruption/releases/download/latest/latest.zip) |
+| **Corruption（中文版 · 适配版）** | [compat](https://github.com/MWangLF/corruption/tree/compat) | 还需要 Slappy 的痕迹、滴落和清理同步 | [适配版 ZIP](https://github.com/MWangLF/corruption/releases/download/latest/latest-compat.zip) |
 
 > 纯汉化版沿用英文原版的内部名称 `Corruption`，适配版使用 `CorruptionCompat`。两版共用设置、角色等级、经验、表演选择和备份。切换前请先停用当前版本，包括开发插件。首次升级前建议备份 `Corruption.json` 和 `Corruption/` 目录。
 
-已安装纯汉化版 0.3.9.1 的玩家可以继续使用。此次同号修订仅更新插件列表中的名称、署名和介绍，卫月不会自动推送同号更新。如需同步新名称，请备份后手动重装并保留配置。
+[最新发布](https://github.com/MWangLF/corruption/releases/tag/latest) 提供两个固定下载。每个分支的根目录也保留对应的 [latest.zip](latest.zip) 和 [version.txt](version.txt)。卫月按版本号检查更新。同号修订如需手动重装，请先备份并保留配置。
 
 ## 使用
 
