@@ -3,11 +3,21 @@
   <PropertyGroup>
     <Version>0.3.9.1</Version>
     <!-- Manifest fields -->
-    <Author>Rayla Petal</Author>
-    <Name>Corruption</Name>
-    <Punchline>在播放动画时，与附近的人一起积累堕落值。</Punchline>
-    <Description>当你与附近同样安装了本插件的玩家各自播放自己在 Penumbra 中选择的 mod 动画时，双方都会获得经验和兴奋度。跨越各个堕落层级升级，高潮后通过 Cummy 叠层，与固定伙伴建立羁绊，赢取并佩戴称号，在商店消费 Sins，还可选择开启完整的怀孕系统。一切都在本地运行。
-需要 Penumbra、SimpleHeels 以及 Lightless 之类的同步服务。Cummy、Glamourer、Moodles 和 Intiface Central 为可选项。18+ 内容。</Description>
+    <Author>Rayla Petal（中文翻译：MWangLF）</Author>
+    <Name>Corruption（中文版）</Name>
+    <Punchline>与附近的伙伴一起表演，积累经验、解锁称号与羁绊（18+）</Punchline>
+    <Description>仅限 18+。纯汉化版 · main 分支。保留上游玩法和 Cummy 联动，界面与提示已翻译为简体中文。
+
+在「表演」中勾选 Penumbra 动画模组。两名已同步的玩家在 3 米内分别播放选中的循环动作，持续 10 秒即可获得经验并提升兴奋度。双方可以使用不同的动作。
+
+- 在「档案」中查看等级、称号和场景记录。
+- 完成每日、每周目标和成就，在商店兑换道具。
+- 在「附近」中与伙伴建立羁绊，在「名牌」中自定义显示内容。
+- 可选开启怀孕、层级外观、Moodles 状态和玩具联动。
+
+需要 Penumbra、SimpleHeels 和 Lightless 等同步服务。需要同步 Slappy 痕迹与滴落时，请选择适配版。两版共用存档，请只启用一版。
+
+输入 /corr 打开，/corr pause 暂停。</Description>
     <Tags>nsfw;penumbra;scene;progression</Tags>
     <RepoUrl>https://github.com/MWangLF/corruption</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MWangLF/corruption/main/Corruption/images/icon.png</IconUrl>
