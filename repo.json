@@ -3,7 +3,7 @@
     "Author": "Rayla Petal",
     "Name": "Corruption",
     "InternalName": "Corruption",
-    "AssemblyVersion": "0.3.9.0",
+    "AssemblyVersion": "0.3.9.1",
     "Description": "当你与附近同样安装了本插件的玩家各自播放自己在 Penumbra 中选择的 mod 动画时，双方都会获得经验和兴奋度。跨越各个堕落层级升级，高潮后通过 Cummy 叠层，与固定伙伴建立羁绊，赢取并佩戴称号，在商店消费 Sins，还可选择开启完整的怀孕系统。一切都在本地运行。\n需要 Penumbra、SimpleHeels 以及 Lightless 之类的同步服务。Cummy、Glamourer、Moodles 和 Intiface Central 为可选项。18+ 内容。",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
@@ -18,9 +18,33 @@
     ],
     "IsHide": false,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/zh-v0.3.9.0/Corruption-0.3.9.0.zip",
-    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/zh-v0.3.9.0/Corruption-0.3.9.0.zip",
-    "Changelog": "内置简体中文汉化版本（基于上游 v0.3.9.0）：\n- 界面、提示、目标、成就、称号、道具、特质与说明文本均已直接汉化进源码\n- 无需外置补丁，构建产物即为中文版\n- 同步更新测试，1231 项测试全部通过",
-    "LastUpdate": "1797290149"
+    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/zh-v0.3.9.1/Corruption-0.3.9.1.zip",
+    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/zh-v0.3.9.1/Corruption-0.3.9.1.zip",
+    "Changelog": "修复中文标题和悬浮窗字体，增加共享存档冲突保护和双启拦截。",
+    "LastUpdate": "1797300323"
+  },
+  {
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "Author": "Rayla Petal",
+    "Name": "Corruption 兼容汉化版",
+    "InternalName": "CorruptionCompat",
+    "AssemblyVersion": "0.3.9.2",
+    "Description": "兼容汉化版。可选接收 Slappy UI 的痕迹和滴落事件，自动模式优先使用 Cummy。与 Corruption 共用配置和角色进度，请先停用普通版。\n当你与附近同样安装了本插件的玩家各自播放自己在 Penumbra 中选择的 mod 动画时，双方都会获得经验和兴奋度。跨越各个堕落层级升级，高潮后通过 Cummy 叠层，与固定伙伴建立羁绊，赢取并佩戴称号，在商店消费 Sins，还可选择开启完整的怀孕系统。一切都在本地运行。\n需要 Penumbra、SimpleHeels 以及 Lightless 之类的同步服务。Cummy、Glamourer、Moodles 和 Intiface Central 为可选项。18+ 内容。",
+    "ApplicableVersion": "any",
+    "DalamudApiLevel": 15,
+    "Punchline": "支持 Slappy UI 本机事件，与普通版共用存档，请二选一启用。",
+    "RepoUrl": "https://github.com/MWangLF/corruption",
+    "IconUrl": "https://raw.githubusercontent.com/MWangLF/corruption/main/Corruption/images/icon.png",
+    "Tags": [
+      "nsfw",
+      "penumbra",
+      "scene",
+      "progression"
+    ],
+    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/compat-v0.3.9.2/CorruptionCompat-0.3.9.2.zip",
+    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/compat-v0.3.9.2/CorruptionCompat-0.3.9.2.zip",
+    "Changelog": "内置简体中文，支持 Slappy UI 本机事件扩展 v1。保留 API v2，与普通版共用存档，请二选一启用。",
+    "LastUpdate": "1797300333"
   }
 ]
