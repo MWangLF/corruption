@@ -34,6 +34,10 @@ public sealed partial class CorruptionApi : IDisposable
 
             RegisterReads();
             RegisterWrites();
+            Read<int>("Corruption.ExposureApiVersion", () => 1, 0);
+            var report = pi.GetIpcProvider<string, string>("Corruption.ReportExposure");
+            report.RegisterFunc(json => ExposureRouting.Receive(json, Plugin.Framework.IsInFrameworkUpdateThread, scene.ReportExposure));
+            unregister.Add(report.UnregisterFunc);
             RegisterEvents();
         }
         catch

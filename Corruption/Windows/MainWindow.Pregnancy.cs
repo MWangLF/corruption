@@ -290,11 +290,9 @@ public sealed partial class MainWindow
                     scene.SaveProgress();
                 }
                 if (ImGui.IsItemDeactivatedAfterEdit()) scene.SaveProgress();
-                Theme.MutedWrapped($"×1 为正常值：排卵日最高 {CycleClock.PhaseOf(5).ConceptionChance:P0}。只有伙伴射进你阴道的精液才能让你怀孕，每次内射判定一次（来自场景高潮，或直接从 Cummy 菜单发出，每个伙伴每分钟最多判定一次）。因此需要 Cummy 插件 API 6、开启「伙伴高潮时叠层」，且未在 Cummy 中屏蔽「内射：阴道」。射在外面（哪怕射在胯部）或射进后穴都不会受孕。");
-                if (!cummy.HasV6)
-                    ImGui.TextColored(Theme.Warning, cummy.IsAvailable
-                        ? "你的 Cummy 版本太旧，不支持内射，更新之前无法受孕。"
-                        : "Cummy 未连接，安装并更新之前无法受孕。");
+                Theme.MutedWrapped($"×1 为正常值，排卵日最高 {CycleClock.PhaseOf(5).ConceptionChance:P0}。场景联动需要 Cummy API 6 或已获授权的 Slappy UI 事件。只有阴道内射可能触发受孕判定，外部痕迹和后穴滴落均不会触发。其他插件的受孕请求仍受本角色授权、身体设置和避孕效果限制。");
+                if (scene.EffectiveSource == ExposureSource.Cummy && !cummy.HasV6)
+                    ImGui.TextColored(Theme.Warning, "当前 Cummy 版本不支持内射，无法通过 Cummy 触发受孕。");
                 DrawBellyPicker(p);
             }
             // Breeding can change any time. Carrying is locked during a confirmed pregnancy, since turning it off would

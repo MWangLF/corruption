@@ -82,10 +82,20 @@ public sealed class Settings : SharedSettings, IPluginConfiguration
         return true;
     }
 
+    private ExposurePreferences exposure = new();
+
+    [System.Text.Json.Serialization.JsonIgnore, Newtonsoft.Json.JsonIgnore]
+    public ExposureSource ExposureSource
+    {
+        get => exposure.ExposureSource;
+        set => exposure.ExposureSource = value;
+    }
+
     internal static Settings Load(SharedStorage storage)
     {
         var settings = JsonStore.LoadRequired<Settings>(storage.SettingsPath, out var fresh);
         settings.path = storage.SettingsPath;
+        settings.exposure = ExposurePreferences.Load(storage);
         if (fresh) settings.LastSeenChangelog = Changelog.Latest;
         if (settings.Version < CurrentVersion) JsonStore.BeforeMigration(settings);
         if (settings.Migrate() || fresh) JsonStore.Save(settings.path, settings);
@@ -94,7 +104,12 @@ public sealed class Settings : SharedSettings, IPluginConfiguration
 
     public void Save()
     {
-        try { JsonStore.Save(path, this); }
+        try
+        {
+            JsonStore.EnsureUnchanged(exposure);
+            JsonStore.Save(path, this);
+            exposure.Save();
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Plugin.Log.Error(ex, "没能保存 Corruption 设置。请检查文件是否被其他程序修改。");

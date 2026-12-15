@@ -68,7 +68,6 @@ public sealed partial class SceneEngine
     // ── Writes ─────────────────────────────────────────────────────────────────
 
     private readonly ArousalAllowance arousalAllowance = new();
-    private readonly Dictionary<string, DateTime> lastPluginBreed = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, PluginCall> pluginCalls = new(StringComparer.OrdinalIgnoreCase);
 
     /// Each plugin's last write this session, newest first, for Settings.
@@ -97,7 +96,7 @@ public sealed partial class SceneEngine
         if (save.Hidden) return ApiOutcomes.Hidden;
         if (ItemBook.PreventsConception(save, now)) return ApiOutcomes.Protected;
         if (body is { CanBreed: false }) return ApiOutcomes.NotABreeder;
-        if (lastPluginBreed.TryGetValue(breeder.Key, out var last) && now - last < PluginLimits.BreedGap) return ApiOutcomes.TooSoon;
+        if (lastBreedAttempt.TryGetValue(breeder.Key, out var last) && now - last < PluginLimits.BreedGap) return ApiOutcomes.TooSoon;
         return null;
     }
 
@@ -113,7 +112,7 @@ public sealed partial class SceneEngine
         var factor = ClampChanceFactor(chanceFactor);
         var call = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Breed ×{factor:0.##}");
         if (BreedRefusal(now, breeder, out var body) is { } refusal) return Logged(now, plugin, call, refusal);
-        lastPluginBreed[breeder.Key] = now;
+        lastBreedAttempt[breeder.Key] = now;
         if (PregnancyBook.IsSecret(save.Pregnancy)) return Logged(now, plugin, call, ApiOutcomes.Bred);
         var source = string.IsNullOrWhiteSpace(plugin) ? "未命名插件" : plugin.Trim();
         TryConceive(now, breeder, ConceptionChanceFor(now, breeder, body, factor), source);

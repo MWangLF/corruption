@@ -158,6 +158,20 @@ public static class Progression
         var face = mods.FaceWeight ?? FaceWeight;
         var weighted = stages.Sum(s => Math.Max(0, s.Value) * (s.Key == "mo" ? face : 1));
         if (IsFullCoat(stages, blocked)) weighted *= FullCoat;
+        return MarkedWithDrips(weighted, drippingHoles, b, mods);
+    }
+
+    /// Real surface hits can identify the face, but say nothing about a full coat or a part's maximum stage.
+    public static double ExposureMarkedFactor(int layers, int faceHits, int drippingHoles, Balance b, Modifiers? mods = null)
+    {
+        mods ??= Modifiers.None;
+        var total = Math.Max(0, layers);
+        var face = Math.Clamp(faceHits, 0, total);
+        return MarkedWithDrips(total - face + face * (mods.FaceWeight ?? FaceWeight), drippingHoles, b, mods);
+    }
+
+    private static double MarkedWithDrips(double weighted, int drippingHoles, Balance b, Modifiers mods)
+    {
         weighted += Math.Max(0, drippingHoles) * (mods.HoleStages ?? CreampieRules.HoleStages);
         return Math.Min(mods.MarkedCap ?? b.MarkedFactorCap, 1 + (mods.MarkedPerLayer ?? b.XpPerLayerWorn) * weighted);
     }

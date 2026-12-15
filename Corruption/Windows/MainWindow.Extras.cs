@@ -213,6 +213,7 @@ public sealed partial class MainWindow
             if (ImGui.Checkbox("允许其他插件控制 Corruption", ref allowed))
             {
                 consent.Allowed = allowed;
+                scene.RefreshSource(engine);
                 scene.SaveProgress();
             }
             if (ImGui.IsItemHovered())
@@ -396,11 +397,28 @@ public sealed partial class MainWindow
 
     private static readonly string[] AnatomyNames = ["未设置", "阴茎", "阴道", "两者"];
 
+    private static readonly string[] ExposureSources = ["自动", "Cummy", "Slappy", "关闭"];
+
     private void DrawCummySettings(SceneEngine engine)
     {
         Theme.CardBox("cummy", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Tint, "Cummy");
+            Theme.Heading(FontAwesomeIcon.Tint, "痕迹与滴落来源");
+            var mode = (int)settings.ExposureSource;
+            if (Theme.Choice("exposureSource", ExposureSources, ref mode))
+            {
+                settings.ExposureSource = (ExposureSource)mode;
+                settings.Save();
+                scene.RefreshSource(engine);
+            }
+            Theme.MutedWrapped("自动优先使用 Cummy。仅在 Cummy 未运行、Slappy UI 已启用且本角色允许其他插件控制时，才接收 Slappy 事件。受孕另需在发送端开启联动。关闭会停止两种来源的痕迹联动。");
+            Theme.MutedText(scene.EffectiveSource switch
+            {
+                ExposureSource.Cummy => "当前来源：Cummy",
+                ExposureSource.Slappy when engine.UseSlappyExposures => "当前来源：Slappy UI（等待或接收本机事件）",
+                ExposureSource.Slappy => "Slappy UI 暂停接收，请检查本角色授权及暂停状态。",
+                _ => "未接收事件。来源关闭、不可用或与运行中的 Cummy 冲突。",
+            });
             var layer = settings.LayerOnPartnerClimax;
             if (ImGui.Checkbox("伙伴高潮时获得叠层", ref layer))
             {
@@ -415,7 +433,7 @@ public sealed partial class MainWindow
                 settings.Save();
             }
             Theme.MutedWrapped("单人场景里，你的高潮会落在你自己身上：有阴道则落在胯部，否则落在最靠近性器的部位，通常是手。");
-            if (!cummy.CanLayerSelf) ImGui.TextColored(Theme.Warning, cummy.Status);
+            if (scene.EffectiveSource == ExposureSource.Cummy && !cummy.CanLayerSelf) ImGui.TextColored(Theme.Warning, cummy.Status);
 
             ImGuiHelpers.ScaledDummy(2f);
             ImGui.AlignTextToFramePadding();

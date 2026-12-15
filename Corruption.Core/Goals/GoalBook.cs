@@ -230,6 +230,17 @@ public sealed class GoalBook(CharacterSave save)
 
     private GoalSave Data => save.Goals;
 
+    // Null uses the ordinary Cummy rules. A Slappy session must first prove it can pay this goal.
+    internal bool? ExposureCreampies { get; set; }
+    internal bool CanReceiveCreampies => ExposureCreampies ?? save.HadCummyV6;
+
+    private bool Eligible(GoalDef goal) => goal.Kind switch
+    {
+        GoalKind.Creampies => CanReceiveCreampies,
+        GoalKind.Licks when ExposureCreampies.HasValue => false,
+        _ => goal.Eligible?.Invoke(save) != false,
+    };
+
     /// Rolls over to new goals when the day or week has changed.
     public void Roll(DateTime now)
     {
@@ -281,7 +292,7 @@ public sealed class GoalBook(CharacterSave save)
         }
         var today = Data.Daily.Select(g => g.Id).ToHashSet();
         var candidates = GoalCatalog.Daily
-            .Where(g => g.Eligible?.Invoke(save) != false && !today.Contains(g.Id) && !Data.RerolledAway.Contains(g.Id) && g.Id != goal.Id)
+            .Where(g => Eligible(g) && !today.Contains(g.Id) && !Data.RerolledAway.Contains(g.Id) && g.Id != goal.Id)
             .ToArray();
         if (candidates.Length == 0) return "今天没有其他可选的目标了。";
 
@@ -304,7 +315,7 @@ public sealed class GoalBook(CharacterSave save)
     private List<GoalState> Pick(IReadOnlyList<GoalDef> pool, int count, string period)
     {
         var random = new Random(Data.Seed ^ StableHash(period));
-        var shuffled = pool.Where(g => g.Eligible?.Invoke(save) != false).ToArray();
+        var shuffled = pool.Where(g => Eligible(g)).ToArray();
         random.Shuffle(shuffled);
         return shuffled.Take(count).Select(g => new GoalState { Id = g.Id }).ToList();
     }

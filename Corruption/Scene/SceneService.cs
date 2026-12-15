@@ -17,7 +17,7 @@ namespace Corruption.Scene;
 
 /// The plugin's one running loop: finds the logged-in character, samples the game once a second, and connects the
 /// engine to the tag, Cummy and the nameplate text. Framework thread.
-public sealed class SceneService : IDisposable, IEngineHost
+public sealed partial class SceneService : IDisposable, IEngineHost
 {
     private static readonly TimeSpan SampleInterval = TimeSpan.FromSeconds(1);
 
@@ -92,12 +92,14 @@ public sealed class SceneService : IDisposable, IEngineHost
         cummy.LickResult += OnLickResult;
         cummy.PartChanged += OnPartChanged;
         cummy.CreampieChanged += OnCreampieChanged;
+        Plugin.ClientState.TerritoryChanged += OnTerritoryChanged;
         Plugin.Framework.Update += OnUpdate;
     }
 
     public void Dispose()
     {
         Plugin.Framework.Update -= OnUpdate;
+        Plugin.ClientState.TerritoryChanged -= OnTerritoryChanged;
         heels.BecameAvailable -= OnHeelsAvailable;
         cummy.LickResult -= OnLickResult;
         cummy.PartChanged -= OnPartChanged;
@@ -126,12 +128,13 @@ public sealed class SceneService : IDisposable, IEngineHost
             var labelled = ReadNearby(me);
             Nearby = labelled.Select(l => l.Player).ToList();
             var self = $"{me.Name.TextValue}@{me.HomeWorld.Value.Name.ExtractText()}";
-            engine.LayerOnPartnerClimax = settings.LayerOnPartnerClimax;
-            engine.LayerSelfWhenAlone = settings.LayerSelfWhenAlone;
+            RefreshSource(engine);
             engine.Sample(now, new SceneSample(act, pose, me.Position, Nearby, CountWatchers(me, engine.Status.Partner),
-                cummy.LayerCount, self, detector.Excluded,
-                cummy.HasV5 ? cummy.Stages : null, cummy.HasV5 ? cummy.Blocked : null, cummy.HasV5 ? cummy.PartSizes : null,
-                cummy.HasV6 ? cummy.Creampies : null));
+                UseCummy ? cummy.LayerCount : 0, self, detector.Excluded,
+                UseCummy && cummy.HasV5 ? cummy.Stages : null, cummy.HasV5 ? cummy.Blocked : null,
+                UseCummy && cummy.HasV5 ? cummy.PartSizes : null, UseCummy && cummy.HasV6 ? cummy.Creampies : null));
+            sampledTerritory = Plugin.ClientState.TerritoryType;
+            sampled = !InTransition;
             UpdatePlates(engine, me, labelled);
             bridges.Update(now, engine, self);
             Sampled?.Invoke(now);
@@ -151,7 +154,7 @@ public sealed class SceneService : IDisposable, IEngineHost
     /// A part of the wearer changed. Only a lick or kiss that cleaned it, by someone named, matters to Corruption.
     private void OnPartChanged(string part, int from, int to, string cause, string name, string world)
     {
-        if (to >= from || name.Length == 0 || cause is not (CummyIpcClient.CummyStrings.CauseLick or CummyIpcClient.CummyStrings.CauseKiss)) return;
+        if (!UseCummy || to >= from || name.Length == 0 || cause is not (CummyIpcClient.CummyStrings.CauseLick or CummyIpcClient.CummyStrings.CauseKiss)) return;
         Engine?.CleanedBy(new PeerRecord { Name = name, World = world }, DateTime.UtcNow);
     }
 
@@ -159,7 +162,7 @@ public sealed class SceneService : IDisposable, IEngineHost
     /// being licked out.
     private void OnCreampieChanged(string hole, bool active, int secondsLeft, string cause, string name, string world)
     {
-        if (name.Length == 0) return;
+        if (!UseCummy || name.Length == 0 || Engine?.Save is not { Paused: false, Hidden: false }) return;
         var who = new PeerRecord { Name = name, World = world };
         if (active && cause == CummyIpcClient.CummyStrings.CauseCreampie) Engine?.CreampieFromCummy(who, hole, DateTime.UtcNow);
         else if (!active && cause == CummyIpcClient.CummyStrings.CauseLick) Engine?.LickedOut(who, DateTime.UtcNow);
@@ -196,6 +199,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         var id = Plugin.PlayerState.ContentId;
         if (id == contentId) return;
 
+        sampled = false;
         Engine?.Flush();
         bridges.EndSession();
         contentId = id;
@@ -209,7 +213,9 @@ public sealed class SceneService : IDisposable, IEngineHost
         cummy.ReadLayerCount();
 
         var save = progress.ForCharacter(id, now);
-        Engine = new SceneEngine(save, balance, this);
+        var engine = new SceneEngine(save, balance, this);
+        BindReceipts(engine, id);
+        Engine = engine;
 
         if (startupError is { } error)
         {
@@ -277,12 +283,17 @@ public sealed class SceneService : IDisposable, IEngineHost
     public void Pause()
     {
         bridges.StopToysNow();
+        Engine?.ClearExposures();
         Engine?.Pause();
     }
 
     public void SetHidden(bool hidden)
     {
-        if (hidden) bridges.StopToysNow();
+        if (hidden)
+        {
+            bridges.StopToysNow();
+            Engine?.ClearExposures();
+        }
         Engine?.SetHidden(hidden);
     }
 
@@ -306,6 +317,7 @@ public sealed class SceneService : IDisposable, IEngineHost
 
     public string? LayerSelf(PeerRecord source, string partId)
     {
+        if (!UseCummy) return null;
         var outcome = cummy.LayerSelf(partId, source.Name, source.World);
         Plugin.Log.Debug($"Cummy.LayerSelf({partId}, from {source.Key}): {outcome ?? "bridge off or too old"}");
         // Worth a line in the log: these mean nothing was layered for a reason the player may want to know.
@@ -323,7 +335,7 @@ public sealed class SceneService : IDisposable, IEngineHost
     public IReadOnlyList<string>? AimOnto(PeerRecord partner, Anatomy own)
         => Plugin.ObjectTable.LocalPlayer is { } me && Find(partner, me) is { } them ? AimFrom(them, me, own) : null;
 
-    public string? SendLick(PeerRecord partner, string partId) => cummy.SendLick(partner.Name, partner.World, partId);
+    public string? SendLick(PeerRecord partner, string partId) => UseCummy ? cummy.SendLick(partner.Name, partner.World, partId) : null;
 
     public string? InsideOf(PeerRecord giver, Anatomy giverAnatomy, Anatomy own)
         => Plugin.ObjectTable.LocalPlayer is { } me && Find(giver, me) is { } them ? InsideFrom(them, me, giverAnatomy, own) : null;
@@ -347,6 +359,7 @@ public sealed class SceneService : IDisposable, IEngineHost
 
     public string? CreampieSelf(PeerRecord source, string hole)
     {
+        if (!UseCummy) return null;
         var outcome = cummy.CreampieSelf(hole, source.Name, source.World);
         Plugin.Log.Debug($"Cummy.CreampieSelf({hole}, from {source.Key}): {outcome ?? "bridge off or too old"}");
         if (outcome is CummyIpcClient.CummyStrings.Blacklisted or CummyIpcClient.CummyStrings.WrongThread or CummyIpcClient.CummyStrings.Error)

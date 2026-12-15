@@ -155,8 +155,10 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// What Cummy version 6 says is dripping: seconds left per hole. Null below it.
     private IReadOnlyDictionary<string, int>? creampies;
 
-    /// The holes dripping now, by Cummy version 6. Empty below it.
-    public IReadOnlyCollection<string> DrippingHoles => creampies?.Where(c => c.Value > 0).Select(c => c.Key).ToList() ?? [];
+    /// Only the selected source contributes to Moodles and the profile.
+    public IReadOnlyCollection<string> DrippingHoles => UseSlappyExposures
+        ? exposureDrips.Keys
+        : creampies?.Where(c => c.Value > 0).Select(c => c.Key).ToList() ?? [];
 
     private readonly Dictionary<string, DateTime> lastClimaxCredit = new(StringComparer.OrdinalIgnoreCase);
 
@@ -206,7 +208,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     public DateTime? LastOwnClimaxUtc => lastOwnClimax;
 
     /// The layer count from the last sample.
-    public int LayersWorn => layersWorn;
+    public int LayersWorn => UseSlappyExposures ? ExposureLayers : layersWorn;
 
     /// What a nearby player's tag says about them, for their nameplate. Null when no tag can be read.
     public PlateValues? PlateOf(PeerRecord player)
@@ -261,10 +263,14 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         Arousal.ApplyDecay(save, now, balance, ModifierBook.For(save).ArousalDecay);
         ApplyFading(now);
         PregnancyBook.Migrate(save.Pregnancy);
+        selfKey = sample.SelfKey;
+        blocked = sample.Blocked;
+        UpdateExposures(now);
         if (save.Setup is not null)
         {
             UpdatePregnancy(now);
-            if (CravingBook.Roll(save.Pregnancy, now, save.Goals.Seed, save.BondFormed, save.HadCummyV6) is { } craving)
+            if (CravingBook.Roll(save.Pregnancy, now, save.Goals.Seed, save.BondFormed, goals.CanReceiveCreampies,
+                    layers: !UseSlappyExposures || paidExposureLayer) is { } craving)
                 host.Notify(save.Pregnancy.Unsatisfied
                     ? $"今天嘴馋：{CravingBook.Describe(craving).ToLowerInvariant()}。昨天的嘴馋没有满足，你现在仍处于未满足状态。"
                     : $"今天嘴馋：{CravingBook.Describe(craving).ToLowerInvariant()}。");
@@ -276,14 +282,15 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             PartnerBook.Seed(save);
         }
         watchers = sample.Watchers;
-        selfKey = sample.SelfKey;
         layersWorn = Math.Max(0, sample.LayersWorn);
         stages = sample.Stages;
-        blocked = sample.Blocked;
         partSizes = sample.PartSizes;
         creampies = sample.Creampies;
-        NoteCummyStages();
-        NoteCreampies();
+        if (!UseSlappyExposures)
+        {
+            NoteCummyStages();
+            NoteCreampies();
+        }
         ItemBook.Expire(save, now);
 
         ReadTags(now, sample.Visible);
@@ -502,10 +509,10 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         foreach (var player in visible)
         {
             var count = player.Tag.ClimaxCount;
-            if (climaxCounts.TryGetValue(player.Player.Key, out var last) && count != last && count > 0)
+            if (climaxCounts.TryGetValue(player.Player.Key, out var last) && count > last && !player.Tag.Paused)
             {
                 climaxed.Add(player.Player);
-                if (player.Distance <= balance.SceneRangeYalms && player.Tag.Pose is not null) groupClimaxes.Add(now);
+                if (!UseSlappyExposures && player.Distance <= balance.SceneRangeYalms && player.Tag.Pose is not null) groupClimaxes.Add(now);
             }
             climaxCounts[player.Player.Key] = count;
         }
@@ -578,10 +585,11 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
                 Items = ItemBook.TickXpFactor(save, now),
                 Pregnancy = PregnancyBook.TickXpFactor(save.Pregnancy),
                 Persona = PersonaTickFactor(partner, title),
-                // Cummy version 5 knows each part, so the marked factor can weigh the face and a full coat.
-                Marked = stages is not null
-                    ? Progression.WeightedMarkedFactor(stages, blocked ?? [], balance, title, DrippingHoles.Count)
-                    : Progression.MarkedFactor(layersWorn, balance, title.MarkedCap, title.MarkedPerLayer),
+                Marked = UseSlappyExposures
+                    ? Progression.ExposureMarkedFactor(ExposureLayers, exposureParts.GetValueOrDefault("mo"), exposureDrips.Count, balance, title)
+                    : stages is not null
+                        ? Progression.WeightedMarkedFactor(stages, blocked ?? [], balance, title, DrippingHoles.Count)
+                        : Progression.MarkedFactor(layersWorn, balance, title.MarkedCap, title.MarkedPerLayer),
                 Solo = partner is null ? SoloRules.TickXp * title.SoloTickXp : 1,
                 Indulgence = Indulgences.Factor(save.IndulgenceRank),
             };
@@ -843,10 +851,10 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         // client layers its own character.
         host.Notify("你高潮了。");
         if (partner is not null) CheckTogether(now, partner);
-        else LayerSelfAlone();
+        else if (!UseSlappyExposures) LayerSelfAlone();
         // Aftercare: with Cummy version 5, the partner can be licked clean for a while.
         // With version 6, a climax inside them is licked up from that hole.
-        if (partner is not null && stages is not null)
+        if (!UseSlappyExposures && partner is not null && stages is not null)
             lickOffer = new LickOffer(partner, now + AftercareRules.OfferFor,
                 Hole: creampies is null ? null : host.InsideOnto(partner, save.Anatomy, BodyOf(partner)?.Anatomy ?? Anatomy.NotSet));
         host.SaveProgress();
@@ -1054,11 +1062,13 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
 
     // ── Partner's climax and layers ────────────────────────────────────────────
 
+    private bool RecentPartner(DateTime now, PeerRecord peer)
+        => string.Equals(lastTickPartner, peer.Key, StringComparison.OrdinalIgnoreCase)
+           && now >= lastTickUtc && (now - lastTickUtc).TotalSeconds <= balance.PartnerClimaxRecencySeconds;
+
     private void CreditPartnerClimax(DateTime now, PeerRecord peer)
     {
-        if (save.Paused) return;
-        if (!string.Equals(lastTickPartner, peer.Key, StringComparison.OrdinalIgnoreCase)
-            || (now - lastTickUtc).TotalSeconds > balance.PartnerClimaxRecencySeconds) return;
+        if (save.Setup is null || save.Paused || save.Hidden || !RecentPartner(now, peer)) return;
         if (lastClimaxCredit.TryGetValue(peer.Key, out var last)
             && (now - last).TotalSeconds < balance.PartnerClimaxLimitSeconds) return;
 
@@ -1072,6 +1082,11 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         {
             lastBondedClimax = now;
             CheckTogether(now, peer);
+        }
+        if (UseSlappyExposures)
+        {
+            if (CanReceiveExposure) MatchExposure(now, peer, null);
+            return;
         }
         // Inside, the climax is a creampie; it only lands outside when the hole is blocked (or it isn't inside at all).
         if (!CreampieFor(now, peer)) LayerSelfFor(peer, FullBodyDue(now));
@@ -1092,24 +1107,30 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         // Blacklisted, an unknown hole, no character, or Cummy unusable: nothing lands, and the credit still stands.
         if (outcome is not ("creampied" or "refreshed")) return true;
 
-        var mods = ModifierBook.For(save);
-        GiveXp(CreampieRules.Xp * mods.CreampieXp);
-        goals.Record(GoalKind.Creampies);
-        save.CreampiePartners.Add(BondHashes.Of(peer.Key));
-        if (outcome == "refreshed")
-        {
-            save.CreampieRefreshes++;
-            if (mods.RefreshArousal > 0) save.Arousal = Math.Min(100, save.Arousal + mods.RefreshArousal);
-        }
-        Crave(lastTickUtc, CravingKind.Creampie);
+        PayCreampie(peer, hole, outcome == "refreshed");
+        // Only Cummy also steps Groin or Butt on an inside hit.
         Crave(lastTickUtc, CravingKind.Layer);
-        host.Notify(hole == CreampieAim.Pussy ? $"{peer.Name} 射进了你的阴道。" : $"{peer.Name} 射进了你的后穴。");
         // Cum Magnet: one more layer outside, on the nearest part the creampie doesn't already step.
         if (ItemBook.IsActive(save, ItemIds.CumMagnet, DateTime.MaxValue) && LayerOutside(peer, except: [CummyParts.Groin, CummyParts.Butt]))
             ItemBook.TrySpendUse(save, ItemIds.CumMagnet);
         if (hole == CreampieAim.Pussy) RollConception(now, peer);
         dirty = true;
         return true;
+    }
+
+    private void PayCreampie(PeerRecord peer, string hole, bool refreshed)
+    {
+        var mods = ModifierBook.For(save);
+        GiveXp(CreampieRules.Xp * mods.CreampieXp);
+        goals.Record(GoalKind.Creampies);
+        save.CreampiePartners.Add(BondHashes.Of(peer.Key));
+        if (refreshed)
+        {
+            save.CreampieRefreshes++;
+            if (mods.RefreshArousal > 0) save.Arousal = Math.Min(100, save.Arousal + mods.RefreshArousal);
+        }
+        Crave(lastTickUtc, CravingKind.Creampie);
+        host.Notify(hole == CreampieAim.Pussy ? $"{peer.Name} 射进了你的阴道。" : $"{peer.Name} 射进了你的后穴。");
     }
 
     /// One aimed outside layer from a partner, leaving out <paramref name="except"/>. True when one landed.
@@ -1233,38 +1254,29 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// A breeder's credited climax can lead to conception, decided here on the carrier's side.
     /// Creampies this client sent Cummy itself, so Cummy's own report of them doesn't roll a second time.
     private readonly Dictionary<(string Key, string Hole), DateTime> sentCreampies = new();
-    private readonly Dictionary<string, DateTime> lastCummyRoll = new(StringComparer.OrdinalIgnoreCase);
+
+    // One per-source budget survives changes of provider, including plugin API v2 Breed calls.
+    private readonly Dictionary<string, DateTime> lastBreedAttempt = new(StringComparer.OrdinalIgnoreCase);
 
     /// How long after sending a creampie Cummy's report of it still counts as ours, and how often one partner's direct
     /// creampies can roll.
     public static readonly TimeSpan OwnCreampieWindow = TimeSpan.FromSeconds(10);
-    public static readonly TimeSpan CummyRollGap = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan CummyRollGap = PluginLimits.BreedGap;
 
     /// Cummy says a creampie started or restarted on this character. One made directly in Cummy (its menu, or another
     /// plugin through it) into the pussy rolls for conception, at most once a minute per partner. A partner whose body
     /// tag is seen needs "can breed"; one without Corruption rolls with no virility factor, as a plugin's Breed does.
     public void CreampieFromCummy(PeerRecord source, string hole, DateTime now)
     {
-        if (save.Setup is null || hole != CreampieAim.Pussy || source.Name.Length == 0) return;
+        if (save.Setup is null || save.Hidden || save.Paused || hole != CreampieAim.Pussy || source.Name.Length == 0) return;
         if (sentCreampies.TryGetValue((source.Key, hole), out var sent) && now - sent < OwnCreampieWindow) return;
-        if (lastCummyRoll.TryGetValue(source.Key, out var last) && now - last < CummyRollGap)
-        {
-            host.Log($"Cummy 内射来自 {source.Key}: 未掷骰, {(now - last).TotalSeconds:0}秒前（每分钟仅一次）。");
-            return;
-        }
         var body = BodyOf(source);
         if (body is { CanBreed: false })
         {
             host.Log($"Cummy 内射来自 {source.Key}：没有掷骰，对方的 Corruption 未开启「我能播种」。");
             return;
         }
-        if (!PregnancyBook.HasCycle(save.Pregnancy, now))
-        {
-            host.Log($"Cummy 内射来自 {source.Key}：没有掷骰，没有进行中的周期（怀孕关闭、无法携带、已怀孕或恢复中）。");
-            return;
-        }
-        lastCummyRoll[source.Key] = now;
-        TryConceive(now, source, ConceptionChanceFor(now, source, body), ApiOutcomes.CummySource);
+        RollFromCummy(now, source, body, ApiOutcomes.CummySource);
     }
 
     private void RollConception(DateTime now, PeerRecord peer)
@@ -1274,7 +1286,16 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             host.Log($"内射来自 {peer.Key}：没有掷骰，对方的 Corruption 未开启「我能播种」。");
             return;
         }
-        TryConceive(now, peer, ConceptionChanceFor(now, peer, body), ApiOutcomes.SceneSource);
+        RollFromCummy(now, peer, body, ApiOutcomes.SceneSource);
+    }
+
+    private void RollFromCummy(DateTime now, PeerRecord peer, BodyTag? body, string source)
+    {
+        if (!PregnancyBook.ShowsCycle(save.Pregnancy, now) || ItemBook.PreventsConception(save, now)) return;
+        if (lastBreedAttempt.TryGetValue(peer.Key, out var last) && now - last < CummyRollGap) return;
+        // BreedChanceFor can observe the cooldown. Consume it for secret pregnancies exactly as for misses.
+        lastBreedAttempt[peer.Key] = now;
+        if (!PregnancyBook.IsSecret(save.Pregnancy)) TryConceive(now, peer, ConceptionChanceFor(now, peer, body), source);
     }
 
     /// The chance this partner's breeding has now. Their title (Sire) and traits (Virile) raise it when their tags are
@@ -1504,6 +1525,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     {
         if (save.Paused) return;
         save.Paused = true;
+        ClearExposures();
         ticker.Reset();
         verified = false;
         verifiedAct = null;
@@ -1517,6 +1539,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     {
         if (save.Hidden == hidden) return;
         save.Hidden = hidden;
+        if (hidden) ClearExposures();
         host.Notify(hidden
             ? "你处于隐藏状态：其他玩家看不到你装了 Corruption，场景也无法获得收益。"
             : "你又可见了。");
@@ -1562,6 +1585,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     public void ResetProgress(DateTime now)
     {
         save.ResetProgress(now);
+        ClearExposures();
         ticker.Reset();
         lastTickXp = 0;
         host.SaveProgress();

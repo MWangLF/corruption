@@ -23,15 +23,16 @@ public static class CravingBook
     };
 
     /// Picks today's craving when the day has changed. Returns it when a new one was picked.
-    /// A creampie is only craved by a character who has had Cummy version 6 connected.
-    public static CravingKind? Roll(PregnancyState p, DateTime now, int seed, bool bonded, bool creampies = false)
+    /// The engine checks which cravings the selected provider can fulfil.
+    public static CravingKind? Roll(PregnancyState p, DateTime now, int seed, bool bonded, bool creampies = false, bool layers = true)
     {
         if (!PregnancyBook.IsConfirmed(p)) return null;
         var day = now.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         if (p.CravingDay == day) return null;
         if (p.Craving is not null && !p.CravingMet) p.Unsatisfied = true;
 
-        var kinds = Enum.GetValues<CravingKind>().Where(k => (bonded || k != CravingKind.BondedScene) && (creampies || k != CravingKind.Creampie)).ToArray();
+        var kinds = Enum.GetValues<CravingKind>().Where(k => (bonded || k != CravingKind.BondedScene)
+            && (creampies || k != CravingKind.Creampie) && (layers || k != CravingKind.Layer)).ToArray();
         var hash = 17;
         foreach (var c in day) hash = unchecked(hash * 31 + c);
         p.Craving = kinds[new Random(seed ^ hash).Next(kinds.Length)];

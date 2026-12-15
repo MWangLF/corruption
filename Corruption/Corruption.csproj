@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.3.9.1</Version>
+    <Version>0.3.9.2</Version>
+    <AssemblyName>CorruptionCompat</AssemblyName>
+    <RootNamespace>Corruption</RootNamespace>
     <!-- Manifest fields -->
     <Author>Rayla Petal</Author>
-    <Name>Corruption</Name>
-    <Punchline>在播放动画时，与附近的人一起积累堕落值。</Punchline>
-    <Description>当你与附近同样安装了本插件的玩家各自播放自己在 Penumbra 中选择的 mod 动画时，双方都会获得经验和兴奋度。跨越各个堕落层级升级，高潮后通过 Cummy 叠层，与固定伙伴建立羁绊，赢取并佩戴称号，在商店消费 Sins，还可选择开启完整的怀孕系统。一切都在本地运行。
+    <Name>Corruption 兼容汉化版</Name>
+    <Punchline>支持 Slappy UI 本机事件，与普通版共用存档，请二选一启用。</Punchline>
+    <Description>兼容汉化版。可选接收 Slappy UI 的痕迹和滴落事件，自动模式优先使用 Cummy。与 Corruption 共用配置和角色进度，请先停用普通版。
+当你与附近同样安装了本插件的玩家各自播放自己在 Penumbra 中选择的 mod 动画时，双方都会获得经验和兴奋度。跨越各个堕落层级升级，高潮后通过 Cummy 叠层，与固定伙伴建立羁绊，赢取并佩戴称号，在商店消费 Sins，还可选择开启完整的怀孕系统。一切都在本地运行。
 需要 Penumbra、SimpleHeels 以及 Lightless 之类的同步服务。Cummy、Glamourer、Moodles 和 Intiface Central 为可选项。18+ 内容。</Description>
     <Tags>nsfw;penumbra;scene;progression</Tags>
     <RepoUrl>https://github.com/MWangLF/corruption</RepoUrl>

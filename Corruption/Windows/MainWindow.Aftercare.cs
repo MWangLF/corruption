@@ -50,7 +50,14 @@ public sealed partial class MainWindow
     /// each dripping hole with the time it has left.
     private void DrawLayeredNow()
     {
-        if (!cummy.HasV5) return;
+        if (scene.Engine is { UseSlappyExposures: true } engine)
+        {
+            if (engine.ExposureLayers > 0) Theme.MutedText($"Slappy 表面痕迹：{engine.ExposureLayers} 次");
+            foreach (var (hole, seconds) in engine.ExposureDrips)
+                if (seconds > 0) Theme.MutedText($"Slappy · {(hole == CreampieAim.Pussy ? "阴道" : "后穴")}滴落剩余 {seconds} 秒");
+            return;
+        }
+        if (scene.EffectiveSource != ExposureSource.Cummy || !cummy.HasV5) return;
         var layered = cummy.Stages.Where(s => s.Value > 0).ToList();
         var dripping = DrippingLeft();
         if (layered.Count == 0 && cummy.Blocked.Count == 0 && dripping.Count == 0) return;

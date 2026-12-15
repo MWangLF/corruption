@@ -7,7 +7,7 @@ public enum MoodleKind { Aroused, Marked, Watched, Bonded, Refractory, Fading, F
 /// <param name="InScene">A verified scene is running.</param>
 /// <param name="WithBondedPartner">The scene's partner is the formed bond.</param>
 /// <param name="Trimester">1 to 3 while pregnant, else 0.</param>
-/// <param name="Dripping">The holes dripping, from Cummy version 6 ("pussy", "ass").</param>
+/// <param name="Dripping">Active holes from the selected provider ("pussy", "ass").</param>
 /// <param name="Father">The father's character name while confirmed pregnant, else null.</param>
 public readonly record struct MoodlesInput(bool Visible, double Arousal, int LayersWorn, bool InScene, int Watchers,
     bool WithBondedPartner, bool Refractory, bool Fading,

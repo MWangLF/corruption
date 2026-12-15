@@ -46,7 +46,9 @@ public sealed partial class CorruptionApi
     {
         Outcome<string, string, string, double>("Corruption.Breed", (name, world, plugin, factor) => Engine is not { } e ? ApiOutcomes.NoCharacter
             : string.IsNullOrWhiteSpace(name) ? ApiOutcomes.NoCharacter
-            : e.BreedFromPlugin(DateTime.UtcNow, Player(name, world), plugin, factor));
+            : string.Equals(plugin?.Trim(), "GrabbySlappyUI", StringComparison.OrdinalIgnoreCase) && !scene.AllowSlappyBreed(Player(name, world))
+                ? ApiOutcomes.NotAllowed
+                : e.BreedFromPlugin(DateTime.UtcNow, Player(name, world), plugin ?? "", factor));
         Outcome<string, bool>("Corruption.SetForceCreampie", (plugin, on) => Engine is not { } e ? ApiOutcomes.NotSetUp
             : e.SetForceCreampieFromPlugin(DateTime.UtcNow, on, plugin));
         Outcome<double, string>("Corruption.AddArousal", (amount, plugin) => Engine is not { } e ? ApiOutcomes.NotSetUp
