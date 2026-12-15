@@ -3,7 +3,11 @@ name: Publish Corruption
 on:
   push:
     branches: [main, compat]
-    paths: [latest.zip, version.txt]
+    paths:
+      - latest.zip
+      - version.txt
+      - .github/publish.py
+      - .github/workflows/release.yml
   workflow_dispatch:
   schedule:
     - cron: '17 */6 * * *'
