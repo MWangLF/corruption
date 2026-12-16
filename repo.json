@@ -4,8 +4,8 @@
     "Name": "Corruption（中文版）",
     "InternalName": "Corruption",
     "IconUrl": "https://raw.githubusercontent.com/MWangLF/corruption/main/Corruption/images/icon.png",
-    "AssemblyVersion": "0.3.9.1",
-    "Description": "仅限 18+。纯汉化版 · main 分支。保留上游玩法和 Cummy 联动，界面与提示已翻译为简体中文。\n\n在「表演」中勾选 Penumbra 动画模组。两名已同步的玩家在 3 米内分别播放选中的循环动作，持续 10 秒即可获得经验并提升兴奋度。双方可以使用不同的动作。\n\n- 在「档案」中查看等级、称号和场景记录。\n- 完成每日、每周目标和成就，在商店兑换道具。\n- 在「附近」中与伙伴建立羁绊，在「名牌」中自定义显示内容。\n- 可选开启怀孕、层级外观、Moodles 状态和玩具联动。\n\n需要 Penumbra、SimpleHeels 和 Lightless 等同步服务。需要同步 Slappy 痕迹与滴落时，请选择适配版。两版共用存档，请只启用一版。\n\n输入 /corr 打开，/corr pause 暂停。",
+    "AssemblyVersion": "0.4.1.0",
+    "Description": "仅限 18+。纯汉化版 · main 分支。基于上游 0.4.1.0，保留完整玩法与 Cummy 联动，界面、提示和日志已翻译为简体中文（调试窗口保留英文）。\r\n\r\n在「表演」中勾选 Penumbra 动画模组。两名已同步的玩家在 3 米内分别播放选中的循环动作，持续 10 秒即可获得经验并提升兴奋度。双方可以使用不同的动作。\r\n\r\n- 最多同时与 3 名伙伴建立羁绊，每个羁绊独立升级。\r\n- 高潮后可选择落点；与伙伴一起结束；查看接触状态与节奏。\r\n- 完成新增的每日、每周目标和成就，在商店兑换道具与称号。\r\n- 玩具可跟随兴奋度与动作；支持快捷按键与服务器信息栏。\r\n- 可选怀孕、层级外观、Moodles 状态；每日自动备份角色进度。\r\n\r\n需要 Penumbra、SimpleHeels 和 Lightless 等同步服务。需要同步 Slappy 痕迹与滴落时，请选择适配版。两版共用存档，请只启用一版。\r\n\r\n输入 /corr 打开，/corr pause 暂停。",
     "ApplicableVersion": "any",
     "Tags": [
       "nsfw",
@@ -23,19 +23,19 @@
     "RepoUrl": "https://github.com/MWangLF/corruption",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/latest/latest.zip?v=0.3.9.1&sha=e769b8b508fb",
-    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/latest/latest.zip?v=0.3.9.1&sha=e769b8b508fb",
-    "LastUpdate": 1797341398,
-    "DownloadCount": 11,
-    "Changelog": "同号修订，更新卫月显示名称、中文介绍与使用指南。已安装 0.3.9.1 的玩家可继续使用，手动重装可同步新名称。"
+    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/latest/latest.zip?v=0.4.1.0&sha=8fd4f16550bd",
+    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/latest/latest.zip?v=0.4.1.0&sha=8fd4f16550bd",
+    "LastUpdate": 1797437148,
+    "DownloadCount": 13,
+    "Changelog": "更新至 0.4.1.0。详情请查看 /corr changelog。"
   },
   {
     "Author": "Rayla Petal（中文翻译与插件适配：MWangLF）",
     "Name": "Corruption（中文版 · 适配版）",
     "InternalName": "CorruptionCompat",
     "IconUrl": "https://raw.githubusercontent.com/MWangLF/corruption/refs/heads/compat/Corruption/images/icon.png",
-    "AssemblyVersion": "0.3.9.3",
-    "Description": "【适配版 · compat 分支】仅限 18+。基于上游 0.3.9.0，包含中文版的场景升级、目标、称号和羁绊，额外支持 Slappy 的痕迹、滴落和清理同步。自动模式优先使用 Cummy，Cummy 未连接时可由 Slappy 接管。窗口底部显示当前来源。\n\n输入 /corr，在「设置 → 其他插件」中为当前角色开启授权。再到 /slappy settings 的「通用 → Corruption 联动」开启痕迹和滴落同步。受孕判定需单独授权。\n\n需要 Penumbra、SimpleHeels 和 Lightless 等同步服务。与纯汉化版共用设置和角色进度，请只启用一版。",
+    "AssemblyVersion": "0.4.1.1",
+    "Description": "【适配版 · compat 分支】仅限 18+。基于上游 0.4.1.0，包含多羁绊、接触状态、一起结束、节奏、新目标与成就、玩具动作跟随、快捷按键和服务器信息栏等更新，并保留 Slappy 的痕迹、内射、滴落与清理事件同步。自动模式优先使用 Cummy，Cummy 未连接时可由 Slappy 接管。窗口底部显示当前来源。\r\n\r\n输入 /corr，在「设置 → 其他插件」中为当前角色开启授权。再到 /slappy settings 的「通用 → Corruption 联动」开启痕迹和滴落同步。受孕判定需单独授权。使用 Slappy 时，“选择高潮落点”和单人叠层由 Cummy 提供，Slappy 接管时自动关闭相关选择界面。\r\n\r\n需要 Penumbra、SimpleHeels 和 Lightless 等同步服务。与纯汉化版共用设置和角色进度，请只启用一版。",
     "ApplicableVersion": "any",
     "Tags": [
       "nsfw",
@@ -50,15 +50,15 @@
     "LoadSync": false,
     "CanUnloadAsync": false,
     "LoadPriority": 0,
-    "Punchline": "保留 Cummy 联动，支持 Slappy 痕迹、滴落与清理同步（18+）",
+    "Punchline": "保留 Cummy 联动，适配 Slappy 痕迹与滴落同步（18+）",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/MWangLF/corruption/tree/compat",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/compat/latest.zip?v=0.3.9.3&sha=b29e898d4e09",
-    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/compat/latest.zip?v=0.3.9.3&sha=b29e898d4e09",
-    "LastUpdate": 1797343482,
-    "DownloadCount": 11,
-    "Changelog": "底部连接状态跟随实际来源。Slappy 接管、未连接、暂停或未授权时分别显示对应提示。更新中文说明和分支入口。"
+    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/compat/latest.zip?v=0.4.1.1&sha=e48d0b038f26",
+    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/compat/latest.zip?v=0.4.1.1&sha=e48d0b038f26",
+    "LastUpdate": 1797437148,
+    "DownloadCount": 21,
+    "Changelog": "更新至 0.4.1.1。详情请查看 /corr changelog。"
   }
 ]
