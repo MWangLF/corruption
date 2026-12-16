@@ -87,6 +87,24 @@ public class FakeHost : IEngineHost
         if (TagsWork) PersonaTags.Add(value);
         return TagsWork;
     }
+
+    public List<string?> SignalTags { get; } = [];
+    public List<string?> LandingTags { get; } = [];
+    public bool PenisBones;
+
+    public bool HasPenisBones() => PenisBones;
+
+    public bool PublishLandingTag(string? value)
+    {
+        if (TagsWork) LandingTags.Add(value);
+        return TagsWork;
+    }
+
+    public bool PublishSignalTag(string? value)
+    {
+        if (TagsWork) SignalTags.Add(value);
+        return TagsWork;
+    }
     public List<SceneSummary> Scenes { get; } = [];
 
     public void SceneEnded(SceneSummary summary) => Scenes.Add(summary);
@@ -178,6 +196,11 @@ public class FakeHost : IEngineHost
 
     public void Notify(string text) => Notes.Add(text);
 
+    /// Keys of players this client sees as Lalafells.
+    public HashSet<string> ExcludedPlayers { get; } = [];
+
+    public bool IsExcluded(PeerRecord player) => ExcludedPlayers.Contains(player.Key);
+
     public List<GoalReward> Celebrated { get; } = [];
 
     public void Celebrate(GoalReward reward) => Celebrated.Add(reward);
@@ -210,6 +233,11 @@ public sealed class EngineRig
     public BodyTag? BobBody = BodyTag.Empty;
     public string? BobTitle;
     public PersonaTag? BobPersona;
+    public SignalTag? BobSignal;
+    public LandingTag? BobLanding;
+
+    /// Bob's client has the picker and lets each climax land by itself, unless a test says otherwise.
+    public bool BobPicks = true;
     /// More players nearby, after Bob.
     public List<VisiblePlayer> Others = [];
 
@@ -220,6 +248,11 @@ public sealed class EngineRig
     public Dictionary<string, int>? Creampies;
     public int LayersWorn;
     public string? SelfKey = "Alice A@W";
+    public Exclusion Exclusion;
+    public ContactState Contact = ContactState.None;
+
+    /// Contact with Bob at this pace and depth.
+    public static ContactState In(string opening = "pussy", double strokes = 40, double depth = 0.5) => new(new Contact(false, opening, depth), strokes, 0, true);
 
     public EngineRig(Random? random = null, Balance? balance = null)
     {
@@ -238,7 +271,7 @@ public sealed class EngineRig
             // Move a little, as a player would.
             var position = new Vector3((Now - T0).Minutes % 2, 0, 0);
             Engine.Sample(Now, new SceneSample(Playing ? Act : null, Playing ? Act.Pose : null, position,
-                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies));
+                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact));
             Now = Now.AddSeconds(1);
         }
     }
@@ -246,6 +279,7 @@ public sealed class EngineRig
     public void BobClimaxes()
     {
         BobTag = BobTag with { ClimaxCount = BobTag.ClimaxCount + 1 };
+        if (BobPicks && SelfKey is { } self) BobLanding = new LandingTag(BondHashes.Of(self), BobTag.ClimaxCount, LandingTag.ByItself);
         Run(1);
     }
 }
