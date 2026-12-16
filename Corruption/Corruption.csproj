@@ -1,19 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.3.9.1</Version>
+    <Version>0.4.1.0</Version>
     <!-- Manifest fields -->
     <Author>Rayla Petal（中文翻译：MWangLF）</Author>
     <Name>Corruption（中文版）</Name>
     <Punchline>与附近的伙伴一起表演，积累经验、解锁称号与羁绊（18+）</Punchline>
-    <Description>仅限 18+。纯汉化版 · main 分支。保留上游玩法和 Cummy 联动，界面与提示已翻译为简体中文。
+    <Description>仅限 18+。纯汉化版 · main 分支。基于上游 0.4.1.0，保留完整玩法与 Cummy 联动，界面、提示和日志已翻译为简体中文（调试窗口保留英文）。
 
 在「表演」中勾选 Penumbra 动画模组。两名已同步的玩家在 3 米内分别播放选中的循环动作，持续 10 秒即可获得经验并提升兴奋度。双方可以使用不同的动作。
 
-- 在「档案」中查看等级、称号和场景记录。
-- 完成每日、每周目标和成就，在商店兑换道具。
-- 在「附近」中与伙伴建立羁绊，在「名牌」中自定义显示内容。
-- 可选开启怀孕、层级外观、Moodles 状态和玩具联动。
+- 最多同时与 3 名伙伴建立羁绊，每个羁绊独立升级。
+- 高潮后可选择落点；与伙伴一起结束；查看接触状态与节奏。
+- 完成新增的每日、每周目标和成就，在商店兑换道具与称号。
+- 玩具可跟随兴奋度与动作；支持快捷按键与服务器信息栏。
+- 可选怀孕、层级外观、Moodles 状态；每日自动备份角色进度。
 
 需要 Penumbra、SimpleHeels 和 Lightless 等同步服务。需要同步 Slappy 痕迹与滴落时，请选择适配版。两版共用存档，请只启用一版。
 

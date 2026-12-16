@@ -12,6 +12,8 @@ using Corruption.Plate;
 using Dalamud.Game.ClientState.Keys;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.UI;
+using Dalamud.Bindings.ImGui;
 
 namespace Corruption.Scene;
 
@@ -43,7 +45,7 @@ public sealed class SceneService : IDisposable, IEngineHost
 
     private ulong contentId;
     private DateTime nextSample = DateTime.MinValue;
-    private bool safewordHeld;
+    private readonly KeyWatcher keys = new();
     private string? startupError;
 
     /// Null while no character is logged in.
@@ -65,6 +67,29 @@ public sealed class SceneService : IDisposable, IEngineHost
 
     /// The engine was sampled, once a second on the framework thread. For the plugin API's change detection.
     public event Action<DateTime>? Sampled;
+
+    /// Whether the climax picker would be seen: not on a cleared screen, nor in a cutscene or GPose unless windows show there.
+    public bool PickerCanShow => !ScreenCleared
+        && (settings.ShowInCutscenesAndGpose || !(Plugin.PluginInterface.UiBuilder.CutsceneActive || Plugin.ClientState.IsGPosing));
+
+    /// One of the optional keys was pressed. The safeword isn't one: it's handled here.
+    public event Action<QuickAction>? KeyPressed;
+
+    /// `/corr clear`: nothing of Corruption is drawn on this client, while everything goes on as before. Only in memory,
+    /// so a reload always brings it back.
+    public bool ScreenCleared
+    {
+        get => plates.Hidden;
+        set => plates.Hidden = value;
+    }
+
+    private readonly ContactService contact = new();
+
+    /// What this character and their scene partner are doing with each other right now.
+    public ContactState Contact => contact.State;
+
+    /// What a contact reading costs, in milliseconds, for the Debug page.
+    public double ContactCost => contact.AverageMilliseconds;
 
     /// Who's nearby with Corruption, as of the last sample.
     public IReadOnlyList<VisiblePlayer> Nearby { get; private set; } = [];
@@ -108,10 +133,14 @@ public sealed class SceneService : IDisposable, IEngineHost
 
     private void OnUpdate(IFramework framework)
     {
-        CheckSafeword();
+        CheckKeys();
 
         var now = DateTime.UtcNow;
-        if (Engine is { } current) bridges.UpdateToys(now, current);
+        if (Engine is { } current)
+        {
+            contact.Update(now, current);
+            bridges.UpdateToys(now, current, contact.State);
+        }
         if (now < nextSample) return;
         nextSample = now + SampleInterval;
 
@@ -128,10 +157,14 @@ public sealed class SceneService : IDisposable, IEngineHost
             var self = $"{me.Name.TextValue}@{me.HomeWorld.Value.Name.ExtractText()}";
             engine.LayerOnPartnerClimax = settings.LayerOnPartnerClimax;
             engine.LayerSelfWhenAlone = settings.LayerSelfWhenAlone;
+            engine.AllowFinishAsks = settings.AllowFinishAsks;
+            engine.ChooseLanding = settings.ChooseClimaxLanding && PickerCanShow;
             engine.Sample(now, new SceneSample(act, pose, me.Position, Nearby, CountWatchers(me, engine.Status.Partner),
                 cummy.LayerCount, self, detector.Excluded,
                 cummy.HasV5 ? cummy.Stages : null, cummy.HasV5 ? cummy.Blocked : null, cummy.HasV5 ? cummy.PartSizes : null,
-                cummy.HasV6 ? cummy.Creampies : null));
+                cummy.HasV6 ? cummy.Creampies : null, PoseReader.ExclusionOf(me), contact.State));
+            contact.PartnerId = engine.IsVerified && engine.Status.Partner is { } partner
+                ? labelled.FirstOrDefault(l => l.Player.Player.Key == partner.Key).EntityId : 0;
             UpdatePlates(engine, me, labelled);
             bridges.Update(now, engine, self);
             Sampled?.Invoke(now);
@@ -181,7 +214,7 @@ public sealed class SceneService : IDisposable, IEngineHost
             return titles || label is null ? label : label with { Title = null };
         }
 
-        if (Label(settings.PlateShowOwn, engine.OwnPlate, engine.OwnPlateScene) is { } own) labels[me.EntityId] = own;
+        if (!engine.IsExcluded && Label(settings.PlateShowOwn, engine.OwnPlate, engine.OwnPlateScene) is { } own) labels[me.EntityId] = own;
         foreach (var (entityId, player) in nearby)
         {
             if (entityId != 0 && engine.PlateOf(player.Player) is { } values
@@ -200,11 +233,16 @@ public sealed class SceneService : IDisposable, IEngineHost
         bridges.EndSession();
         contentId = id;
         Engine = null;
+        ScreenCleared = false;
+        contact.PartnerId = 0;
         heels.Publish(null);
         heels.PublishExtra(null);
         heels.PublishBody(null);
         heels.PublishTitle(null);
         heels.PublishPersona(null);
+        heels.PublishSignal(null);
+        heels.PublishLanding(null);
+        heels.PublishBonds(null);
         if (id == 0) return;
         cummy.ReadLayerCount();
 
@@ -219,7 +257,8 @@ public sealed class SceneService : IDisposable, IEngineHost
         if (save.Paused) Notifier.Info("你仍处于暂停。/corr resume 继续。");
     }
 
-    /// Every nearby player with a Corruption tag. Reading a tag only touches this client's SimpleHeels, so it costs no
+    /// Every nearby player with a Corruption tag, except those Corruption leaves out: everything that looks at who's
+    /// nearby starts here, so nothing further on has to check again. Reading a tag only touches this client's SimpleHeels, so it costs no
     /// traffic. Tags are limited to what's close enough to matter.
     private List<(uint EntityId, VisiblePlayer Player)> ReadNearby(IPlayerCharacter me)
     {
@@ -229,13 +268,14 @@ public sealed class SceneService : IDisposable, IEngineHost
             if (obj is not IPlayerCharacter pc || pc.Address == me.Address) continue;
             var distance = Vector3.Distance(me.Position, pc.Position);
             if (distance > TagReadRangeYalms || heels.Read(pc.ObjectIndex) is not { } tag) continue;
+            if (PoseReader.ExclusionOf(pc) != Exclusion.None) continue;
             var player = new PeerRecord { Name = pc.Name.TextValue, World = pc.HomeWorld.Value.Name.ExtractText() };
             nearby.Add((pc.EntityId, new VisiblePlayer(player, distance, PoseReader.Read(pc), tag, heels.ReadExtra(pc.ObjectIndex),
-                heels.ReadBody(pc.ObjectIndex), heels.ReadTitle(pc.ObjectIndex), heels.ReadPersona(pc.ObjectIndex))));
+                heels.ReadBody(pc.ObjectIndex), heels.ReadTitle(pc.ObjectIndex), heels.ReadPersona(pc.ObjectIndex), heels.ReadSignal(pc.ObjectIndex), heels.ReadLanding(pc.ObjectIndex), heels.ReadBonds(pc.ObjectIndex))));
         }
 #if DEBUG
         if (DebugPartnerActive)
-            nearby.Add((0, new VisiblePlayer(new PeerRecord { Name = DebugName, World = DebugWorld }, DebugDistance, DebugTag.Pose, DebugTag, DebugExtra, DebugBody, DebugTitle, DebugPersona)));
+            nearby.Add((0, new VisiblePlayer(new PeerRecord { Name = DebugName, World = DebugWorld }, DebugDistance, DebugTag.Pose, DebugTag, DebugExtra, DebugBody, DebugTitle, DebugPersona, DebugSignal, DebugLanding)));
 #endif
         return nearby;
     }
@@ -247,7 +287,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         var others = new List<IPlayerCharacter>();
         foreach (var obj in Plugin.ObjectTable)
         {
-            if (obj is not IPlayerCharacter pc || pc.Address == me.Address) continue;
+            if (obj is not IPlayerCharacter pc || pc.Address == me.Address || PoseReader.ExclusionOf(pc) != Exclusion.None) continue;
             if (partner is not null && partner.Matches(pc.Name.TextValue, pc.HomeWorld.Value.Name.ExtractText())) partnerId = pc.GameObjectId;
             else others.Add(pc);
         }
@@ -261,22 +301,30 @@ public sealed class SceneService : IDisposable, IEngineHost
         return count;
     }
 
-    private void CheckSafeword()
+    private void CheckKeys()
     {
-        var keys = Plugin.KeyState;
-        var down = settings.SafewordKey != VirtualKey.NO_KEY
-                && keys[settings.SafewordKey]
-                && (!settings.SafewordCtrl || keys[VirtualKey.CONTROL])
-                && (!settings.SafewordShift || keys[VirtualKey.SHIFT])
-                && (!settings.SafewordAlt || keys[VirtualKey.MENU]);
-        if (down && !safewordHeld) Pause();
-        safewordHeld = down;
+        var state = Plugin.KeyState;
+        var down = new KeysDown(state[VirtualKey.CONTROL], state[VirtualKey.SHIFT], state[VirtualKey.MENU],
+            key => state.IsVirtualKeyValid(key) && state[key]);
+        var (safeword, actions) = keys.Update(down, settings.SafewordCombo(), settings.Keys, IsTyping());
+        if (safeword) Pause();
+        foreach (var action in actions) KeyPressed?.Invoke(action);
     }
 
-    /// The safeword: toys stop on this frame, then scenes stop.
+    /// In the game's chat or any other text field, or one in a plugin's window.
+    private static unsafe bool IsTyping()
+    {
+        if (ImGui.GetIO().WantTextInput) return true;
+        var module = RaptureAtkModule.Instance();
+        return module != null && module->IsTextInputActive();
+    }
+
+    /// The safeword: toys stop on this frame, then scenes stop. A cleared screen comes back, so the player can see that
+    /// it stopped and how to carry on.
     public void Pause()
     {
         bridges.StopToysNow();
+        ScreenCleared = false;
         Engine?.Pause();
     }
 
@@ -297,6 +345,20 @@ public sealed class SceneService : IDisposable, IEngineHost
     public bool PublishTitleTag(string? value) => heels.PublishTitle(value);
 
     public bool PublishPersonaTag(string? value) => heels.PublishPersona(value);
+
+    public bool PublishSignalTag(string? value) => heels.PublishSignal(value);
+
+    public bool PublishLandingTag(string? value) => heels.PublishLanding(value);
+
+    public bool PublishBondsTag(string? value) => heels.PublishBonds(value);
+
+    /// A Not set body chooses its source by what its skeleton shows, as the aim does.
+    public bool HasPenisBones()
+    {
+        if (Plugin.ObjectTable.LocalPlayer is not { } me || BoneReader.Snapshot(me) is not { } mine) return false;
+        ShotAim.BoneLookup bones = names => BoneReader.Average(mine.Bones, names);
+        return ShotAim.GiverAim(bones, ShotAim.BodyFrame(bones, ShotAim.Facing(mine.Yaw)))?.Source is "penis" or "shaft";
+    }
 
     /// A scene long enough to be worth it gets a summary popup. The Last scene card shows every scene.
     public void SceneEnded(SceneSummary summary)
@@ -356,6 +418,9 @@ public sealed class SceneService : IDisposable, IEngineHost
 #endif
         return outcome;
     }
+
+    public bool IsExcluded(PeerRecord player)
+        => Plugin.ObjectTable.LocalPlayer is { } me && Find(player, me) is { } them && PoseReader.ExclusionOf(them) != Exclusion.None;
 
     public IReadOnlyCollection<string>? PartnerBlocks(PeerRecord partner) => cummy.PartnerBlocks(partner.Name, partner.World);
 
@@ -505,6 +570,14 @@ public sealed class SceneService : IDisposable, IEngineHost
     public BodyTag? DebugBody { get; set; } = BodyTag.Empty;
     public string? DebugTitle { get; set; }
     public PersonaTag? DebugPersona { get; set; }
+    public SignalTag? DebugSignal { get; set; }
+    public LandingTag? DebugLanding { get; set; }
+
+    /// This character's own landing tag, as SimpleHeels has it.
+    public LandingTag? DebugOwnLanding => heels.ReadLanding(0);
+
+    /// This character's own signal tag, as SimpleHeels has it.
+    public SignalTag? DebugOwnSignal => heels.ReadSignal(0);
 
     private readonly List<string> debugLog = [];
 
@@ -542,6 +615,10 @@ public sealed class SceneService : IDisposable, IEngineHost
         }
         var distances = CreampieAim.Distances(names => BoneReader.Average(from.Bones, names), names => BoneReader.Average(to.Bones, names));
         DebugLog($"{label}：{DescribeDistances(distances)}（距离 {ShotAim.InsideRadius:0.00} 米内算进入）。");
+        var readings = ContactAim.Readings(names => BoneReader.Average(from.Bones, names), names => BoneReader.Average(to.Bones, names),
+            [CreampieAim.Pussy, CreampieAim.Ass, ContactAim.Mouth]);
+        DebugLog($"{label}，按柱体：" + (readings.Count == 0 ? "没有找到柱体或开口骨骼" : string.Join("; ", readings.Select(r =>
+            $"{r.Opening} 距离 {r.Distance:0.000} 米，深度 {r.Depth:P0}，{r.Angle?.ToString("0") ?? "?"}°{(r.IsInside ? "（进入）" : "")}"))));
     }
 
     private static string DescribeDistances(IReadOnlyDictionary<string, float> distances)

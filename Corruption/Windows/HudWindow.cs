@@ -50,6 +50,11 @@ public sealed class HudWindow : Window
     {
         using var content = Theme.Content();
         if (scene.Engine is not { } engine) return;
+        if (engine.IsExcluded)
+        {
+            Theme.MutedText(SceneCheck.Describe(SceneFailure.Lalafell));
+            return;
+        }
         var size = Scales[Math.Clamp(settings.HudSize, 0, Scales.Length - 1)];
         var font = size < 1f ? Theme.Compact : size > 1f ? Theme.Emphasis : null;
         using var hudFont = font?.Push();
@@ -116,6 +121,8 @@ public sealed class HudWindow : Window
             if (status.Fatigue < 1) line += $"  疲劳 {status.Fatigue:P0}";
             Line(FontAwesomeIcon.Clock, line, Theme.Muted);
         }
+
+        FinishControls.Draw(engine, settings, width, compact: true);
 
         ImGui.PopTextWrapPos();
 

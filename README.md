@@ -2,9 +2,9 @@
 
 一款《最终幻想 XIV》的 Dalamud（卫月）插件。仅限 18+ 用户。
 
-> 本仓库是 [RaylaPetal/corruption](https://github.com/RaylaPetal/corruption) 的中文翻译分支（fork）。
-> 当前为 **`main` 纯汉化分支**，中文版 **0.3.9.1** 基于上游稳定版 **0.3.9.0**，包含中文字体修复和共享存档保护。
-> 界面、提示和插件说明已翻译为简体中文。需要 Slappy 痕迹与滴落同步的玩家请选择 [适配版 `compat`](https://github.com/MWangLF/corruption/tree/compat)。
+> 本仓库是 [RaylaPetal/corruption](https://github.com/RaylaPetal/corruption) 的中文翻译分支（fork）。  
+> 当前为 **`main` 纯汉化分支**，中文版 **0.4.1.0** 基于上游稳定版 **0.4.1.0**，内置简体中文及中文字体修复。  
+> 界面、提示和插件说明已翻译为简体中文。需要 Slappy 痕迹与滴落同步的玩家请选择 [适配版 `compat`](https://github.com/MWangLF/corruption/tree/compat)。  
 > [英文原文](README.en.md) · [汉化与上游同步说明](TRANSLATION.md) · [AGPL-3.0 许可证](LICENSE.md)
 
 ## 安装
@@ -35,13 +35,19 @@ https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json
 3. 与同样安装了 Corruption 的伙伴保持在 3 米内，分别循环播放各自选中的动作。双方看到对方的动作并持续满足条件 10 秒后，开始获得经验和兴奋度。两人可以使用不同的动作。
 4. 如果没有获得经验，输入 `/corr hud` 查看尚未满足的条件。也可以在 **表演** 中指定允许单人计入的模组，单人场景按一半经验结算，每天有时长限制。
 
-### 常用功能
+### 新增与常用功能
 
-- **档案**显示当前等级、称号和最近一次场景总结。达到 100 级后可以转生，获得永久经验加成。
-- **目标与商店**提供每日目标、每周目标和成就。签到及参与场景可获得货币，用于兑换道具、称号和加成。
-- **附近**列出已同步的伙伴和共同记录。双方互相选择建立羁绊后，可以随相处时间解锁加成。
-- **名牌**可以调整显示文字、字号和高度。`{title}` 显示称号，`{prestige}` 显示转生星数，`{personality}` 显示性格。
-- **设置**可以调整安全词、窗口和提醒，按需启用怀孕、Glamourer 外观、Moodles 状态和 Intiface Central 玩具联动。可在备份区导出或导入当前角色的进度。
+- **羁绊**：最多可同时与 3 名伙伴建立羁绊，每个羁绊按共处时间单独升级，效果只对对应伙伴生效。
+- **高潮落点**：在场景中高潮后，可在 10 秒内选择落在伙伴身上或体内的位置；不选择时按身体位置自动落下。单人时也可选择落在自己身上的位置。可在设置中关闭。
+- **一起结束**：在伙伴场景中可按「快到了」告诉对方，或请求在 10、20 或 30 秒后一起结束，双方同意后倒计时。任一方可取消，安全词也会终止。
+- **接触状态**：场景卡片会显示进入的部位、深度、速度和节奏，数据仅在本机根据双方骨骼读取。
+- **节奏、目标与成就**：较快的抽插会提高兴奋度增长速度；新增每日、每周目标及「满口」「深入到底」「打桩机」「如胶似漆」等成就和称号。
+- **玩具**：每台玩具可跟随兴奋度、动作或两者中较强的一项，支持独立范围、响应、测试按钮及脉冲高潮模式；默认战斗时停止。
+- **快捷按键**：默认关闭；可在设置中为主窗口、高潮、快到了、HUD 和清除屏幕绑定按键。
+- **服务器信息栏**：可在设置中开启兴奋度和场景状态显示，点击信息栏可打开主窗口、右键切换 HUD。
+- **清除屏幕**：`/corr clear` 隐藏本机屏幕上的 Corruption 绘制内容，适合截图，场景与同步不受影响。
+- **安全与存档**：安全词同时停止场景收益、高潮和玩具。每日自动保留最近 7 天备份；设置中可导出、导入当前角色进度。
+- **种族限制**：拉拉菲尔族及其外观显示的角色不参与场景，已有进度会保留，改变种族后可恢复。
 
 ### 常用命令
 
@@ -51,6 +57,9 @@ https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json
 | `/corr hud` | 显示或隐藏场景悬浮窗 |
 | `/corr plate` | 显示或隐藏名牌文字 |
 | `/corr hide` | 切换隐藏状态，隐藏时不结算场景收益 |
+| `/corr clear` | 隐藏本机屏幕上的 Corruption 绘制内容，再次使用恢复 |
+| `/corr close` | 告诉伙伴你快到了，再次使用撤回 |
+| `/corr together` | 请求与伙伴一起结束（默认 10、20 或 30 秒，可附带秒数）；再次使用取消或接受请求 |
 | `/corr pause` | 立即暂停场景经验和兴奋度增长，默认安全词快捷键为 `Ctrl + Shift + End` |
 | `/corr resume` | 解除暂停 |
 | `/corr climax` | 在满足场景、兴奋度和冷却条件时手动高潮 |
@@ -68,10 +77,15 @@ https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json
 
 自动模式优先使用 Cummy。Cummy 未运行且 Slappy 接收条件满足时，底部显示绿色 **Slappy**，悬停可查看接管提示。Cummy 状态不明时不会补判。Slappy 的清理只移除表面记录，滴落按部位单独计时。舔舐等 Cummy 专属功能仍需 Cummy。
 
+本版本还支持：
+- Cummy API 6 的滴落、内射及「选择高潮落点」（设置 → Cummy）；
+- 「一起结束」、接触状态显示、快捷按键及服务器信息栏；
+- 所有原有玩法、目标、商店、称号、怀孕、Moodles、Glamourer 和玩具联动。
+
 ## 关于汉化
 
 - 主窗口、首次引导、悬浮窗、名牌、目标、成就、道具、称号及特质说明均内置简体中文，无需额外汉化补丁。
-- 插件命令、配置键、IPC 名称和同步标签保持原样，方便与英文原版互通。代码注释和部分开发日志保留英文。
+- 插件命令、配置键、IPC 名称和同步标签保持原样，方便与英文原版互通。代码注释、调试窗口和部分开发日志保留英文。
 - 两版的差异、翻译维护流程和接口说明见 [TRANSLATION.md](TRANSLATION.md)。
 
 ## 源码与构建
@@ -89,4 +103,4 @@ dotnet test --project Corruption.Tests/Corruption.Tests.csproj -c Release
 
 ## 致谢
 
-感谢原作者 Rayla Petal 和上游项目 [Corruption](https://github.com/RaylaPetal/corruption)，以及 PoseKit、CoPose、Oathbound、KamiToolKit、Penumbra 和各联动插件的开发者。中文翻译与适配由 [MWangLF](https://github.com/MWangLF) 维护。完整致谢见 [英文原文](README.en.md#credits-and-licence)。
+感谢原作者 Rayla Petal 和上游项目 [Corruption](https://github.com/RaylaPetal/corruption)，以及 PoseKit、CoPose、Oathbound、Entwine、KamiToolKit、Penumbra 和各联动插件的开发者。中文翻译与适配由 [MWangLF](https://github.com/MWangLF) 维护。完整致谢见 [英文原文](README.en.md#credits-and-licence)。

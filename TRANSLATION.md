@@ -9,13 +9,13 @@
 | `main` | Corruption（中文版） | `Corruption` | [latest](https://github.com/MWangLF/corruption/releases/tag/latest) | `latest.zip` |
 | `compat` | Corruption（中文版 · 适配版） | `CorruptionCompat` | [compat](https://github.com/MWangLF/corruption/releases/tag/compat) | `latest.zip` |
 
-纯汉化版跟随上游稳定版。当前上游基线为 0.3.9.0，已发布的中文版 0.3.9.1 包含字体和共享存档修复，保留该版本以避免降级。后续在上游版本允许时恢复与上游同号。纯汉化版同号修订时，在说明中注明需要手动更新。适配版使用独立、递增的第四段修订号。
+纯汉化版跟随上游稳定版。当前上游基线为 **0.4.1.0**，`main` 中文版已同步至 0.4.1.0。历史 0.3.9.1 包含字体和共享存档修复，作为历史修订保留。后续继续跟随上游稳定版。适配版基线仍为 0.3.9.0，后续单独同步，并保留 Slappy 联动扩展。
 
 ## 翻译范围
 
 - 在 `Corruption/Windows/` 核对主窗口、首次引导、设置和悬停提示。同步检查悬浮窗、聊天通知、名牌和插件清单中的文字。
 - 在 `Corruption.Core/` 核对目标、成就、物品、称号、性格及特质的显示名称和说明。保留英文标识符、配置键、格式占位符及富文本控制符。
-- 保留 `/corr` 及其参数、原版 IPC 名称、返回值和 SimpleHeels 的五种标签。更新 `README.en.md` 时使用对应上游版本的原文，中文版安装链接始终指向本仓库。
+- 保留 `/corr` 及其参数、原版 IPC 名称、返回值和 SimpleHeels 的同步标签格式（核心五种，以及新增的羁绊、信号与落点标签）。更新 `README.en.md` 时使用对应上游版本的原文，中文版安装链接始终指向本仓库。
 
 ## 同步与验证
 

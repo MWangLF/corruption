@@ -41,6 +41,9 @@ public sealed class SimpleHeelsIpc : IDisposable
         PublishBody(null);
         PublishTitle(null);
         PublishPersona(null);
+        PublishSignal(null);
+        PublishLanding(null);
+        PublishBonds(null);
     }
 
     private void OnPluginsChanged(IActivePluginsChangedEventArgs args) => Refresh();
@@ -67,6 +70,39 @@ public sealed class SimpleHeelsIpc : IDisposable
 
     /// Writes the local player's persona tag (personality and traits), or removes it when null.
     public bool PublishPersona(string? value) => Write(PersonaTag.Key, value);
+
+    /// Writes the local player's signal tag (close, and finishing together), or removes it when null.
+    public bool PublishSignal(string? value) => Write(SignalTag.Key, value);
+
+    /// Another player's signal, or null when they have none.
+    public SignalTag? ReadSignal(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return SignalTag.Parse(getTag.InvokeFunc(objectIndex, SignalTag.Key)); }
+        catch { return null; }
+    }
+
+    /// Writes everyone the local player's bonds and requests name, or removes it when null.
+    public bool PublishBonds(string? value) => Write(BondsTag.Key, value);
+
+    /// Another player's bonds tag, or null when they have none.
+    public BondsTag? ReadBonds(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return BondsTag.Parse(getTag.InvokeFunc(objectIndex, BondsTag.Key)); }
+        catch { return null; }
+    }
+
+    /// Writes where the local player's last climax lands on their partner, or removes it when null.
+    public bool PublishLanding(string? value) => Write(LandingTag.Key, value);
+
+    /// Another player's landing tag, or null when they have none.
+    public LandingTag? ReadLanding(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return LandingTag.Parse(getTag.InvokeFunc(objectIndex, LandingTag.Key)); }
+        catch { return null; }
+    }
 
     /// Another player's persona, or null when their client has none.
     public PersonaTag? ReadPersona(int objectIndex)

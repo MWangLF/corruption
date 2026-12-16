@@ -123,42 +123,47 @@ public sealed partial class MainWindow
 
     private static string NameOf(string key) => key.Split('@')[0];
 
-    /// The bond or request, even when they aren't nearby.
+    /// Every bond and request, even when they aren't nearby. Each levels on its own.
     private void DrawBondCard(SceneEngine engine)
     {
-        var save = engine.Save;
-        if (save.BondWith is not { } with) return;
+        var entries = engine.Bonds.Entries;
+        if (entries.Count == 0) return;
 
         Theme.CardBox("bond", () =>
         {
-            Theme.Icon(FontAwesomeIcon.Link, Theme.Pink);
-            ImGui.SameLine();
-            ImGui.AlignTextToFramePadding();
-            var level = engine.Bonds.Level;
-            if (save.BondFormed) ImGui.TextColored(Theme.PinkSoft, $"已与 {NameOf(with)} 结为羁绊");
-            else ImGui.TextUnformatted($"等待 {NameOf(with)} 回应羁绊");
-            if (save.BondFormed)
+            Theme.Heading(FontAwesomeIcon.Link, $"羁绊 ({entries.Count}/{BondBook.MaxBonds})");
+            foreach (var bond in entries.ToList())
             {
-                ImGui.SameLine();
-                Theme.Pill($"羁绊等级 {level}", Theme.Pink);
+                ImGui.PushID(bond.Key);
+                ImGui.AlignTextToFramePadding();
+                if (bond.Formed)
+                {
+                    ImGui.TextColored(Theme.PinkSoft, NameOf(bond.Key));
+                    ImGui.SameLine();
+                    Theme.Pill($"羁绊等级 {bond.Level}", Theme.Pink);
+                }
+                else ImGui.TextUnformatted($"等待 {NameOf(bond.Key)} 回应羁绊");
+                var label = bond.Formed ? "解除羁绊" : "撤回";
+                Theme.AlignRight(Theme.IconButtonWidth(FontAwesomeIcon.Unlink, label));
+                if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Unlink, label)) engine.Unbond(bond.Key);
+                if (bond.Formed)
+                {
+                    for (var unlocked = 1; unlocked <= bond.Level; unlocked++)
+                    {
+                        Theme.Icon(FontAwesomeIcon.Heart, Theme.Pink);
+                        ImGui.SameLine();
+                        ImGui.TextUnformatted(BondLevels.QuirkOf(unlocked));
+                    }
+                    if (BondLevels.UntilNext(bond.Seconds) is { } next)
+                    {
+                        Theme.Icon(FontAwesomeIcon.Lock, Theme.Faint);
+                        ImGui.SameLine();
+                        Theme.MutedWrapped($"再一起经历 {ProfileTimers.Describe(next)} 的共同场景即可升至 {bond.Level + 1} 级：{BondLevels.QuirkOf(bond.Level + 1)}");
+                    }
+                }
+                ImGui.PopID();
             }
-            var label = save.BondFormed ? "解除羁绊" : "撤回";
-            Theme.AlignRight(Theme.IconButtonWidth(FontAwesomeIcon.Unlink, label));
-            if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Unlink, label)) engine.Unbond();
-            if (!save.BondFormed) return;
-
-            for (var unlocked = 1; unlocked <= level; unlocked++)
-            {
-                Theme.Icon(FontAwesomeIcon.Heart, Theme.Pink);
-                ImGui.SameLine();
-                ImGui.TextUnformatted(BondLevels.QuirkOf(unlocked));
-            }
-            if (BondLevels.UntilNext(save.BondSeconds) is { } next)
-            {
-                Theme.Icon(FontAwesomeIcon.Lock, Theme.Faint);
-                ImGui.SameLine();
-                Theme.MutedWrapped($"再一起经历 {ProfileTimers.Describe(next)} 的共同场景即可升至 {level + 1} 级：{BondLevels.QuirkOf(level + 1)}");
-            }
+            Theme.MutedWrapped("每个羁绊按共处时间单独升级，其效果只对对应伙伴生效。");
         }, stripe: Theme.Pink);
     }
 
@@ -183,6 +188,11 @@ public sealed partial class MainWindow
         {
             ImGui.TextColored(Theme.PinkSoft, "想和你结羁绊");
             ImGui.SameLine();
+        }
+        if (bonds.IsFull)
+        {
+            Theme.MutedText($"你已有 {BondBook.MaxBonds} 个羁绊或请求");
+            return;
         }
         if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Link, wants ? $"回应羁绊##{key}" : $"结为羁绊##{key}")
             && engine.RequestBond(nearby.Player) is { } refusal)
@@ -407,7 +417,14 @@ public sealed partial class MainWindow
                 settings.LayerOnPartnerClimax = layer;
                 settings.Save();
             }
-            Theme.MutedWrapped("你自己的 Cummy 会在场景伙伴的高潮计入时，随机在你某个部位叠层。无需配对，你在 Cummy 里屏蔽的部位仍会被跳过。");
+            Theme.MutedWrapped("你自己的 Cummy 会在场景伙伴的高潮计入时，按伙伴选择的位置叠层；对方没有选择时，落在其身体当时所在的位置。无需配对，你在 Cummy 里屏蔽的部位仍会被跳过。");
+            var choose = settings.ChooseClimaxLanding;
+            if (ImGui.Checkbox("选择高潮落点", ref choose))
+            {
+                settings.ChooseClimaxLanding = choose;
+                settings.Save();
+            }
+            Theme.MutedWrapped("高潮后，你可以在 10 秒内选择落在伙伴身上或体内的位置。由对方自己的 Cummy 执行，因此对方的屏蔽仍然生效。未选择或对方版本较旧时，落点取决于你们身体当时的位置。");
             var self = settings.LayerSelfWhenAlone;
             if (ImGui.Checkbox("独自高潮时给自己叠层", ref self))
             {
@@ -434,8 +451,8 @@ public sealed partial class MainWindow
         {
             Theme.Heading(FontAwesomeIcon.Heartbeat, "玩具");
             var enabled = settings.ToysEnabled;
-            if (ImGui.Checkbox("随兴奋度振动玩具", ref enabled)) bridges.SetToysEnabled(enabled);
-            Theme.MutedWrapped("通过 Intiface Central。场景中玩具会跟随你的兴奋度，高潮时给出 3 秒的爆发。安全词会立刻让它们停下。");
+            if (ImGui.Checkbox("场景中振动玩具", ref enabled)) bridges.SetToysEnabled(enabled);
+            Theme.MutedWrapped("通过 Intiface Central。场景中每台玩具可以跟随你的兴奋度、你与伙伴的动作或两者中较强的一项，高潮时会接管 3 秒。安全词会立刻让它们停下。");
 
             var address = settings.IntifaceAddress;
             ImGui.SetNextItemWidth(220 * Scale);
@@ -452,6 +469,23 @@ public sealed partial class MainWindow
                 settings.ToyMaxIntensity = max / 100f;
                 settings.Save();
             }
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("不超过每台玩具自身的量程：任何输出都不会超过该上限。");
+
+            ImGui.AlignTextToFramePadding();
+            Theme.MutedText("高潮模式");
+            ImGui.SameLine(110 * Scale);
+            var climax = (int)settings.ToyClimax;
+            if (Theme.Choice("toyClimax", ToyClimaxNames, ref climax))
+            {
+                settings.ToyClimax = (ToyClimax)climax;
+                settings.Save();
+            }
+            var combat = settings.ToysPauseInCombat;
+            if (ImGui.Checkbox("战斗中停止玩具", ref combat))
+            {
+                settings.ToysPauseInCombat = combat;
+                settings.Save();
+            }
 
             if (!settings.ToysEnabled) return;
             if (toys.IsConnected)
@@ -459,7 +493,8 @@ public sealed partial class MainWindow
                 Theme.StatusPill("已连接", Theme.Good);
                 ImGui.SameLine();
                 ImGui.AlignTextToFramePadding();
-                Theme.MutedWrapped($"{toys.DeviceCount} 台设备，当前强度 {bridges.ToyIntensity:P0}");
+                Theme.MutedWrapped($"{(toys.Toys.Count == 0 ? "没有可振动的玩具。请在 Intiface Central 中开启一个并重新扫描。" : toys.Toys.Count == 1 ? "1 台玩具" : $"{toys.Toys.Count} 台玩具")}");
+                foreach (var (name, _) in toys.Toys) DrawToy(name);
             }
             else if (toys.IsConnecting)
             {
@@ -475,6 +510,60 @@ public sealed partial class MainWindow
                     : "Intiface Central 在运行吗？服务器启动了吗？");
             }
         });
+    }
+
+    private static readonly string[] ToyClimaxNames = ["持续", "脉冲"];
+    private static readonly string[] ToySourceNames = ["兴奋度", "动作", "两者"];
+    private static readonly string[] ToyDirectionNames = ["任意方向", "被进入", "进入"];
+    private static readonly string[] ToyCurveNames = ["柔和", "均匀", "强烈"];
+
+    /// One toy: what it does now, and its own settings, saved under its name the first time one changes.
+    private void DrawToy(string name)
+    {
+        var toy = bridges.SettingsOf(name);
+        var changed = false;
+        ImGui.PushID(name);
+
+        var enabled = toy.Enabled;
+        if (ImGui.Checkbox(name, ref enabled)) (toy.Enabled, changed) = (enabled, true);
+        ImGui.SameLine();
+        Theme.MutedText($"当前 {bridges.ToyIntensity(name):P0}");
+        ImGui.SameLine();
+        if (ImGui.SmallButton("测试")) bridges.TestToy(name);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("仅让这台玩具以自身最大强度运行一秒。");
+
+        if (toy.Enabled)
+        {
+            ImGui.Indent();
+            var source = (int)toy.Source;
+            ImGui.SetNextItemWidth(110 * Scale);
+            if (ImGui.Combo("跟随", ref source, ToySourceNames, ToySourceNames.Length)) (toy.Source, changed) = ((ToySource)source, true);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("动作指的是你与伙伴进入的深度和速度，需要双方都有 IVCS 骨骼。\n「两者」会跟随较强的一项。");
+            if (toy.Source != ToySource.Arousal)
+            {
+                ImGui.SameLine();
+                var direction = (int)toy.Direction;
+                ImGui.SetNextItemWidth(130 * Scale);
+                if (ImGui.Combo("##direction", ref direction, ToyDirectionNames, ToyDirectionNames.Length)) (toy.Direction, changed) = ((ToyDirection)direction, true);
+                if (bridges.ToyFallsBack(name))
+                    ImGui.TextColored(Theme.Warning, "暂时跟随兴奋度：你或伙伴的一方没有可用于识别动作的 IVCS 骨骼。");
+            }
+            var curve = (int)toy.Curve;
+            ImGui.SetNextItemWidth(110 * Scale);
+            if (ImGui.Combo("响应", ref curve, ToyCurveNames, ToyCurveNames.Length)) (toy.Curve, changed) = ((ToyCurve)curve, true);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("柔和会在末端才升高；强烈会提前升高。");
+            ImGui.SameLine();
+            var (low, high) = (toy.Min * 100f, toy.Max * 100f);
+            ImGui.SetNextItemWidth(170 * Scale);
+            if (ImGui.DragFloatRange2("范围", ref low, ref high, 1f, 0f, 100f, "%.0f%%", "%.0f%%", ImGuiSliderFlags.AlwaysClamp))
+                (toy.Min, toy.Max, changed) = (low / 100f, high / 100f, true);
+            ImGui.Unindent();
+        }
+
+        ImGui.PopID();
+        if (!changed) return;
+        settings.Toys[name] = toy;
+        settings.Save();
     }
 
     private void DrawMoodles()
@@ -523,7 +612,8 @@ public sealed partial class MainWindow
             extra = tag;
         }
         scene.DebugExtra = extra;
-        Theme.MutedText($"Bond: {engine.Save.BondWith ?? "none"}{(engine.Save.BondFormed ? " (formed)" : "")}; layers worn {engine.LayersWorn}");
+        var bondList = string.Join(", ", engine.Bonds.Entries.Select(b => $"{b.Key}{(b.Formed ? $" (level {b.Level})" : " (asked)")}"));
+        Theme.MutedText($"Bonds: {(bondList.Length == 0 ? "none" : bondList)}; layers worn {engine.LayersWorn}");
 
         var breeds = scene.DebugBody is { CanBreed: true };
         if (ImGui.Checkbox("Simulated player can breed", ref breeds))
