@@ -26,7 +26,7 @@
     "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/latest/latest.zip?v=0.4.1.0&sha=8fd4f16550bd",
     "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/latest/latest.zip?v=0.4.1.0&sha=8fd4f16550bd",
     "LastUpdate": 1797437148,
-    "DownloadCount": 13,
+    "DownloadCount": 14,
     "Changelog": "更新至 0.4.1.0。详情请查看 /corr changelog。"
   },
   {
@@ -58,7 +58,7 @@
     "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/compat/latest.zip?v=0.4.1.1&sha=e48d0b038f26",
     "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/compat/latest.zip?v=0.4.1.1&sha=e48d0b038f26",
     "LastUpdate": 1797437148,
-    "DownloadCount": 21,
+    "DownloadCount": 22,
     "Changelog": "更新至 0.4.1.1。详情请查看 /corr changelog。"
   }
 ]
