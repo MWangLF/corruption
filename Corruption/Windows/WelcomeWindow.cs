@@ -130,6 +130,11 @@ public sealed class WelcomeWindow : Window
             Theme.MutedText("登录角色后才能设置 Corruption。");
             return;
         }
+        if (engine.IsExcluded)
+        {
+            Theme.MutedWrapped(MainWindow.ExcludedNotice);
+            return;
+        }
 
         DrawProgress();
         var footer = ImGui.GetFrameHeightWithSpacing() + 12f * Scale;

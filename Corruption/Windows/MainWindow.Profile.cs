@@ -106,6 +106,8 @@ public sealed partial class MainWindow
                     ImGui.SetTooltip("不计入？播放动画后复制这条：它会说明 Corruption 看到什么，可用于写 bug 报告。");
             }
             DrawLickClean(engine, null);
+            if (status.State == SceneState.Earning) DrawContact(status);
+            FinishControls.Draw(engine, settings, -1, compact: false);
             if (status.State == SceneState.Earning) DrawBonuses(engine);
             if (status.State == SceneState.Waiting && status.Failure == SceneFailure.SoloBudgetSpent)
                 Theme.MutedWrapped("正在表演的伙伴若装了 Corruption，仍可与其构成场景，按全额计算。");
@@ -115,6 +117,15 @@ public sealed partial class MainWindow
                 ImGui.TreePop();
             }
         }, stripe: color);
+    }
+
+    /// Who is in whom, how deep and how fast. Nothing while there's no contact, or the bodies have no bones to tell by.
+    private void DrawContact(SceneStatus status)
+    {
+        if (!settings.ShowContact || scene.Contact is not { Contact: { } contact } state) return;
+        var rhythm = state.Strokes >= 1 ? $"，每分钟 {state.Strokes:0} 次抽插" : "，静止不动";
+        ImGui.TextColored(Theme.PinkSoft, ContactText.Describe(contact, status.Partner?.Name) + rhythm);
+        Theme.GradientBar((float)contact.Depth, Theme.VioletDeep, Theme.Pink, $"深度 {contact.Depth:P0}");
     }
 
     /// Only the bonuses in effect, so a plain scene stays plain.
@@ -151,6 +162,11 @@ public sealed partial class MainWindow
         {
             Theme.NextPill($"积压，剩余 {Math.Ceiling(save.PentUpSecondsLeft / 60):0} 分钟", Theme.Warning);
             if (ImGui.IsItemHovered()) ImGui.SetTooltip($"一天没有场景会触发「积压」：场景经验 ×{PersonaCatalog.PentUpXp:0.##}，直到你在场景中累计足够时长。");
+        }
+        if (engine.LastRhythmFactor > 1)
+        {
+            Theme.NextPill($"节奏 兴奋度 +{engine.LastRhythmFactor - 1:P0}", Theme.Pink);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip($"从每分钟 {balance.RhythmFrom:0} 次抽插起，兴奋度增长速度提升；从每分钟 {balance.RhythmFull:0} 次起达到最快。");
         }
         var moon = engine.MoonAt(DateTime.UtcNow);
         if (moon.IsEvent)

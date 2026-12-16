@@ -102,6 +102,11 @@ public static partial class TitleCatalog
         Earned("both_ways", "双向", "每个正在滴落的洞按 4 层计算，而非 3 层", new Modifiers { HoleStages = 4 }),
         Earned("seconds", "余滴", "在还在滴落时再次被内射会获得 10 兴奋度", new Modifiers { RefreshArousal = 10 }),
         Earned("well_bred", "良种", "你的受孕几率 ×1.1", new Modifiers { ConceptionOwn = 1.1 }),
+        Earned("mouthful", "满口", "舔干净伙伴经验值 ×1.5", new Modifiers { LickXp = 1.5 }),
+        Earned("balls_deep", "深入到底", "内射经验 ×1.25", new Modifiers { CreampieXp = 1.25 }),
+        Earned("jackhammer", "打桩机", "不应期 ×0.9", new Modifiers { Refractory = 0.9 }),
+        Earned("inseparable", "如胶似漆", "与羁绊伙伴共处时间按 ×1.1 计入羁绊", new Modifiers { BondTime = 1.1 }),
+        Earned("full_service", "全套服务", "你的高潮经验 ×1.1", new Modifiers { ClimaxXp = 1.1 }, TitleSource.Hidden),
         Earned("caught_in_the_act", "当场被抓", "单人场景观看者 ×1.5", new Modifiers { SoloWatcherCount = 1.5 }, TitleSource.Hidden),
 
         Shop("shop_tease", "挑逗", 400, "/corr climax 从 60 兴奋度即可触发", new Modifiers { ManualClimaxMinimum = 60 }),

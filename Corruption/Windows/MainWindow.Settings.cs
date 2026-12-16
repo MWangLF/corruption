@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Corruption.Core;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Keys;
@@ -7,7 +9,7 @@ using Dalamud.Interface.Components;
 
 namespace Corruption.Windows;
 
-/// The Settings page: safeword, windows, alerts, bridges, welcome, backup and reset.
+/// The Settings page: safeword, keys, finishing together, windows, alerts, bridges, welcome, backup and reset.
 public sealed partial class MainWindow
 {
     private void DrawSettings(SceneEngine engine)
@@ -18,6 +20,9 @@ public sealed partial class MainWindow
             DrawSafewordKey();
             Theme.MutedWrapped("同时停止场景经验值和兴奋度，并告知附近玩家你已暂停。/corr resume 继续。");
         });
+
+        DrawKeys();
+        DrawFinish();
 
         Theme.CardBox("hud", () =>
         {
@@ -49,6 +54,20 @@ public sealed partial class MainWindow
                 settings.HudDuringScenes = duringScenes;
                 settings.Save();
             }
+            var contact = settings.ShowContact;
+            if (ImGui.Checkbox("在场景卡片上显示你与伙伴的接触状态", ref contact))
+            {
+                settings.ShowContact = contact;
+                settings.Save();
+            }
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("显示进入的部位、深度和速度，数据来自你本机屏幕上的双方骨骼。双方都需要 IVCS 身体骨骼。不会向任何人发送。");
+            var infoBar = settings.ShowInfoBar;
+            if (ImGui.Checkbox("在服务器信息栏显示兴奋度和场景状态", ref infoBar))
+            {
+                settings.ShowInfoBar = infoBar;
+                settings.Save();
+            }
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("不会显示伙伴或动画名称。点击打开本窗口，右键切换 HUD。");
             var always = settings.ShowInCutscenesAndGpose;
             if (ImGui.Checkbox("在过场动画和 GPose 中显示窗口", ref always))
             {
@@ -145,42 +164,93 @@ public sealed partial class MainWindow
         });
     }
 
+    private static readonly (QuickAction Action, string Label)[] KeyRows =
+    [
+        (QuickAction.Climax, "高潮"),
+        (QuickAction.Close, "快到了"),
+        (QuickAction.Hud, "HUD"),
+        (QuickAction.MainWindow, "主窗口"),
+        (QuickAction.ClearScreen, "清除屏幕"),
+    ];
+
+    /// Why the last key wasn't set, or which ones the safeword took.
+    private string? keyNotice;
+
     private void DrawSafewordKey()
     {
-        var ctrl = settings.SafewordCtrl;
-        if (ImGui.Checkbox("Ctrl", ref ctrl))
+        if (DrawCombo("safeword", settings.SafewordCombo(), false) is not { } combo) return;
+        settings.SafewordKey = (VirtualKey)combo.Key;
+        settings.SafewordCtrl = combo.Ctrl;
+        settings.SafewordShift = combo.Shift;
+        settings.SafewordAlt = combo.Alt;
+        var taken = QuickKeys.MakeRoom(settings.Keys, combo);
+        keyNotice = taken.Count == 0 ? null : $"安全词现在使用了这个按键，因此已关闭：{string.Join("、", taken.Select(t => KeyRows.First(r => r.Action == t).Label))}。";
+        settings.Save();
+    }
+
+    private void DrawKeys()
+    {
+        Theme.CardBox("keys", () =>
         {
-            settings.SafewordCtrl = ctrl;
-            settings.Save();
-        }
+            Theme.Heading(FontAwesomeIcon.Keyboard, "快捷按键");
+            Theme.MutedWrapped("每个按键只执行其对应命令一次，输入文字时不会触发。游戏本身也会收到该按键，所以请选择游戏未使用的按键。");
+            foreach (var (action, label) in KeyRows)
+            {
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted(label);
+                ImGui.SameLine(110 * Scale);
+                var current = settings.Keys.GetValueOrDefault(action) ?? new KeyCombo();
+                if (DrawCombo(label, current, true) is not { } combo) continue;
+                keyNotice = QuickKeys.Set(settings.Keys, settings.SafewordCombo(), action, combo);
+                if (keyNotice is null) settings.Save();
+            }
+            if (keyNotice is not null) ImGui.TextColored(Theme.Warning, keyNotice);
+            Theme.MutedWrapped("清除屏幕（/corr clear）会隐藏 Corruption 在你屏幕上的所有绘制内容，方便截图，再次按对应按键即可恢复。场景会继续，其他人仍然能看到你。安全词会恢复显示。若要让其他玩家看不到你，请使用「附近」中的「隐藏我」。");
+        });
+    }
+
+    private void DrawFinish()
+    {
+        Theme.CardBox("finish", () =>
+        {
+            Theme.Heading(FontAwesomeIcon.Heart, "一起结束");
+            var allow = settings.AllowFinishAsks;
+            if (ImGui.Checkbox("允许伙伴请求一起结束", ref allow))
+            {
+                settings.AllowFinishAsks = allow;
+                settings.Save();
+            }
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("请求倒计时");
+            ImGui.SameLine();
+            FinishControls.Seconds(settings);
+            Theme.MutedWrapped("双方都同意后才会开始，任一方都可以取消。");
+        });
+    }
+
+    /// Modifiers and a key. The new combination when it changed, otherwise null.
+    private KeyCombo? DrawCombo(string id, KeyCombo combo, bool optional)
+    {
+        ImGui.PushID(id);
+        var (ctrl, shift, alt, key) = (combo.Ctrl, combo.Shift, combo.Alt, combo.Key);
+        var changed = ImGui.Checkbox("Ctrl", ref ctrl);
         ImGui.SameLine();
-        var shift = settings.SafewordShift;
-        if (ImGui.Checkbox("Shift", ref shift))
-        {
-            settings.SafewordShift = shift;
-            settings.Save();
-        }
+        changed |= ImGui.Checkbox("Shift", ref shift);
         ImGui.SameLine();
-        var alt = settings.SafewordAlt;
-        if (ImGui.Checkbox("Alt", ref alt))
-        {
-            settings.SafewordAlt = alt;
-            settings.Save();
-        }
+        changed |= ImGui.Checkbox("Alt", ref alt);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(130 * Scale);
-        if (ImGui.BeginCombo("按键", settings.SafewordKey.ToString()))
+        if (ImGui.BeginCombo(optional ? "##key" : "按键", combo.IsSet ? ((VirtualKey)combo.Key).ToString() : "无"))
         {
-            foreach (var key in Plugin.KeyState.GetValidVirtualKeys())
+            if (optional && ImGui.Selectable("无", !combo.IsSet)) (key, changed) = (0, true);
+            foreach (var valid in Plugin.KeyState.GetValidVirtualKeys())
             {
-                if (key is VirtualKey.NO_KEY or VirtualKey.CONTROL or VirtualKey.SHIFT or VirtualKey.MENU) continue;
-                if (ImGui.Selectable(key.ToString(), key == settings.SafewordKey))
-                {
-                    settings.SafewordKey = key;
-                    settings.Save();
-                }
+                if (valid is VirtualKey.NO_KEY or VirtualKey.CONTROL or VirtualKey.SHIFT or VirtualKey.MENU) continue;
+                if (ImGui.Selectable(valid.ToString(), (int)valid == combo.Key)) (key, changed) = ((int)valid, true);
             }
             ImGui.EndCombo();
         }
+        ImGui.PopID();
+        return changed ? new KeyCombo { Key = key, Ctrl = ctrl, Shift = shift, Alt = alt } : null;
     }
 }

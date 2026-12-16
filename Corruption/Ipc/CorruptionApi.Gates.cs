@@ -28,7 +28,7 @@ public sealed partial class CorruptionApi
             Of(ApiSnapshots.NoArousal));
         Read<SceneTuple>("Corruption.GetScene", () => Of(Engine is { } e ? ApiSnapshots.Scene(e.Save, e.SelfKey, e.Status, DateTime.UtcNow) : ApiSnapshots.NoScene),
             Of(ApiSnapshots.NoScene));
-        Read<BondTuple>("Corruption.GetBond", () => Of(Engine is { } e ? ApiSnapshots.Bond(e.Save, e.SelfKey, e.Bonds.Level) : ApiSnapshots.NoBond),
+        Read<BondTuple>("Corruption.GetBond", () => Of(Engine is { } e ? ApiSnapshots.Bond(e.Save, e.SelfKey) : ApiSnapshots.NoBond),
             Of(ApiSnapshots.NoBond));
         Read<CycleTuple>("Corruption.GetCycle", () => Of(Cycle()), Of(ApiSnapshots.NoCycle));
         Read<PregnancyTuple>("Corruption.GetPregnancy", () => Of(Engine is { } e ? ApiSnapshots.Pregnancy(e.Save, e.SelfKey, DateTime.UtcNow) : ApiSnapshots.NoPregnancy),
@@ -75,7 +75,7 @@ public sealed partial class CorruptionApi
             ProfileInfo(),
             arousal with { RefractorySeconds = arousal.RefractorySeconds > 0 ? 1 : 0 },
             ApiSnapshots.Scene(s, e.SelfKey, e.Status, now) with { Seconds = 0 },
-            ApiSnapshots.Bond(s, e.SelfKey, e.Bonds.Level),
+            ApiSnapshots.Bond(s, e.SelfKey),
             Cycle() with { NextPhaseUtc = default },
             ApiSnapshots.Pregnancy(s, e.SelfKey, now) with { DaysPregnant = 0 },
             s.Pregnancy.BirthLog.Count,

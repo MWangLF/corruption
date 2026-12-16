@@ -54,8 +54,7 @@ public sealed partial class SceneService
     // Slappy's independent v2 Breed-only path must also fail closed while Cummy owns the event.
     internal bool AllowSlappyBreed(PeerRecord source)
     {
-        CheckSafeword();
-        return !safewordHeld && sampled && !InTransition && sampledTerritory == Plugin.ClientState.TerritoryType
+        return Engine is { IsExcluded: false, Save: { Paused: false, Hidden: false } } && sampled && !InTransition && sampledTerritory == Plugin.ClientState.TerritoryType
             && contentId != 0 && contentId == Plugin.PlayerState.ContentId && Plugin.ObjectTable.LocalPlayer is { } me
             && Engine?.SelfKey == LocalCharacter && Providers() is (CummyPresence.Absent, true) && Find(source, me) is not null;
     }
@@ -70,17 +69,16 @@ public sealed partial class SceneService
         engine.LayerOnPartnerClimax = settings.LayerOnPartnerClimax && EffectiveSource != ExposureSource.Off;
         engine.LayerSelfWhenAlone = settings.LayerSelfWhenAlone && UseCummy;
         engine.UseSlappyExposures = EffectiveSource == ExposureSource.Slappy && engine.Save.PluginConsent.Allowed
-            && !safewordHeld && !engine.Save.Paused && !engine.Save.Hidden && !InTransition;
+            && !engine.IsExcluded && !engine.Save.Paused && !engine.Save.Hidden && !InTransition;
     }
 
     internal string ReportExposure(ExposureEvent e)
     {
-        CheckSafeword();
         if (!sampled || InTransition || sampledTerritory != Plugin.ClientState.TerritoryType
             || Engine is not { } engine || contentId == 0 || Plugin.PlayerState.ContentId != contentId
             || Plugin.ObjectTable.LocalPlayer is not { } me || engine.SelfKey != LocalCharacter) return "unavailable";
         RefreshSource(engine);
-        if (!engine.Save.PluginConsent.Allowed || engine.Save.Paused || engine.Save.Hidden || safewordHeld)
+        if (!engine.Save.PluginConsent.Allowed || engine.Save.Paused || engine.Save.Hidden)
             return ApiOutcomes.NotAllowed;
         if (!engine.UseSlappyExposures) return "ignored";
         if (e.Kind is "layer" or "creampie")

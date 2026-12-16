@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.3.9.3</Version>
+    <Version>0.4.1.1</Version>
     <AssemblyName>CorruptionCompat</AssemblyName>
     <RootNamespace>Corruption</RootNamespace>
     <!-- Manifest fields -->
     <Author>Rayla Petal（中文翻译与插件适配：MWangLF）</Author>
     <Name>Corruption（中文版 · 适配版）</Name>
-    <Punchline>保留 Cummy 联动，支持 Slappy 痕迹、滴落与清理同步（18+）</Punchline>
-    <Description>【适配版 · compat 分支】仅限 18+。基于上游 0.3.9.0，包含中文版的场景升级、目标、称号和羁绊，额外支持 Slappy 的痕迹、滴落和清理同步。自动模式优先使用 Cummy，Cummy 未连接时可由 Slappy 接管。窗口底部显示当前来源。
+    <Punchline>保留 Cummy 联动，适配 Slappy 痕迹与滴落同步（18+）</Punchline>
+    <Description>【适配版 · compat 分支】仅限 18+。基于上游 0.4.1.0，包含多羁绊、接触状态、一起结束、节奏、新目标与成就、玩具动作跟随、快捷按键和服务器信息栏等更新，并保留 Slappy 的痕迹、内射、滴落与清理事件同步。自动模式优先使用 Cummy，Cummy 未连接时可由 Slappy 接管。窗口底部显示当前来源。
 
-输入 /corr，在「设置 → 其他插件」中为当前角色开启授权。再到 /slappy settings 的「通用 → Corruption 联动」开启痕迹和滴落同步。受孕判定需单独授权。
+输入 /corr，在「设置 → 其他插件」中为当前角色开启授权。再到 /slappy settings 的「通用 → Corruption 联动」开启痕迹和滴落同步。受孕判定需单独授权。使用 Slappy 时，“选择高潮落点”和单人叠层由 Cummy 提供，Slappy 接管时自动关闭相关选择界面。
 
 需要 Penumbra、SimpleHeels 和 Lightless 等同步服务。与纯汉化版共用设置和角色进度，请只启用一版。</Description>
     <Tags>nsfw;penumbra;scene;progression;slappy;cummy</Tags>

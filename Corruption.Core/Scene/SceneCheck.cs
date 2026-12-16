@@ -4,7 +4,7 @@ namespace Corruption.Core;
 public enum SceneFailure
 {
     None, NeedsSetup, Paused, Hidden, NoKnownAct, NoPartner, PartnerTooFar, NoPartnerDeclaration, PartnerEmoteMismatch, ExcludedAct,
-    SoloBudgetSpent,
+    SoloBudgetSpent, Lalafell,
 }
 
 /// What the check needs, all as plain values. Declared and Observed belong to the nearest loaded partner.
@@ -71,6 +71,7 @@ public static class SceneCheck
         SceneFailure.PartnerEmoteMismatch => "伙伴播放的不是其声明的动画",
         SceneFailure.ExcludedAct => "此动画已被排除，所以不计入",
         SceneFailure.SoloBudgetSpent => "你今天的单人时长已用完",
+        SceneFailure.Lalafell => "Corruption 不对拉拉菲尔族开放",
         _ => failure.ToString(),
     };
 }

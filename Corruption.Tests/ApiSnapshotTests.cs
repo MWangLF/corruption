@@ -59,7 +59,7 @@ public class ApiSnapshotTests
     [Fact]
     public void NoBond()
     {
-        var bond = ApiSnapshots.Bond(Ready(), Me, 0);
+        var bond = ApiSnapshots.Bond(Ready(), Me);
         Assert.True(bond.Ready);
         Assert.Equal(("", false), (bond.Name, bond.Formed));
     }

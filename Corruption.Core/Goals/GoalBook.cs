@@ -24,6 +24,10 @@ public enum GoalKind
     Licks,
     FullBodyLayers,
     Creampies,
+    ContactSeconds,
+    MouthSeconds,
+    FastSeconds,
+    DeepSeconds,
 }
 
 /// <param name="Eligible">Whether a character can meet this goal now; null for anyone. Checked only when goals are picked.</param>
@@ -83,7 +87,7 @@ public static class GoalCatalog
 
     private static bool Pregnant(CharacterSave s) => s.Pregnancy.Enabled && PregnancyBook.IsConfirmed(s.Pregnancy);
 
-    private static bool TogetherBond(CharacterSave s) => s.BondFormed && BondLevels.LevelOf(s.BondSeconds) >= BondLevels.TogetherLevel;
+    private static bool TogetherBond(CharacterSave s) => BondBook.HighestLevel(s) >= BondLevels.TogetherLevel;
 
     /// Holding at 100 only works by hand: automatic climax fires the moment arousal reaches 100.
     private static bool ClimaxesByHand(CharacterSave s) => s.Setup?.AutoClimax == false;
@@ -93,6 +97,9 @@ public static class GoalCatalog
 
     /// Creampies need Cummy's plugin API 6.
     private static bool HasCummyV6(CharacterSave s) => s.HadCummyV6;
+
+    /// Contact needs bodies with IVCS bones on both sides. Having had some shows this character can.
+    private static bool HadContact(CharacterSave s) => Stat(s, GoalKind.ContactSeconds) > 0;
 
     /// Solo goals only for someone who has played alone, since they need a mod marked "Counts alone".
     private static bool HadSolo(CharacterSave s) => Stat(s, GoalKind.SoloSeconds) > 0;
@@ -117,6 +124,8 @@ public static class GoalCatalog
         new("d_solo15", "在单人场景中累计 15 分钟", GoalKind.SoloSeconds, 15 * 60, 50, HadSolo),
         new("d_lick", "把伙伴舔干净", GoalKind.Licks, 1, 75, HasCummyV5),
         new("d_creampie", "接受一次内射", GoalKind.Creampies, 1, 75, HasCummyV6),
+        new("d_contact10", "在伙伴体内或让伙伴进入你体内累计 10 分钟", GoalKind.ContactSeconds, 10 * 60, 75, HadContact),
+        new("d_mouth5", "进行 5 分钟口交", GoalKind.MouthSeconds, 5 * 60, 75, HadContact),
     ];
 
     public static readonly IReadOnlyList<GoalDef> Weekly =
@@ -137,6 +146,8 @@ public static class GoalCatalog
         new("w_solo120", "在单人场景里花 2 小时", GoalKind.SoloSeconds, 120 * 60, 500, HadSolo),
         new("w_lick", "把伙伴舔干净 5 次", GoalKind.Licks, 5, 450, HasCummyV5),
         new("w_creampie", "接受 5 次内射", GoalKind.Creampies, 5, 450, HasCummyV6),
+        new("w_contact60", "在伙伴体内或让伙伴进入你体内累计 1 小时", GoalKind.ContactSeconds, 60 * 60, 500, HadContact),
+        new("w_fast20", "保持每分钟 60 次抽插达 20 分钟", GoalKind.FastSeconds, 20 * 60, 450, HadContact),
     ];
 
     private static long Stat(CharacterSave save, GoalKind kind)
@@ -164,7 +175,7 @@ public static class GoalCatalog
         new("labour_of_love", "爱的结晶", "分娩", 1000, 1, s => s.Pregnancy.Births),
         new("brood_mother", "育种之母", "生育 3 次", 2500, 3, s => s.Pregnancy.Births),
         new("sire", "播种之父", "当上父亲", 500, 1, s => s.Pregnancy.Fathered),
-        new("soulmates", "灵魂伴侣", "达到羁绊 5 级", 1500, 5, s => s.BondFormed ? BondLevels.LevelOf(s.BondSeconds) : 0),
+        new("soulmates", "灵魂伴侣", "达到羁绊 5 级", 1500, 5, s => BondBook.HighestLevel(s)),
         new("big_spender", "挥金如土", "在商店花掉 3,000 Sins", 500, 3000, s => s.Wallet.SpentTotal),
         new("devout", "虔诚", "连续签到 14 天", 750, 14, s => s.Wallet.CheckInStreak),
 
@@ -202,6 +213,13 @@ public static class GoalCatalog
         new("both_ways", "双向", "让你的阴道和后穴同时滴落", 500, 1, s => s.BothWays),
         new("seconds", "余滴", "在还在滴落时再次被内射", 300, 1, s => s.CreampieRefreshes),
         new("well_bred", "良种", "被 5 个不同的伙伴内射", 750, 5, s => s.CreampiePartners.Count),
+
+        // From contact, read from both bodies' bones. Both partners count it.
+        new("mouthful", "满口", "进行 30 分钟口交", 500, 30 * 60, s => Stat(s, GoalKind.MouthSeconds)),
+        new("balls_deep", "深入到底", "保持 80% 或以上深度累计 30 分钟", 500, 30 * 60, s => Stat(s, GoalKind.DeepSeconds)),
+        new("jackhammer", "打桩机", "保持每分钟 60 次抽插达 1 小时", 750, 60 * 60, s => Stat(s, GoalKind.FastSeconds)),
+        new("inseparable", "如胶似漆", "在伙伴体内或让伙伴进入你体内累计 10 小时", 1500, 10 * 3600, s => Stat(s, GoalKind.ContactSeconds)),
+        new("full_service", "全套服务", "在一个场景中使用阴道、后穴和嘴部", 750, 1, s => s.FullService, Hidden: true),
     ];
 
     public static AchievementDef? FindAchievement(string id) => Achievements.FirstOrDefault(a => a.Id == id);

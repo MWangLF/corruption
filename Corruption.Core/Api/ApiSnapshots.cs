@@ -72,11 +72,14 @@ public static class ApiSnapshots
             status.Watchers, status.SceneStartedUtc is { } started ? Math.Max(0, (now - started).TotalSeconds) : 0);
     }
 
-    public static BondInfo Bond(CharacterSave save, string? selfKey, int level)
+    /// The strongest bond, or the oldest request when none has formed. One bond, as the API had before several.
+    public static BondInfo Bond(CharacterSave save, string? selfKey)
     {
-        if (!IsReady(save, selfKey) || save.BondWith is not { } with) return IsReady(save, selfKey) ? NoBond with { Ready = true } : NoBond;
-        var (name, world) = Split(with);
-        return new BondInfo(true, name, world, save.BondFormed, save.BondFormed ? level : 0);
+        BondBook.Migrate(save);
+        var bond = save.Bonds.OrderByDescending(b => b.Formed).ThenByDescending(b => b.Level).FirstOrDefault();
+        if (!IsReady(save, selfKey) || bond is null) return IsReady(save, selfKey) ? NoBond with { Ready = true } : NoBond;
+        var (name, world) = Split(bond.Key);
+        return new BondInfo(true, name, world, bond.Formed, bond.Level);
     }
 
     /// The chance is what a breeding would have now from this character's side alone: no partner factors. A secret

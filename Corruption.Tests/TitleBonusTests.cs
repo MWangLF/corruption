@@ -236,7 +236,7 @@ public class TitleBonusTests
         var r = Wearing("devoted");
         Bond(r, 0);
         r.Run(11);
-        Assert.Equal(12, r.Save.BondSeconds, 6);
+        Assert.Equal(12, r.Engine.Bonds.EntryFor(r.Bob.Key)!.Seconds, 6);
     }
 
     private static EngineRig ClimaxTogether(string title, int apartSeconds)

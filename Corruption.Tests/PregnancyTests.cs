@@ -557,7 +557,7 @@ public class FatherAndAchievementTests
             case "labour_of_love": save.Pregnancy.Births = 1; break;
             case "brood_mother": save.Pregnancy.Births = 3; break;
             case "sire": save.Pregnancy.Fathered = 1; break;
-            case "soulmates": save.BondFormed = true; save.BondSeconds = 12 * 3600; break;
+            case "soulmates": save.Bonds.Add(new BondEntry { Key = "Bob B@W", Formed = true, Seconds = 12 * 3600 }); break;
             case "big_spender": save.Wallet.SpentTotal = 3000; break;
             default: save.Wallet.CheckInStreak = 14; break;
         }

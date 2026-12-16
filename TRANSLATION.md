@@ -9,13 +9,13 @@
 | `main` | Corruption（中文版） | `Corruption` | [latest](https://github.com/MWangLF/corruption/releases/tag/latest) | `latest.zip` |
 | `compat` | Corruption（中文版 · 适配版） | `CorruptionCompat` | [compat](https://github.com/MWangLF/corruption/releases/tag/compat) | `latest.zip` |
 
-纯汉化版跟随上游稳定版。当前上游基线为 0.3.9.0，已发布的中文版 0.3.9.1 包含字体和共享存档修复，保留该版本以避免降级。后续在上游版本允许时恢复与上游同号。纯汉化版同号修订时，在说明中注明需要手动更新。适配版使用独立、递增的第四段修订号。
+纯汉化版跟随上游稳定版，当前为 **0.4.1.0**。适配版以相同上游版本为基线，并使用独立递增的第四段修订号：当前适配版 **0.4.1.1** 已完成与上游 0.4.1.0 的同步，保留 Slappy 兼容扩展。两版继续共享普通版配置与角色存档。
 
 ## 翻译范围
 
 - 在 `Corruption/Windows/` 核对主窗口、首次引导、设置和悬停提示。同步检查悬浮窗、聊天通知、名牌和插件清单中的文字。
 - 在 `Corruption.Core/` 核对目标、成就、物品、称号、性格及特质的显示名称和说明。保留英文标识符、配置键、格式占位符及富文本控制符。
-- 保留 `/corr` 及其参数、原版 IPC 名称、返回值和 SimpleHeels 的五种标签。更新 `README.en.md` 时使用对应上游版本的原文，中文版安装链接始终指向本仓库。
+- 保留 `/corr` 及其参数、原版 IPC 名称、返回值和 SimpleHeels 的同步标签格式（核心五种，以及新增的羁绊、信号与落点标签）。更新 `README.en.md` 时使用对应上游版本的原文，中文版安装链接始终指向本仓库。
 
 ## 同步与验证
 
@@ -26,6 +26,8 @@
 5. 每个版本只维护自己的固定发布页。同名附件的下载地址由标签区分，分别为 `releases/download/latest/latest.zip` 和 `releases/download/compat/latest.zip`。`compat` 同时是分支名和标签名，操作 Git 时使用 `refs/heads/compat` 或 `refs/tags/compat` 指明目标。每页说明末尾的隐藏注释保存该版本的历史下载次数，请保留。工作流每六小时同步累计下载量，也可手动运行。发布失败时先核对两个分支的文件与工作流日志，再重新运行。历史文件可从对应的 Git 提交取回。
 
 ## 适配版接口
+
+适配版保留 Slappy 兼容接口：`Corruption.ExposureApiVersion` 返回 `1`，`Corruption.ReportExposure` 接收 `layer`、`creampie`、`drip-end`、`clean`、`reset`；自动模式优先 Cummy，仅在确认 Cummy 未运行时由 Slappy 接管。Slappy 接管时“选择高潮落点”和独自叠层等 Cummy 专属交互会自动停用，原有事件同步和受孕判定接口保持兼容。
 
 两版均保留 [Corruption API v2](README.en.md#plugin-api)。只有 `compat` 注册 `Corruption.ExposureApiVersion()` 和 `Corruption.ReportExposure(string json)`。扩展版本为 1，接收 `layer`、`creampie`、`drip-end`、`clean`、`reset`，单个 JSON 最大为 2048 个 UTF-8 字节。调用须在框架线程执行，遵守当前角色的授权、暂停及隐藏状态。
 

@@ -16,6 +16,9 @@ public sealed partial class SceneEngine
             if (useSlappyExposures == value) return;
             useSlappyExposures = value;
             ClearExposures();
+            picker.Reset();
+            landingWait.Clear();
+            soloAim = null;
         }
     }
 
