@@ -9,7 +9,7 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
-        new("0.4.0.1",
+        new("0.4.0.2",
         [
             "Choose where it lands: after you climax in a scene, a picker lets you choose where on your partner, or inside them, within 10 seconds. Their own Cummy lands it, so their blocks still apply. Without a pick it lands where your bodies are, as before, and that's also what happens with a partner on an older version. Alone, you pick a place on yourself. Turn it off in Settings > Cummy.",
         ]),
