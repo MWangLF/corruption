@@ -347,7 +347,7 @@ public class PersonaEffectTests
         r.Save.BondFormed = true;
         r.BobExtra = new ExtraTag(0, BondHashes.Of(r.SelfKey!));
         r.Run(11);
-        Assert.Equal(seconds, r.Save.BondSeconds, 6);
+        Assert.Equal(seconds, r.Engine.Bonds.EntryFor(r.Bob.Key)!.Seconds, 6);
     }
 
     [Theory]

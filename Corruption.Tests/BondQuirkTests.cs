@@ -34,7 +34,7 @@ public class BondQuirkTests
         var r = new EngineRig { Playing = false };
         r.Run(1);
         Assert.Null(r.Engine.RequestBond(r.Bob));
-        Assert.Equal(r.Bob.Key, r.Save.BondWith);
+        Assert.True(r.Engine.Bonds.IsRequesting(r.Bob.Key));
     }
 
     [Fact]
@@ -113,20 +113,21 @@ public class BondQuirkTests
     public void UnbondingAndResetClearTheTime()
     {
         var r = Bonded(5);
-        r.Engine.Unbond();
-        Assert.Equal(0, r.Save.BondSeconds);
-        r.Save.BondSeconds = 100;
+        r.Engine.Unbond(r.Bob.Key);
+        Assert.Empty(r.Save.Bonds);
+        r.Save.Bonds.Add(new BondEntry { Key = r.Bob.Key, Formed = true, Seconds = 100 });
         r.Save.ResetProgress(r.Now);
-        Assert.Equal(0, r.Save.BondSeconds);
+        Assert.Empty(r.Save.Bonds);
     }
 
     [Fact]
     public void ANewBondStartsAtLevelOne()
     {
-        var save = new CharacterSave { BondSeconds = 99999 };
+        var save = new CharacterSave();
         var book = new BondBook(save);
         book.Request("Bob B@W");
-        book.Observe("Alice A@W", [(new PeerRecord { Name = "Bob B", World = "W" }, new ExtraTag(0, BondHashes.Of("Alice A@W")))]);
+        book.EntryFor("Bob B@W")!.Seconds = 99999;
+        book.Observe("Alice A@W", [(new PeerRecord { Name = "Bob B", World = "W" }, new ExtraTag(0, BondHashes.Of("Alice A@W")), null)]);
         Assert.Equal(1, book.Level);
     }
 }

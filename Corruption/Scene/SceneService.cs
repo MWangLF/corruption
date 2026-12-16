@@ -242,6 +242,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         heels.PublishPersona(null);
         heels.PublishSignal(null);
         heels.PublishLanding(null);
+        heels.PublishBonds(null);
         if (id == 0) return;
         cummy.ReadLayerCount();
 
@@ -270,7 +271,7 @@ public sealed class SceneService : IDisposable, IEngineHost
             if (PoseReader.ExclusionOf(pc) != Exclusion.None) continue;
             var player = new PeerRecord { Name = pc.Name.TextValue, World = pc.HomeWorld.Value.Name.ExtractText() };
             nearby.Add((pc.EntityId, new VisiblePlayer(player, distance, PoseReader.Read(pc), tag, heels.ReadExtra(pc.ObjectIndex),
-                heels.ReadBody(pc.ObjectIndex), heels.ReadTitle(pc.ObjectIndex), heels.ReadPersona(pc.ObjectIndex), heels.ReadSignal(pc.ObjectIndex), heels.ReadLanding(pc.ObjectIndex))));
+                heels.ReadBody(pc.ObjectIndex), heels.ReadTitle(pc.ObjectIndex), heels.ReadPersona(pc.ObjectIndex), heels.ReadSignal(pc.ObjectIndex), heels.ReadLanding(pc.ObjectIndex), heels.ReadBonds(pc.ObjectIndex))));
         }
 #if DEBUG
         if (DebugPartnerActive)
@@ -348,6 +349,8 @@ public sealed class SceneService : IDisposable, IEngineHost
     public bool PublishSignalTag(string? value) => heels.PublishSignal(value);
 
     public bool PublishLandingTag(string? value) => heels.PublishLanding(value);
+
+    public bool PublishBondsTag(string? value) => heels.PublishBonds(value);
 
     /// A Not set body chooses its source by what its skeleton shows, as the aim does.
     public bool HasPenisBones()

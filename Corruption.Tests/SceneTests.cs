@@ -90,6 +90,13 @@ public class FakeHost : IEngineHost
 
     public List<string?> SignalTags { get; } = [];
     public List<string?> LandingTags { get; } = [];
+    public List<string?> BondTags { get; } = [];
+
+    public bool PublishBondsTag(string? value)
+    {
+        if (TagsWork) BondTags.Add(value);
+        return TagsWork;
+    }
     public bool PenisBones;
 
     public bool HasPenisBones() => PenisBones;
@@ -235,6 +242,7 @@ public sealed class EngineRig
     public PersonaTag? BobPersona;
     public SignalTag? BobSignal;
     public LandingTag? BobLanding;
+    public BondsTag? BobBonds;
 
     /// Bob's client has the picker and lets each climax land by itself, unless a test says otherwise.
     public bool BobPicks = true;
@@ -271,7 +279,7 @@ public sealed class EngineRig
             // Move a little, as a player would.
             var position = new Vector3((Now - T0).Minutes % 2, 0, 0);
             Engine.Sample(Now, new SceneSample(Playing ? Act : null, Playing ? Act.Pose : null, position,
-                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact));
+                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact));
             Now = Now.AddSeconds(1);
         }
     }

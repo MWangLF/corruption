@@ -37,10 +37,16 @@ public sealed class CharacterSave
     /// Stars from prestiging. Fading never takes them; only a profile reset does.
     public int Prestige { get; set; }
 
-    /// The bond request or bond, as a `Name@World` key. Null when there's neither.
+    /// Bonds and bond requests, oldest first, up to <see cref="BondBook.MaxBonds"/>.
+    public List<BondEntry> Bonds { get; set; } = [];
+
+    /// From before several bonds: the one bond or request, as a `Name@World` key. Read from older saves, moved into
+    /// <see cref="Bonds"/>, and never written again.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public string? BondWith { get; set; }
 
-    /// True once both tags named each other.
+    /// From before several bonds: true once both tags named each other.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool BondFormed { get; set; }
 
     public Wallet Wallet { get; set; } = new();
@@ -123,7 +129,8 @@ public sealed class CharacterSave
     /// Unlocked titles and the equipped one. Prestige keeps them; a reset clears them, bought ones too.
     public TitleSave Titles { get; set; } = new();
 
-    /// Verified scene time with the bonded partner, which sets the bond level.
+    /// From before several bonds: verified scene time with the bonded partner.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public double BondSeconds { get; set; }
 
     /// The chosen look per tier, keyed by tier name. Kept through a reset, since it's a choice rather than progress.
@@ -164,6 +171,7 @@ public sealed class CharacterSave
         BondWith = null;
         BondFormed = false;
         BondSeconds = 0;
+        Bonds.Clear();
         Wallet = new Wallet();
         IndulgenceRank = 0;
         AbsolvedUntilUtc = default;

@@ -23,6 +23,9 @@ public interface IEngineHost
     /// Writes the signal tag, or removes it when null. False when it couldn't be written.
     bool PublishSignalTag(string? value);
 
+    /// Writes the bonds tag, or removes it when null. False when it couldn't be written.
+    bool PublishBondsTag(string? value);
+
     /// Writes the landing tag, or removes it when null. False when it couldn't be written.
     bool PublishLandingTag(string? value);
 
@@ -89,7 +92,7 @@ public interface IEngineHost
 /// last climax lands on someone, null for nothing.
 public readonly record struct VisiblePlayer(PeerRecord Player, double Distance, PoseKey? Pose, PresenceTag Tag, ExtraTag? Extra = null,
     BodyTag? Body = null, string? TitleId = null, PersonaTag? Persona = null, SignalTag? Signal = null,
-    LandingTag? Landing = null);
+    LandingTag? Landing = null, BondsTag? Bonds = null);
 
 /// One second's worth of game state.
 /// <param name="LayersWorn">Cummy layer stages worn, 0 when Cummy can't say.</param>
@@ -268,6 +271,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         personaPublisher.Forget();
         lastSignal = null;
         lastLanding = null;
+        lastBonds = null;
     }
 
     /// A nearby player's body tag, or null when their client has none.
@@ -305,7 +309,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         if (save.Setup is not null)
         {
             UpdatePregnancy(now);
-            if (CravingBook.Roll(save.Pregnancy, now, save.Goals.Seed, save.BondFormed, save.HadCummyV6) is { } craving)
+            if (CravingBook.Roll(save.Pregnancy, now, save.Goals.Seed, Bonds.HasFormedBond, save.HadCummyV6) is { } craving)
                 host.Notify(save.Pregnancy.Unsatisfied
                     ? $"Today you crave: {CravingBook.Describe(craving).ToLowerInvariant()}. You're still unsatisfied from yesterday."
                     : $"Today you crave: {CravingBook.Describe(craving).ToLowerInvariant()}.");
@@ -330,11 +334,9 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         ReadTags(now, sample.Visible);
         LandWaiting(now);
         NoticeFatherhood(sample.SelfKey, sample.Visible);
-        if (Bonds.Observe(sample.SelfKey, sample.Visible.Select(v => (v.Player, v.Extra))) is { } bondNews)
-        {
-            host.Notify(bondNews);
-            host.SaveProgress();
-        }
+        var bondNews = Bonds.Observe(sample.SelfKey, sample.Visible.Select(v => (v.Player, v.Extra, v.Bonds)));
+        foreach (var news in bondNews) host.Notify(news);
+        if (bondNews.Count > 0) host.SaveProgress();
 
         // The partner is the nearest player actually in an act, if one's in range; otherwise whoever is nearest, so the
         // status can say what's missing.
@@ -525,6 +527,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         {
             if (tagPublished && host.PublishTag(null)) tagPublished = false;
             if (extraPublished && host.PublishExtraTag(null)) extraPublished = false;
+            if (bondsPublished && host.PublishBondsTag(null)) bondsPublished = false;
+            lastBonds = null;
             if (bodyPublished && host.PublishBodyTag(null)) bodyPublished = false;
             if (titlePublished && host.PublishTitleTag(null)) titlePublished = false;
             if (personaPublished && host.PublishPersonaTag(null)) personaPublished = false;
@@ -546,6 +550,12 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         {
             if (host.PublishExtraTag(extra.Format())) extraPublished = true;
             else extraPublisher.Forget();
+        }
+        var bonds = Bonds.OwnBondsTag;
+        if (lastBonds != bonds && host.PublishBondsTag(bonds.Format()))
+        {
+            lastBonds = bonds;
+            bondsPublished = true;
         }
         if (bodyPublisher.Update(OwnBodyAt(now)) is { } body)
         {
@@ -735,8 +745,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     private double PersonaTickFactor(PeerRecord? partner, Modifiers mods)
     {
         // Alone isn't time away from the bond, and has no one to have chemistry with.
-        var awayFromBond = partner is not null && save.BondFormed && save.BondWith is { } bond
-                           && !string.Equals(bond, partner.Key, StringComparison.OrdinalIgnoreCase);
+        var awayFromBond = partner is not null && Bonds.HasFormedBond && !Bonds.IsBondedWith(partner.Key);
         return mods.PersonaTickXp
                * (watchers == 0 ? mods.QuietTickXp : 1)
                * (awayFromBond ? mods.AwayFromBondTickXp : 1)
@@ -872,9 +881,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     private void GrowBond(PeerRecord partner)
     {
         if (!Bonds.PaysWith(partner.Key)) return;
-        var before = Bonds.Level;
-        save.BondSeconds += balance.TickSeconds * ModifierBook.For(save).BondTime;
-        var after = Bonds.Level;
+        if (Bonds.AddSeconds(partner.Key, balance.TickSeconds * ModifierBook.For(save).BondTime) is not var (before, after)) return;
         if (after > before)
         {
             host.Notify($"Your bond with {partner.Name} reached level {after}. {BondLevels.QuirkOf(after)}.");
@@ -1039,8 +1046,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         var mods = ModifierBook.For(save);
         GiveXp((offer.AtHole ? AftercareRules.CreampieLickXp : AftercareRules.LickXp) * mods.LickXp);
         goals.Record(GoalKind.Licks);
-        if (save.BondFormed && string.Equals(save.BondWith, offer.Partner.Key, StringComparison.OrdinalIgnoreCase))
-            save.BondSeconds += AftercareRules.LickBondSeconds;
+        Bonds.AddSeconds(offer.Partner.Key, AftercareRules.LickBondSeconds);
         var done = offer.AtHole ? $"You licked your creampie out of {offer.Partner.Name}." : $"You licked {offer.Partner.Name} clean.";
         lickOffer = offer with { State = LickState.Paid, Message = done };
         host.Notify(done);
@@ -1317,6 +1323,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     private readonly LandingWait landingWait = new();
     private readonly Dictionary<string, LandingTag> landings = new(StringComparer.OrdinalIgnoreCase);
     private bool landingPublished;
+    private bool bondsPublished;
+    private BondsTag? lastBonds;
     private LandingTag? lastLanding;
 
     /// A solo climax's own aim, measured at the climax, for when the picker closes.
@@ -1872,11 +1880,10 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         return null;
     }
 
-    public void Unbond()
+    /// Ends the bond with this player, or withdraws the request to them.
+    public void Unbond(string playerKey)
     {
-        if (save.BondWith is null) return;
-        Bonds.Unbond();
-        host.SaveProgress();
+        if (Bonds.Unbond(playerKey)) host.SaveProgress();
     }
 
     public void ResetProgress(DateTime now)

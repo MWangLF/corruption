@@ -103,10 +103,10 @@ public class AftercareTests
         var r = ClimaxedWithBob();
         r.Save.BondWith = r.Bob.Key;
         r.Save.BondFormed = true;
-        var before = r.Save.BondSeconds;
+        var before = r.Engine.Bonds.EntryFor(r.Bob.Key)!.Seconds;
         r.Engine.TryLickClean(r.Now);
         r.Engine.LickAnswered("Bob B", "W", "licked");
-        Assert.Equal(before + 60, r.Save.BondSeconds);
+        Assert.Equal(before + 60, r.Engine.Bonds.EntryFor(r.Bob.Key)!.Seconds);
     }
 
     [Fact]

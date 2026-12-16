@@ -123,42 +123,47 @@ public sealed partial class MainWindow
 
     private static string NameOf(string key) => key.Split('@')[0];
 
-    /// The bond or request, even when they aren't nearby.
+    /// Every bond and request, even when they aren't nearby. Each levels on its own.
     private void DrawBondCard(SceneEngine engine)
     {
-        var save = engine.Save;
-        if (save.BondWith is not { } with) return;
+        var entries = engine.Bonds.Entries;
+        if (entries.Count == 0) return;
 
         Theme.CardBox("bond", () =>
         {
-            Theme.Icon(FontAwesomeIcon.Link, Theme.Pink);
-            ImGui.SameLine();
-            ImGui.AlignTextToFramePadding();
-            var level = engine.Bonds.Level;
-            if (save.BondFormed) ImGui.TextColored(Theme.PinkSoft, $"Bonded with {NameOf(with)}");
-            else ImGui.TextUnformatted($"Waiting for {NameOf(with)} to bond back");
-            if (save.BondFormed)
+            Theme.Heading(FontAwesomeIcon.Link, $"Bonds ({entries.Count}/{BondBook.MaxBonds})");
+            foreach (var bond in entries.ToList())
             {
-                ImGui.SameLine();
-                Theme.Pill($"Bond level {level}", Theme.Pink);
+                ImGui.PushID(bond.Key);
+                ImGui.AlignTextToFramePadding();
+                if (bond.Formed)
+                {
+                    ImGui.TextColored(Theme.PinkSoft, NameOf(bond.Key));
+                    ImGui.SameLine();
+                    Theme.Pill($"Bond level {bond.Level}", Theme.Pink);
+                }
+                else ImGui.TextUnformatted($"Waiting for {NameOf(bond.Key)} to bond back");
+                var label = bond.Formed ? "Unbond" : "Withdraw";
+                Theme.AlignRight(Theme.IconButtonWidth(FontAwesomeIcon.Unlink, label));
+                if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Unlink, label)) engine.Unbond(bond.Key);
+                if (bond.Formed)
+                {
+                    for (var unlocked = 1; unlocked <= bond.Level; unlocked++)
+                    {
+                        Theme.Icon(FontAwesomeIcon.Heart, Theme.Pink);
+                        ImGui.SameLine();
+                        ImGui.TextUnformatted(BondLevels.QuirkOf(unlocked));
+                    }
+                    if (BondLevels.UntilNext(bond.Seconds) is { } next)
+                    {
+                        Theme.Icon(FontAwesomeIcon.Lock, Theme.Faint);
+                        ImGui.SameLine();
+                        Theme.MutedWrapped($"Level {bond.Level + 1} in {ProfileTimers.Describe(next)} of scenes together: {BondLevels.QuirkOf(bond.Level + 1)}");
+                    }
+                }
+                ImGui.PopID();
             }
-            var label = save.BondFormed ? "Unbond" : "Withdraw";
-            Theme.AlignRight(Theme.IconButtonWidth(FontAwesomeIcon.Unlink, label));
-            if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Unlink, label)) engine.Unbond();
-            if (!save.BondFormed) return;
-
-            for (var unlocked = 1; unlocked <= level; unlocked++)
-            {
-                Theme.Icon(FontAwesomeIcon.Heart, Theme.Pink);
-                ImGui.SameLine();
-                ImGui.TextUnformatted(BondLevels.QuirkOf(unlocked));
-            }
-            if (BondLevels.UntilNext(save.BondSeconds) is { } next)
-            {
-                Theme.Icon(FontAwesomeIcon.Lock, Theme.Faint);
-                ImGui.SameLine();
-                Theme.MutedWrapped($"Level {level + 1} in {ProfileTimers.Describe(next)} of scenes together: {BondLevels.QuirkOf(level + 1)}");
-            }
+            Theme.MutedWrapped("Each bond levels with your time together, and its quirks only apply with that partner.");
         }, stripe: Theme.Pink);
     }
 
@@ -183,6 +188,11 @@ public sealed partial class MainWindow
         {
             ImGui.TextColored(Theme.PinkSoft, "Wants to bond with you");
             ImGui.SameLine();
+        }
+        if (bonds.IsFull)
+        {
+            Theme.MutedText($"You have {BondBook.MaxBonds} bonds and requests");
+            return;
         }
         if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Link, wants ? $"Bond back##{key}" : $"Bond##{key}")
             && engine.RequestBond(nearby.Player) is { } refusal)
@@ -602,7 +612,8 @@ public sealed partial class MainWindow
             extra = tag;
         }
         scene.DebugExtra = extra;
-        Theme.MutedText($"Bond: {engine.Save.BondWith ?? "none"}{(engine.Save.BondFormed ? " (formed)" : "")}; layers worn {engine.LayersWorn}");
+        var bondList = string.Join(", ", engine.Bonds.Entries.Select(b => $"{b.Key}{(b.Formed ? $" (level {b.Level})" : " (asked)")}"));
+        Theme.MutedText($"Bonds: {(bondList.Length == 0 ? "none" : bondList)}; layers worn {engine.LayersWorn}");
 
         var breeds = scene.DebugBody is { CanBreed: true };
         if (ImGui.Checkbox("Simulated player can breed", ref breeds))

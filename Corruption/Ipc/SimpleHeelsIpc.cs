@@ -43,6 +43,7 @@ public sealed class SimpleHeelsIpc : IDisposable
         PublishPersona(null);
         PublishSignal(null);
         PublishLanding(null);
+        PublishBonds(null);
     }
 
     private void OnPluginsChanged(IActivePluginsChangedEventArgs args) => Refresh();
@@ -78,6 +79,17 @@ public sealed class SimpleHeelsIpc : IDisposable
     {
         if (!IsAvailable) return null;
         try { return SignalTag.Parse(getTag.InvokeFunc(objectIndex, SignalTag.Key)); }
+        catch { return null; }
+    }
+
+    /// Writes everyone the local player's bonds and requests name, or removes it when null.
+    public bool PublishBonds(string? value) => Write(BondsTag.Key, value);
+
+    /// Another player's bonds tag, or null when they have none.
+    public BondsTag? ReadBonds(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return BondsTag.Parse(getTag.InvokeFunc(objectIndex, BondsTag.Key)); }
         catch { return null; }
     }
 

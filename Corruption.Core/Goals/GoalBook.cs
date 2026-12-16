@@ -87,7 +87,7 @@ public static class GoalCatalog
 
     private static bool Pregnant(CharacterSave s) => s.Pregnancy.Enabled && PregnancyBook.IsConfirmed(s.Pregnancy);
 
-    private static bool TogetherBond(CharacterSave s) => s.BondFormed && BondLevels.LevelOf(s.BondSeconds) >= BondLevels.TogetherLevel;
+    private static bool TogetherBond(CharacterSave s) => BondBook.HighestLevel(s) >= BondLevels.TogetherLevel;
 
     /// Holding at 100 only works by hand: automatic climax fires the moment arousal reaches 100.
     private static bool ClimaxesByHand(CharacterSave s) => s.Setup?.AutoClimax == false;
@@ -175,7 +175,7 @@ public static class GoalCatalog
         new("labour_of_love", "Labour of Love", "Give birth", 1000, 1, s => s.Pregnancy.Births),
         new("brood_mother", "Brood Mother", "Give birth 3 times", 2500, 3, s => s.Pregnancy.Births),
         new("sire", "Sire", "Father a child", 500, 1, s => s.Pregnancy.Fathered),
-        new("soulmates", "Soulmates", "Reach bond level 5", 1500, 5, s => s.BondFormed ? BondLevels.LevelOf(s.BondSeconds) : 0),
+        new("soulmates", "Soulmates", "Reach bond level 5", 1500, 5, s => BondBook.HighestLevel(s)),
         new("big_spender", "Big Spender", "Spend 3,000 Sins in the shop", 500, 3000, s => s.Wallet.SpentTotal),
         new("devout", "Devout", "Check in 14 days in a row", 750, 14, s => s.Wallet.CheckInStreak),
 

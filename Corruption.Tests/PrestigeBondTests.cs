@@ -243,8 +243,16 @@ public class BondTests
     private const string Me = "Alice A@W";
     private static readonly PeerRecord Bob = new() { Name = "Bob B", World = "W" };
     private static readonly PeerRecord Carol = new() { Name = "Carol C", World = "W" };
+    private static readonly PeerRecord Dan = new() { Name = "Dan D", World = "W" };
+    private static readonly PeerRecord Eve = new() { Name = "Eve E", World = "W" };
 
-    private static (PeerRecord, ExtraTag?) Naming(PeerRecord who, string? target) => (who, new ExtraTag(0, target is null ? null : BondHashes.Of(target)));
+    /// A client from before several bonds: only the extra tag's one hash.
+    private static (PeerRecord, ExtraTag?, BondsTag?) Naming(PeerRecord who, string? target)
+        => (who, new ExtraTag(0, target is null ? null : BondHashes.Of(target)), null);
+
+    /// A client with several bonds: the extra tag names the first, the bonds tag all of them.
+    private static (PeerRecord, ExtraTag?, BondsTag?) NamingAll(PeerRecord who, params string[] targets)
+        => (who, new ExtraTag(0, targets.Length == 0 ? null : BondHashes.Of(targets[0])), new BondsTag(targets.Select(BondHashes.Of).ToList()));
 
     private static (CharacterSave, BondBook) Book()
     {
@@ -252,25 +260,30 @@ public class BondTests
         return (save, new BondBook(save));
     }
 
+    private static void Bond(BondBook book, PeerRecord who)
+    {
+        book.Request(who.Key);
+        book.Observe(Me, [NamingAll(who, Me)]);
+    }
+
     [Fact]
     public void RequestingNamesThem()
     {
-        var (save, book) = Book();
+        var (_, book) = Book();
         Assert.Null(book.Request(Bob.Key));
-        Assert.Equal(Bob.Key, save.BondWith);
-        Assert.False(save.BondFormed);
-        Assert.Equal(BondHashes.Of(Bob.Key), book.OwnTagHash);
         Assert.True(book.IsRequesting(Bob.Key));
+        Assert.Equal(BondHashes.Of(Bob.Key), book.OwnTagHash);
+        Assert.Equal([BondHashes.Of(Bob.Key)], book.OwnBondsTag.Hashes);
     }
 
     [Fact]
     public void FormsWhenTheyNameMe()
     {
-        var (save, book) = Book();
+        var (_, book) = Book();
         book.Request(Bob.Key);
         var news = book.Observe(Me, [Naming(Bob, Me)]);
-        Assert.True(save.BondFormed);
-        Assert.Contains("bonded", news);
+        Assert.True(book.IsBondedWith(Bob.Key));
+        Assert.Contains("bonded", Assert.Single(news));
         Assert.True(book.PaysWith(Bob.Key));
     }
 
@@ -278,71 +291,137 @@ public class BondTests
     public void TheirRequestShowsAsWantsToBond()
     {
         var (save, book) = Book();
-        Assert.Null(book.Observe(Me, [Naming(Bob, Me)]));
+        Assert.Empty(book.Observe(Me, [Naming(Bob, Me)]));
         Assert.Contains(Bob.Key, book.WantsToBond);
-        Assert.Null(save.BondWith);
+        Assert.Empty(save.Bonds);
     }
 
     [Fact]
     public void EndsWhenTheyNameNobody()
     {
         var (save, book) = Book();
-        save.BondWith = Bob.Key;
-        save.BondFormed = true;
-        var news = book.Observe(Me, [Naming(Bob, null)]);
-        Assert.Null(save.BondWith);
-        Assert.False(save.BondFormed);
-        Assert.Contains("ended", news);
+        Bond(book, Bob);
+        Assert.Contains("ended", Assert.Single(book.Observe(Me, [Naming(Bob, null)])));
+        Assert.Empty(save.Bonds);
     }
 
     [Fact]
     public void EndsWhenTheyNameSomeoneElse()
     {
         var (save, book) = Book();
-        save.BondWith = Bob.Key;
-        save.BondFormed = true;
+        Bond(book, Bob);
         book.Observe(Me, [Naming(Bob, Carol.Key)]);
-        Assert.Null(save.BondWith);
+        Assert.Empty(save.Bonds);
     }
 
     [Fact]
     public void WaitingRequestSurvivesThemNamingSomeoneElse()
     {
-        var (save, book) = Book();
+        var (_, book) = Book();
         book.Request(Bob.Key);
-        Assert.Null(book.Observe(Me, [Naming(Bob, Carol.Key)]));
-        Assert.Equal(Bob.Key, save.BondWith);
-        Assert.False(save.BondFormed);
+        Assert.Empty(book.Observe(Me, [Naming(Bob, Carol.Key)]));
+        Assert.True(book.IsRequesting(Bob.Key));
     }
 
     [Fact]
     public void OldClientsWithoutExtraTagChangeNothing()
     {
-        var (save, book) = Book();
-        save.BondWith = Bob.Key;
-        save.BondFormed = true;
-        book.Observe(Me, [(Bob, null)]);
-        Assert.True(save.BondFormed);
+        var (_, book) = Book();
+        Bond(book, Bob);
+        book.Observe(Me, [(Bob, null, null)]);
+        Assert.True(book.IsBondedWith(Bob.Key));
         Assert.False(book.PaysWith(Bob.Key));
     }
 
     [Fact]
-    public void AskingSomeoneElseReplacesTheRequest()
+    public void UpToThreeBondsAndRequests()
     {
         var (save, book) = Book();
-        book.Request(Bob.Key);
-        book.Request(Carol.Key);
-        Assert.Equal(Carol.Key, save.BondWith);
+        Bond(book, Bob);
+        Bond(book, Carol);
+        Assert.Null(book.Request(Dan.Key));
+        Assert.True(book.IsFull);
+        Assert.Contains("up to 3", book.Request(Eve.Key));
+        Assert.Equal([Bob.Key, Carol.Key, Dan.Key], save.Bonds.Select(b => b.Key));
+        book.Unbond(Dan.Key);
+        Assert.Null(book.Request(Eve.Key));
     }
 
     [Fact]
-    public void FormedBondHasToEndFirst()
+    public void ASecondBondKeepsTheFirst()
     {
-        var (save, book) = Book();
-        save.BondWith = Bob.Key;
-        save.BondFormed = true;
-        Assert.Contains("Unbond", book.Request(Carol.Key));
-        Assert.Equal(Bob.Key, save.BondWith);
+        var (_, book) = Book();
+        Bond(book, Bob);
+        Bond(book, Carol);
+        Assert.Empty(book.Observe(Me, [NamingAll(Bob, Me, "Zed Z@W"), NamingAll(Carol, "Zed Z@W", Me)]));
+        Assert.True(book.PaysWith(Bob.Key));
+        Assert.True(book.PaysWith(Carol.Key));
+    }
+
+    [Fact]
+    public void EachBondLevelsOnItsOwn()
+    {
+        var (_, book) = Book();
+        Bond(book, Bob);
+        Bond(book, Carol);
+        book.Observe(Me, [NamingAll(Bob, Me), NamingAll(Carol, Me)]);
+        Assert.Equal((1, 3), book.AddSeconds(Bob.Key, 3 * 3600));
+        Assert.Equal(3, book.LevelWith(Bob.Key));
+        Assert.Equal(1, book.LevelWith(Carol.Key));
+        Assert.Equal(3, book.Level);
+        Assert.Null(book.AddSeconds(Dan.Key, 60));
+    }
+
+    [Fact]
+    public void UnbondingOneLeavesTheOthers()
+    {
+        var (_, book) = Book();
+        Bond(book, Bob);
+        Bond(book, Carol);
+        Assert.True(book.Unbond(Bob.Key));
+        Assert.False(book.IsBondedWith(Bob.Key));
+        Assert.True(book.IsBondedWith(Carol.Key));
+        Assert.Equal(BondHashes.Of(Carol.Key), book.OwnTagHash);
+    }
+
+    [Fact]
+    public void AnOldSavesBondBecomesTheFirst()
+    {
+        var save = new CharacterSave { BondWith = Bob.Key, BondFormed = true, BondSeconds = 7200 };
+        var book = new BondBook(save);
+        var bond = Assert.Single(book.Entries);
+        Assert.Equal((Bob.Key, true, 2), (bond.Key, bond.Formed, bond.Level));
+        Assert.Null(save.BondWith);
+        Assert.DoesNotContain("BondWith", JsonStore.Serialize(save));
+    }
+
+    [Theory]
+    [InlineData("B1|-")]
+    [InlineData("B1|0123abcd")]
+    [InlineData("B1|0123abcd,89abcdef,00000000")]
+    public void TheBondsTagRoundTrips(string text) => Assert.Equal(text, BondsTag.Parse(text)!.Value.Format());
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("B2|0123abcd")]
+    [InlineData("B1|nothash!")]
+    [InlineData("B1|0123abcd,89abcdef,00000000,11111111")]
+    [InlineData("B1|0123abcd|x")]
+    public void AnythingElseIsNotABondsTag(string? text) => Assert.Null(BondsTag.Parse(text));
+
+    [Fact]
+    public void ScenesGrowOnlyThatPartnersBond()
+    {
+        var r = new EngineRig();
+        r.Save.Bonds.Add(new BondEntry { Key = "Carol C@W", Formed = true });
+        r.Save.Bonds.Add(new BondEntry { Key = r.Bob.Key, Formed = true });
+        r.BobBonds = new BondsTag([BondHashes.Of("Dan D@W"), BondHashes.Of(r.SelfKey!)]);
+        r.BobExtra = new ExtraTag(0, BondHashes.Of("Dan D@W"));
+        r.Run(21);
+        Assert.True(r.Engine.Bonds.PaysWith(r.Bob.Key));
+        Assert.True(r.Engine.Bonds.EntryFor(r.Bob.Key)!.Seconds > 0);
+        Assert.Equal(0, r.Engine.Bonds.EntryFor("Carol C@W")!.Seconds);
+        Assert.Equal(2, r.Save.Bonds.Count);
     }
 
     [Fact]
@@ -355,12 +434,14 @@ public class BondTests
         Assert.Null(r.Engine.RequestBond(r.Bob));
         r.Run(1);
         Assert.Equal($"E1|0|{BondHashes.Of(r.Bob.Key)}", r.Host.ExtraTags[^1]);
+        Assert.Equal($"B1|{BondHashes.Of(r.Bob.Key)}", r.Host.BondTags[^1]);
         r.BobExtra = new ExtraTag(0, BondHashes.Of(r.SelfKey!));
         r.Run(1);
-        Assert.True(r.Save.BondFormed);
-        r.Engine.Unbond();
+        Assert.True(r.Engine.Bonds.IsBondedWith(r.Bob.Key));
+        r.Engine.Unbond(r.Bob.Key);
         r.Run(1);
         Assert.Equal("E1|0|-", r.Host.ExtraTags[^1]);
+        Assert.Equal("B1|-", r.Host.BondTags[^1]);
     }
 }
 
