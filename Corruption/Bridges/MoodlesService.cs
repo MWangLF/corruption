@@ -38,6 +38,7 @@ public sealed class MoodlesService
         [MoodleKind.Unsatisfied] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000a"),
         [MoodleKind.Recovering] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000b"),
         [MoodleKind.Dripping] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000c"),
+        [MoodleKind.Lactating] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000d"),
     };
 
     /// Game statuses whose icons fit, in order of preference, looked up by English name.
@@ -54,6 +55,7 @@ public sealed class MoodlesService
         [MoodleKind.Craving] = ["Hungry", "Food Craving", "Haste"],
         [MoodleKind.Unsatisfied] = ["Weakness", "Heavy", "Slow"],
         [MoodleKind.Recovering] = ["Regen", "Rest", "Well Fed"],
+        [MoodleKind.Lactating] = ["Well Fed", "Regen", "Protect"],
         [MoodleKind.Dripping] = ["Dropsy", "Soaked", "Wet", "Doused", "Water Resistance Down", "Sludge"],
     };
 
@@ -219,6 +221,9 @@ public sealed class MoodlesService
             MoodleKind.Craving => ("Craving", "Craving something only a scene can give.", Special),
             MoodleKind.Unsatisfied => ("Unsatisfied", "Yesterday's craving went unmet.", Negative),
             MoodleKind.Dripping => AsSpecial(CumStatusText.Creampie(level)),
+            MoodleKind.Lactating => level >= MoodlesPlan.MilkFull
+                ? ("Full of milk", "Their chest is full and waiting to be milked.", Special)
+                : ("Lactating", "They're giving milk after a birth.", Positive),
             _ => ("Recovering", "Recovering after giving birth.", Positive),
         };
         return (TupleVersion, Ids[kind], icon ?? IconFor(kind), title, description, "", -1L, type, 1, 0, 0u, Guid.Empty, 0,

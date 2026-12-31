@@ -107,6 +107,27 @@ public sealed class CharacterSave
     public int HeadToToe { get; set; }
     public int Glazed { get; set; }
 
+    /// Climaxes that released an edge charge, those that released a full one, and the best released, 0 to 1.
+    public int ChargedClimaxes { get; set; }
+    public int FullChargeClimaxes { get; set; }
+    public double BestCharge { get; set; }
+
+    /// The most participants in one scene, and climaxes credited from participants other than the partner.
+    public int PeakGroup { get; set; }
+    public int GroupClimaxes { get; set; }
+
+    /// Shared moments, the most others in one, and when one last paid.
+    public int SharedMoments { get; set; }
+    public int PeakShared { get; set; }
+    public DateTime LastSharedPaidUtc { get; set; }
+
+    /// Time in the audience of performers on stage: in all, the UTC day it's counted for and that day's seconds, and
+    /// hashes of the performers watched, so no names are kept.
+    public double AudienceSeconds { get; set; }
+    public DateTime AudienceDayUtc { get; set; }
+    public double AudienceSecondsToday { get; set; }
+    public HashSet<string> Performers { get; set; } = [];
+
     /// Verified seconds of scenes left before a Hypersexual character stops being Pent Up. 0 when they aren't.
     public double PentUpSecondsLeft { get; set; }
 
@@ -160,6 +181,18 @@ public sealed class CharacterSave
         SoloSecondsToday = 0;
         SoloBonusSecondsToday = 0;
         CaughtInTheAct = 0;
+        ChargedClimaxes = 0;
+        PeakGroup = 0;
+        GroupClimaxes = 0;
+        SharedMoments = 0;
+        PeakShared = 0;
+        LastSharedPaidUtc = default;
+        AudienceSeconds = 0;
+        AudienceDayUtc = default;
+        AudienceSecondsToday = 0;
+        Performers.Clear();
+        FullChargeClimaxes = 0;
+        BestCharge = 0;
         HeadToToe = 0;
         Glazed = 0;
         BothWays = 0;

@@ -37,7 +37,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private const string CommandName = "/corr";
 
-    private const string Usage = "/corr, /corr hud, /corr climax, /corr close, /corr together, /corr plate, /corr hide, /corr clear, /corr pause, /corr resume, /corr prestige, /corr changelog";
+    private const string Usage = "/corr, /corr hud, /corr climax, /corr close, /corr together, /corr stage, /corr milk, /corr plate, /corr hide, /corr clear, /corr pause, /corr resume, /corr prestige, /corr changelog, /corr tour";
 
     private readonly WindowSystem windows = new("Corruption");
     private readonly Settings settings;
@@ -45,6 +45,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SimpleHeelsIpc heels;
     private readonly CummyBridge cummy;
     private readonly SlappyBridge slappy;
+    private readonly TourService tour;
     private readonly BridgeHub bridges;
     private readonly PlateRenderer plateRenderer;
     private readonly SceneService scene;
@@ -92,7 +93,13 @@ public sealed class Plugin : IDalamudPlugin
 
         mainWindow = new MainWindow(settings, balance, scene, acts, penumbra, heels, cummy, slappy, bridges, plateRenderer, detector, popup);
         windows.AddWindow(mainWindow);
-        var welcome = new WelcomeWindow(settings, scene, balance, cummy, slappy, bridges, () => mainWindow.IsOpen = true);
+        tour = new TourService(settings, mainWindow, () => scene.Engine is { IsExcluded: false, Save.Setup: not null });
+        var welcome = new WelcomeWindow(settings, scene, balance, cummy, slappy, bridges, () =>
+        {
+            mainWindow.IsOpen = true;
+            // Right after setup is when the window is new: the tour starts by itself, once.
+            tour.StartIfUnseen();
+        });
         windows.AddWindow(welcome);
         mainWindow.OpenWelcome = welcome.Show;
         changelog = new ChangelogWindow(settings, slappy);
@@ -125,6 +132,7 @@ public sealed class Plugin : IDalamudPlugin
         scene.Dispose();
         bridges.Dispose();
         plateRenderer.Dispose();
+        tour.Dispose();
         cummy.Dispose();
         heels.Dispose();
         penumbra.Dispose();
@@ -140,6 +148,7 @@ public sealed class Plugin : IDalamudPlugin
         }
         using var theme = Theme.Push();
         windows.Draw();
+        tour.Draw();
     }
 
     internal static void ApplyUiHide(Settings settings)
@@ -250,6 +259,17 @@ public sealed class Plugin : IDalamudPlugin
             case "together":
                 Together(space < 0 ? "" : words[(space + 1)..].Trim());
                 break;
+            case "stage":
+                if (scene.Engine is { } onStage) Notifier.Info(onStage.ToggleStage());
+                break;
+            case "milk":
+                // With a player targeted who has milk it's them; otherwise your own.
+                if (scene.Engine is { } milked
+                    && (scene.TargetPeer() is { } other && milked.KinOf(other) is { Milk: > KinTag.MilkNone }
+                        ? milked.MilkOther(DateTime.UtcNow, other)
+                        : milked.MilkByHand(DateTime.UtcNow)) is { } why)
+                    Notifier.Info(why);
+                break;
             case "clear":
                 scene.ScreenCleared = !scene.ScreenCleared;
                 break;
@@ -269,6 +289,9 @@ public sealed class Plugin : IDalamudPlugin
                 break;
             case "resume":
                 scene.Engine?.Resume();
+                break;
+            case "tour":
+                tour.Start();
                 break;
             case "changelog":
                 changelog.ShowAll();

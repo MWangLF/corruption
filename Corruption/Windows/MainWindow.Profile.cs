@@ -141,6 +141,7 @@ public sealed partial class MainWindow
         Bonus("Your tier", factors.Level, Theme.Violet);
         Bonus("Partner's tier", factors.Partner, Theme.PinkSoft);
         Bonus(status.Watchers == 1 ? "1 watcher" : $"{status.Watchers} watchers", factors.Watchers, Theme.Pink);
+        Bonus($"Group of {engine.GroupSize}", factors.Group, Theme.PinkSoft);
         Bonus($"{save.StreakDays} day streak", factors.Streak, Theme.Good);
         Bonus("Bonded", factors.Bonded, Theme.Pink);
         var layers = engine.LayersWorn == 1 ? "1 layer" : $"{engine.LayersWorn} layers";
@@ -240,8 +241,8 @@ public sealed partial class MainWindow
             var climax = setup.AutoClimax ? 0 : 1;
             if (Theme.Choice("profileClimax", ["Automatic at 100", "By hand only"], ref climax)) engine.SetAutoClimax(climax == 0);
             Theme.MutedWrapped(setup.AutoClimax
-                ? "You climax when arousal reaches 100, or earlier with /corr climax."
-                : "Only /corr climax does it, from 70 arousal. Arousal holds at 100 until you do, which edging goals need.");
+                ? "You climax when arousal reaches 100, or earlier with /corr climax. This never builds an edge charge."
+                : "Only /corr climax does it, from 70 arousal. Arousal holds at 100 until you do, which edging goals need. Holding at 90 or more in a scene builds an edge charge: up to double XP on your next climax after five minutes.");
 
             ImGui.AlignTextToFramePadding();
             Theme.MutedText("Arousal gain");

@@ -142,7 +142,7 @@ public sealed class SceneService : IDisposable, IEngineHost
         {
             contact.Update(now, current);
             // The heart is only asked while a scene, or a creampie still counted from one, depends on it.
-            slappy.Update(now, !current.CummyInUse && (current.Status.State != SceneState.Idle || current.SlappyFilledHoles.Count > 0 || slappyLinked));
+            slappy.Update(now, current.SlappyChosen && (current.Status.State != SceneState.Idle || current.SlappyFilledHoles.Count > 0 || slappyLinked));
             bridges.UpdateToys(now, current, contact.State);
         }
         if (now < nextSample) return;
@@ -167,18 +167,19 @@ public sealed class SceneService : IDisposable, IEngineHost
             engine.StartSlappyLinks = settings.StartSlappyLinks;
             engine.CountSlappyLinks = settings.CountSlappyLinks;
             // With Cummy chosen, Slappy's links aren't read at all.
-            var links = engine.CummyInUse ? [] : SlappyLinks(me);
+            var links = engine.SlappyChosen ? SlappyLinks(me) : [];
             slappyLinked = links.Count > 0;
             engine.TakePussyCreampies = settings.TakePussyCreampies;
             engine.TakeAssCreampies = settings.TakeAssCreampies;
             engine.Sample(now, new SceneSample(act, pose, me.Position, Nearby, CountWatchers(me, engine.Status.Partner),
                 cummy.LayerCount, self, detector.Excluded,
                 cummy.HasV5 ? cummy.Stages : null, cummy.HasV5 ? cummy.Blocked : null, cummy.HasV5 ? cummy.PartSizes : null,
-                cummy.HasV6 ? cummy.Creampies : null, PoseReader.ExclusionOf(me), contact.State, slappy.Heart, links));
+                cummy.HasV6 ? cummy.Creampies : null, PoseReader.ExclusionOf(me), contact.State, slappy.Heart, links, performer));
             contact.PartnerId = engine.IsVerified && engine.Status.Partner is { } partner
                 ? labelled.FirstOrDefault(l => l.Player.Player.Key == partner.Key).EntityId : 0;
             UpdatePlates(engine, me, labelled);
             bridges.Update(now, engine, self);
+            PublishBelly(bridges.OwnBellyTag(engine.Save)?.Format());
             Sampled?.Invoke(now);
         }
         else if (plates.Current.Count > 0)
@@ -258,6 +259,10 @@ public sealed class SceneService : IDisposable, IEngineHost
         heels.PublishSignal(null);
         heels.PublishLanding(null);
         heels.PublishBonds(null);
+        heels.PublishStage(null);
+        heels.PublishKin(null);
+        heels.PublishMilk(null);
+        PublishBelly(null);
         if (id == 0) return;
         cummy.ReadLayerCount();
 
@@ -275,22 +280,52 @@ public sealed class SceneService : IDisposable, IEngineHost
     /// Every nearby player with a Corruption tag, except those Corruption leaves out: everything that looks at who's
     /// nearby starts here, so nothing further on has to check again. Reading a tag only touches this client's SimpleHeels, so it costs no
     /// traffic. Tags are limited to what's close enough to matter.
+    private string? publishedBelly;
+
+    /// The belly tag only goes out when it changes: it's the same for hours at a time.
+    private void PublishBelly(string? value)
+    {
+        if (value == publishedBelly) return;
+        if (heels.PublishBelly(value)) publishedBelly = value;
+    }
+
+    /// The nearest performer on stage this character is watching, as of the last sample. Null for none.
+    private PeerRecord? performer;
+
     private List<(uint EntityId, VisiblePlayer Player)> ReadNearby(IPlayerCharacter me)
     {
+        performer = null;
+        var performerDistance = float.MaxValue;
         var nearby = new List<(uint, VisiblePlayer)>();
+        var bellies = new List<(float Distance, BellyPose.Target Target)>();
         foreach (var obj in Plugin.ObjectTable)
         {
             if (obj is not IPlayerCharacter pc || pc.Address == me.Address) continue;
             var distance = Vector3.Distance(me.Position, pc.Position);
             if (distance > TagReadRangeYalms || heels.Read(pc.ObjectIndex) is not { } tag) continue;
             if (PoseReader.ExclusionOf(pc) != Exclusion.None) continue;
+            if (heels.ReadBelly(pc.ObjectIndex) is { } belly) bellies.Add((distance, new BellyPose.Target(pc.ObjectIndex, pc.EntityId, belly.Amount)));
             var player = new PeerRecord { Name = pc.Name.TextValue, World = pc.HomeWorld.Value.Name.ExtractText() };
+            var onStage = heels.ReadStage(pc.ObjectIndex);
+            // Watching is this client's own view: its target, or where it stands and faces.
+            if (distance < performerDistance && AudienceCheck.IsPerforming(onStage, tag)
+                && AudienceCheck.IsWatching(me.Position, me.Rotation, me.TargetObjectId == pc.GameObjectId, pc.Position, balance))
+            {
+                performer = player;
+                performerDistance = distance;
+            }
             nearby.Add((pc.EntityId, new VisiblePlayer(player, distance, PoseReader.Read(pc), tag, heels.ReadExtra(pc.ObjectIndex),
-                heels.ReadBody(pc.ObjectIndex), heels.ReadTitle(pc.ObjectIndex), heels.ReadPersona(pc.ObjectIndex), heels.ReadSignal(pc.ObjectIndex), heels.ReadLanding(pc.ObjectIndex), heels.ReadBonds(pc.ObjectIndex))));
+                heels.ReadBody(pc.ObjectIndex), heels.ReadTitle(pc.ObjectIndex), heels.ReadPersona(pc.ObjectIndex), heels.ReadSignal(pc.ObjectIndex), heels.ReadLanding(pc.ObjectIndex), heels.ReadBonds(pc.ObjectIndex), onStage, pc.Position, heels.ReadKin(pc.ObjectIndex), heels.ReadMilk(pc.ObjectIndex))));
         }
+        bridges.OtherBellies = [.. bellies.OrderBy(b => b.Distance).Select(b => b.Target)];
 #if DEBUG
         if (DebugPartnerActive)
-            nearby.Add((0, new VisiblePlayer(new PeerRecord { Name = DebugName, World = DebugWorld }, DebugDistance, DebugTag.Pose, DebugTag, DebugExtra, DebugBody, DebugTitle, DebugPersona, DebugSignal, DebugLanding)));
+        {
+            var debug = new PeerRecord { Name = DebugName, World = DebugWorld };
+            nearby.Add((0, new VisiblePlayer(debug, DebugDistance, DebugTag.Pose, DebugTag, DebugExtra, DebugBody, DebugTitle, DebugPersona, DebugSignal, DebugLanding, OnStage: DebugOnStage, Kin: DebugKin, Milk: DebugMilk)));
+            // The simulated player has no body to face, so being on stage is enough to be watched.
+            if (performer is null && AudienceCheck.IsPerforming(DebugOnStage, DebugTag)) performer = debug;
+        }
 #endif
         return nearby;
     }
@@ -303,8 +338,10 @@ public sealed class SceneService : IDisposable, IEngineHost
         foreach (var obj in Plugin.ObjectTable)
         {
             if (obj is not IPlayerCharacter pc || pc.Address == me.Address || PoseReader.ExclusionOf(pc) != Exclusion.None) continue;
-            if (partner is not null && partner.Matches(pc.Name.TextValue, pc.HomeWorld.Value.Name.ExtractText())) partnerId = pc.GameObjectId;
-            else others.Add(pc);
+            var world = pc.HomeWorld.Value.Name.ExtractText();
+            if (partner is not null && partner.Matches(pc.Name.TextValue, world)) partnerId = pc.GameObjectId;
+            // Someone taking part in the scene isn't watching it: the group factor counts them instead.
+            else if (Engine?.IsParticipant(pc.Name.TextValue, world) != true) others.Add(pc);
         }
 
         var count = 0;
@@ -368,6 +405,29 @@ public sealed class SceneService : IDisposable, IEngineHost
     public bool PublishLandingTag(string? value) => heels.PublishLanding(value);
 
     public bool PublishBondsTag(string? value) => heels.PublishBonds(value);
+
+    public bool PublishStageTag(string? value) => heels.PublishStage(value);
+
+    public bool PublishKinTag(string? value) => heels.PublishKin(value);
+
+    /// The engine only asks while Slappy & Grabby is the one in use and the setting is on.
+    public void SlappyMilk() => SlappyCommands.Milk();
+
+    public bool PublishMilkTag(string? value) => heels.PublishMilk(value);
+
+    /// Their own chest for null, otherwise that player's, who has to be in view.
+    public void SlappyGrope(PeerRecord? other)
+    {
+        if (Plugin.ObjectTable.LocalPlayer is not { } me) return;
+        if (other is null) SlappyCommands.Grope(null);
+        else if (Find(other, me) is { } them) SlappyCommands.Grope(them);
+    }
+
+    /// The player targeted now, or null for nobody or something that isn't a player.
+    public PeerRecord? TargetPeer()
+        => Plugin.TargetManager.Target is IPlayerCharacter pc && pc.Address != Plugin.ObjectTable.LocalPlayer?.Address
+            ? new PeerRecord { Name = pc.Name.TextValue, World = pc.HomeWorld.Value.Name.ExtractText() }
+            : null;
 
     /// A Not set body chooses its source by what its skeleton shows, as the aim does.
     public bool HasPenisBones()
@@ -633,6 +693,9 @@ public sealed class SceneService : IDisposable, IEngineHost
     public PersonaTag? DebugPersona { get; set; }
     public SignalTag? DebugSignal { get; set; }
     public LandingTag? DebugLanding { get; set; }
+    public bool DebugOnStage { get; set; }
+    public KinTag? DebugKin { get; set; }
+    public MilkTag? DebugMilk { get; set; }
 
     /// This character's own landing tag, as SimpleHeels has it.
     public LandingTag? DebugOwnLanding => heels.ReadLanding(0);

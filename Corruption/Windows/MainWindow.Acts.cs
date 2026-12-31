@@ -31,7 +31,9 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (ImGui.CollapsingHeader("Step 1: Folders that hold your acts", acts.File.Folders.Count == 0 ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None))
+        var foldersOpen = ImGui.CollapsingHeader("Step 1: Folders that hold your acts", acts.File.Folders.Count == 0 ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None);
+        TourService.Anchor(TourAnchors.ActFolders);
+        if (foldersOpen)
         {
             ImGui.BeginChild("##folders", new Vector2(0, 170 * Scale), true);
             foreach (var folder in acts.AllFolders)
@@ -44,6 +46,7 @@ public sealed partial class MainWindow
         }
 
         Theme.Heading(FontAwesomeIcon.Fire, "Step 2: Mods that count");
+        TourService.Anchor(TourAnchors.ActMods);
         Theme.MutedWrapped("Tick a mod and every animation in it counts, as long as Penumbra is serving it to you.");
 
         ImGui.SetNextItemWidth(220 * Scale);

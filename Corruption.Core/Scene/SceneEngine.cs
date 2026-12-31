@@ -64,6 +64,22 @@ public interface IEngineHost
     /// The parts a Cummy partner is last known to block, or null when they aren't a Cummy partner.
     IReadOnlyCollection<string>? PartnerBlocks(PeerRecord partner);
 
+    /// Writes the family tag, or removes it when null. False when it couldn't be written.
+    bool PublishKinTag(string? value) => true;
+
+    /// Asks Slappy & Grabby to show milk from the local character's breasts, once. Nothing comes back.
+    void SlappyMilk() { }
+
+    /// Asks Slappy & Grabby to put the local character's hands on a chest for a moment: their own for null, otherwise
+    /// that player's. Nothing comes back.
+    void SlappyGrope(PeerRecord? other) { }
+
+    /// Writes the milking tag, or removes it when null. False when it couldn't be written.
+    bool PublishMilkTag(string? value) => true;
+
+    /// Writes the stage tag, or removes it when null. False when it couldn't be written.
+    bool PublishStageTag(string? value) => true;
+
     /// Presses the local character's Slappy climax heart, for a climax Corruption fired. Nothing comes back.
     void SlappyClimax() { }
 
@@ -102,7 +118,8 @@ public interface IEngineHost
 /// last climax lands on someone, null for nothing.
 public readonly record struct VisiblePlayer(PeerRecord Player, double Distance, PoseKey? Pose, PresenceTag Tag, ExtraTag? Extra = null,
     BodyTag? Body = null, string? TitleId = null, PersonaTag? Persona = null, SignalTag? Signal = null,
-    LandingTag? Landing = null, BondsTag? Bonds = null);
+    LandingTag? Landing = null, BondsTag? Bonds = null, bool OnStage = false, Vector3? Position = null,
+    KinTag? Kin = null, MilkTag? Milk = null);
 
 /// One second's worth of game state.
 /// <param name="LayersWorn">Cummy layer stages worn, 0 when Cummy can't say.</param>
@@ -115,11 +132,13 @@ public readonly record struct VisiblePlayer(PeerRecord Player, double Distance, 
 /// <param name="Exclusion">Whether the local character is left out. Excluded players never get into Visible.</param>
 /// <param name="SlappyHeart">What Slappy's heart can do now, as <see cref="SlappyRules"/> bits. Null while Slappy isn't available.</param>
 /// <param name="SlappyLinks">Every Slappy link between the local character and another player. Null or empty for none.</param>
+/// <param name="Performer">The nearest performer on stage the local character is watching, by their own facing and target. Null for none.</param>
 public readonly record struct SceneSample(ActEntry? OwnAct, PoseKey? OwnPose, Vector3 OwnPosition, IReadOnlyList<VisiblePlayer> Visible, int Watchers = 0,
     int LayersWorn = 0, string? SelfKey = null, ActEntry? Excluded = null, IReadOnlyDictionary<string, int>? Stages = null,
     IReadOnlyCollection<string>? Blocked = null, IReadOnlyDictionary<string, int>? PartSizes = null,
     IReadOnlyDictionary<string, int>? Creampies = null, Exclusion Exclusion = Exclusion.None,
-    ContactState Contact = default, int? SlappyHeart = null, IReadOnlyList<SlappyLink>? SlappyLinks = null);
+    ContactState Contact = default, int? SlappyHeart = null, IReadOnlyList<SlappyLink>? SlappyLinks = null,
+    PeerRecord? Performer = null);
 
 public enum SceneState { Idle, Waiting, Earning, Paused }
 
@@ -260,13 +279,15 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// What a nearby player's tag says about them, for their nameplate. Null when no tag can be read.
     public PlateValues? PlateOf(PeerRecord player)
         => tags.TryGetValue(player.Key, out var tag)
-            ? new PlateValues(tag.Level, tag.Arousal, StarsOf(player), TitleOf(player), PersonaOf(player)?.Personality)
+            ? new PlateValues(tag.Level, tag.Arousal, StarsOf(player), TitleOf(player), PersonaOf(player)?.Personality, onStage.Contains(player.Key),
+                KinOf(player)?.Born ?? 0, KinOf(player)?.Fathered ?? 0)
             : null;
 
     /// A nearby player's stars, from their extra tag; 0 when they have none.
     public int StarsOf(PeerRecord player) => extras.TryGetValue(player.Key, out var extra) ? extra.Stars : 0;
 
-    public PlateValues OwnPlate => new(save.Level, save.Arousal, save.Prestige, TitleBook.Equipped(save)?.Id, PersonaBook.Personality(save).Id);
+    public PlateValues OwnPlate => new(save.Level, save.Arousal, save.Prestige, TitleBook.Equipped(save)?.Id, PersonaBook.Personality(save).Id, OnStage,
+        save.Pregnancy.Enabled ? save.Pregnancy.ChildrenBorn : 0, save.Pregnancy.Enabled ? save.Pregnancy.Fathered : 0);
 
     public PlateScene OwnPlateScene => new(Status.Act is not null && !save.Paused, lastOwnClimax);
 
@@ -285,6 +306,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         lastSignal = null;
         lastLanding = null;
         lastBonds = null;
+        stagePublished = false;
+        lastKin = null;
     }
 
     /// A nearby player's body tag, or null when their client has none.
@@ -322,6 +345,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         if (save.Setup is not null)
         {
             UpdatePregnancy(now);
+            UpdateLactation(now);
             if (CravingBook.Roll(save.Pregnancy, now, save.Goals.Seed, Bonds.HasFormedBond, save.HadCummyV6 || save.HadSlappy) is { } craving)
                 host.Notify(save.Pregnancy.Unsatisfied
                     ? $"Today you crave: {CravingBook.Describe(craving).ToLowerInvariant()}. You're still unsatisfied from yesterday."
@@ -335,22 +359,24 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         }
         watchers = sample.Watchers;
         selfKey = sample.SelfKey;
-        // One integration at a time: what the other plugin says is dropped here, so nothing further on reads it.
+        // What a plugin that isn't chosen says is dropped here, so nothing further on reads it.
         var cummy = CummyInUse;
+        var slappy = SlappyChosen;
         layersWorn = cummy ? Math.Max(0, sample.LayersWorn) : 0;
         stages = cummy ? sample.Stages : null;
         blocked = cummy ? sample.Blocked : null;
         partSizes = cummy ? sample.PartSizes : null;
         creampies = cummy ? sample.Creampies : null;
-        slappyHeart = cummy ? null : sample.SlappyHeart;
+        slappyHeart = slappy ? sample.SlappyHeart : null;
         // The character's own hand on themselves is a link too, and no scene.
-        slappyLinks = cummy ? [] : sample.SlappyLinks?.Where(l => !string.Equals(l.Other.Key, selfKey, StringComparison.OrdinalIgnoreCase)).ToList() ?? [];
+        slappyLinks = !slappy ? [] : sample.SlappyLinks?.Where(l => !string.Equals(l.Other.Key, selfKey, StringComparison.OrdinalIgnoreCase)).ToList() ?? [];
         NoteCummyStages();
         NoteCreampies();
         NoteSlappy(now);
         ItemBook.Expire(save, now);
 
         ReadTags(now, sample.Visible);
+        ReadKin(now, sample.Visible);
         LandWaiting(now);
         // After the tags, so a climax that arrives both ways in one second is credited from the tag.
         NoteSlappyClimax(now);
@@ -447,6 +473,9 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             lastSave = now;
         }
 
+        UpdateGroup(sample.Visible, scenePartner);
+        if (verified) NoteGroup();
+
         var partner = scenePartner;
         var fatigue = verified && !ItemBook.NoFatigue(save, now)
             ? Progression.Fatigue(now - fatigueStart, balance, ModifierBook.For(save).FatigueGraceMinutes)
@@ -457,6 +486,9 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         if (verified && partner is not null) UpdateLinks(partner);
         if (ticker.Sample(now, verified, solo ? SoloRules.TickerKey : partner?.Key, act?.Key, balance.TickSeconds))
             AwardTick(now, act!, partner, fatigue);
+        UpdateEdge(now);
+        SettleSharedMoment(now);
+        UpdateAudience(now, sample);
 
         if (dirty && (now - lastSave).TotalSeconds >= balance.SaveIntervalSeconds)
         {
@@ -473,6 +505,9 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         UpdateFinish(now, partner, linked is null || nearest?.Player.Key == linked.Key ? nearest : null);
         if (picker.Update(now) is { Alone: true }) LayerSelfAlone(null);
         PublishTag(now, sample.OwnAct is null ? null : sample.OwnPose ?? sample.OwnAct.Pose);
+        PublishStage();
+        PublishKin(now);
+        PublishMilk(now);
         PayRewards();
         SyncTitles();
         NoteApiTransitions(now);
@@ -500,6 +535,11 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         landingWait.Clear();
         finish.Reset();
         heldClimax = false;
+        edge.Clear();
+        shared.Reset();
+        OnStage = false;
+        Audience = null;
+        UpdateGroup([], null);
         ReadTags(now, []);
         EndLinks();
         if (sceneStarted is not null)
@@ -512,6 +552,9 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         }
         Status = SceneStatus.Empty with { Failure = SceneFailure.Lalafell };
         PublishTag(now, null);
+        PublishStage();
+        PublishKin(now);
+        PublishMilk(now);
     }
 
     /// The scene has ended: its summary becomes the last scene and goes to the host.
@@ -641,8 +684,10 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         titles.Clear();
         personas.Clear();
         landings.Clear();
+        onStage.Clear();
         foreach (var player in visible)
         {
+            if (player.OnStage) onStage.Add(player.Player.Key);
             if (player.Landing is { } landing) landings[player.Player.Key] = landing;
             if (player.Persona is { } persona) personas[player.Player.Key] = persona;
             tags[player.Player.Key] = player.Tag;
@@ -661,13 +706,17 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             {
                 climaxed.Add(player.Player);
                 if (player.Distance <= balance.SceneRangeYalms && player.Tag.Pose is not null) groupClimaxes.Add(now);
+                if (player.Distance <= balance.SharedMomentYalms) shared.NoteRise(player.Player.Key, now);
             }
             climaxCounts[player.Player.Key] = count;
         }
         foreach (var player in climaxed)
         {
             partnerClimaxes[player.Key] = now;
-            CreditPartnerClimax(now, player);
+            // Someone else in the pile is credited as a participant; the partner, and anyone outside it, as before.
+            if (groupKeys.Contains(player.Key) && !string.Equals(lastTickPartner, player.Key, StringComparison.OrdinalIgnoreCase))
+                CreditParticipantClimax(now, player);
+            else CreditPartnerClimax(now, player);
         }
     }
 
@@ -739,6 +788,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
                     : Progression.MarkedFactor(layersWorn, balance, title.MarkedCap, title.MarkedPerLayer, SlappyMarkedStages),
                 Solo = partner is null ? SoloRules.TickXp * title.SoloTickXp : 1,
                 Indulgence = Indulgences.Factor(save.IndulgenceRank),
+                Group = partner is null ? 1 : GroupCheck.Factor(GroupSize, balance),
             };
         var xp = balance.TickXp * lastFactors.Total;
         if (partner is not null && save.SeenPartners.Add(partner.Key)) xp += balance.FirstPartnerXp * title.FirstPartnerXp;
@@ -771,7 +821,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     {
         var mods = ModifierBook.For(save);
         return (bondLevel >= BondLevels.InTuneLevel ? balance.InTuneArousalFactor : 1) * ItemBook.ArousalFactor(save, now)
-               * PregnancyBook.ArousalFactor(save.Pregnancy, now) * ArousalMoonFactor(now)
+               * PregnancyBook.ArousalFactor(save.Pregnancy, now) * Lactation.ArousalFactor(save.Pregnancy, now) * ArousalMoonFactor(now)
                * mods.Arousal * (save.Arousal >= TitleRules.HighArousal ? mods.HighArousal : 1)
                * (watchers == 0 ? mods.QuietArousal : 1);
     }
@@ -952,6 +1002,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         if (partner is null) goals.Record(GoalKind.SoloSeconds, seconds);
         if (watchers > 0) goals.Record(GoalKind.WatchedSeconds, seconds);
         if (watchers >= 3) goals.Record(GoalKind.CrowdSeconds, seconds);
+        if (partner is not null && IsGroupScene) goals.Record(GoalKind.GroupSeconds, seconds);
         if (save.Arousal >= 100) goals.Record(GoalKind.EdgedSeconds, (long)Math.Round(seconds * ModifierBook.For(save).EdgedCount));
         if (!SlappyRules.IsLinkAct(act)) goals.RecordOnce(GoalKind.DistinctAnimations, act.Key);
         if (partner is not null) goals.RecordOnce(GoalKind.DistinctPartners, partner.Key);
@@ -994,6 +1045,52 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         }
     }
 
+    // ── Edging ─────────────────────────────────────────────────────────────────
+
+    private readonly EdgeCharge edge = new();
+
+    /// The edge charge now, 0 to 1, and whether it's draining.
+    public double EdgeFraction => edge.Fraction;
+    public bool EdgeDraining => edge.IsDraining;
+
+    /// For the Debug page.
+    public void ForceEdge(double fraction) => edge.Force(fraction, balance);
+
+    /// Once a second. Only climax by hand can hold, so only it builds; a pause or hiding empties it.
+    private void UpdateEdge(DateTime now)
+    {
+        if (save.Setup?.AutoClimax != false || save.Paused || save.Hidden)
+        {
+            edge.Clear();
+            return;
+        }
+        if (verified && save.Arousal >= balance.EdgeArousal && !Arousal.InRefractory(save, now)) edge.Build(1, balance);
+        else edge.Idle(1, balance);
+    }
+
+    /// The climax takes the charge: its XP again times the charge, and Sins. Returns the XP to pay.
+    private double ReleaseEdge(double climaxXp)
+    {
+        var charge = edge.Release();
+        if (charge <= 0) return climaxXp;
+        var added = climaxXp * charge;
+        var sins = (int)Math.Round(balance.EdgeSins * charge, MidpointRounding.AwayFromZero);
+        Sins.Earn(save.Wallet, sins);
+        save.ChargedClimaxes++;
+        if (charge >= 1) save.FullChargeClimaxes++;
+        save.BestCharge = Math.Max(save.BestCharge, charge);
+        var shown = added * (save.Setup?.XpMultiplier ?? 1);
+        if (tally is not null)
+        {
+            tally.BestEdge = Math.Max(tally.BestEdge, charge);
+            tally.EdgeXp += shown;
+        }
+        host.Notify(charge >= 1
+            ? $"Holding back doubled it: +{shown:0} XP, +{sins} Sins."
+            : $"Holding back added {charge * 100:0}%: +{shown:0} XP, +{sins} Sins.");
+        return climaxXp + added;
+    }
+
     /// <paramref name="partner"/> is null for a climax alone.
     private void FireClimax(DateTime now, PeerRecord? partner)
     {
@@ -1013,7 +1110,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             goals.Record(GoalKind.SoloClimaxes);
             if (watchers >= 3) save.CaughtInTheAct++;
         }
-        GiveXp(balance.ClimaxXp * mods.ClimaxXp * share);
+        GiveXp(ReleaseEdge(balance.ClimaxXp * mods.ClimaxXp * share));
         save.Arousal = mods.ArousalAfterClimax ?? balance.ArousalAfterClimax;
         save.ArousalAnchorUtc = now;
         save.RefractoryUntilUtc = now.AddSeconds(RefractorySeconds(now, partner));
@@ -1024,6 +1121,10 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         // Slappy shows it. Nothing here waits for it or hears back.
         if (SlappyInUse) host.SlappyClimax();
         if (partner is not null) CheckTogether(now, partner);
+        // Only a climax with a partner can be one of several together.
+        if (partner is not null) shared.OwnClimax(now);
+        // A climax with milk to give is a milking.
+        if (Lactation.Level(save.Pregnancy, now) >= Lactation.MilkFrom) TakeMilk(now, partner);
         OpenPicker(now, partner);
         // Aftercare: with Cummy version 5, the partner can be licked clean for a while.
         // With version 6, a climax inside them is licked up from that hole.
@@ -1427,7 +1528,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         var body = BodyOf(peer);
         // Inside needs a judge: Cummy from version 6, or Corruption itself with Slappy only. A Slappy link from them into
         // this character is already showing where they are, so it comes before the bones.
-        var canInside = body is not null && (SlappyOnly ? SlappyInUse : creampies is not null);
+        var canInside = body is not null && (creampies is not null || SlappyInUse);
         var linked = canInside && SlappyInUse && LinkedHole(peer) is { } link
             && LandingSpots.CanTake(link, body!.Value.Anatomy, save.Anatomy) ? link : null;
         var hole = canInside ? linked ?? host.InsideOf(peer, body!.Value.Anatomy, save.Anatomy) ?? ForcedHole(body.Value) : null;
@@ -1448,7 +1549,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     private void Land(DateTime now, LandingDue due)
     {
         var (peer, fallback) = (due.Giver, due.Fallback);
-        if ((!LayerOnPartnerClimax && !SlappyOnly) || fallback.Body is not { } body) return;
+        if ((!LayerOnPartnerClimax && !SlappyChosen) || fallback.Body is not { } body) return;
         var aimed = fallback.Parts ?? Shuffled();
         var (hole, parts) = due.Spot switch
         {
@@ -1474,7 +1575,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     private bool CreampieFor(DateTime now, PeerRecord peer, string hole, IReadOnlyList<string> parts)
     {
         string? outcome;
-        if (SlappyOnly)
+        // Cummy judges when it's chosen, can, and layering is on. Otherwise Corruption does, with Slappy & Grabby.
+        if (!(CummyInUse && creampies is not null && LayerOnPartnerClimax))
         {
             // Corruption is the judge: Cummy isn't asked, so its blocks don't apply and the player's own choices do.
             // Without Slappy nothing shows it, so nothing is counted.
@@ -1483,7 +1585,6 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         }
         else
         {
-            if (creampies is null) return false;
             sentCreampies[(peer.Key, hole)] = now;
             outcome = host.CreampieSelf(peer, hole);
             if (outcome == "blocked") return false;
@@ -1543,7 +1644,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     private void LayerSelfFor(PeerRecord peer, IReadOnlyList<string> parts, bool fullBody = false)
     {
         // With Slappy only nothing is layered: no layer XP, no Full Body, and the group window keeps its climaxes.
-        if (SlappyOnly) return;
+        if (SlappyOnly || !LayerOnPartnerClimax) return;
         // A group's third climax in a minute coats every unblocked part one stage. Anything but a landed layer falls back
         // to the usual aim.
         if (fullBody && host.LayerSelf(peer, CummyParts.FullBody) is "layered" or "advanced")
@@ -1581,14 +1682,18 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             case PregnancyEvent.Birth:
                 var birthSins = (int)Math.Round(Sins.Birth * ModifierBook.For(save).BirthSins);
                 Sins.Earn(save.Wallet, birthSins);
-                var father = save.Pregnancy.BirthLog.LastOrDefault()?.FatherKey is { Length: > 0 } key ? $" {key.Split('@')[0]}'s child" : "";
-                host.Notify($"You gave birth{(father.Length > 0 ? " to" + father : "")}. +{birthSins} Sins. Rest for two days before your cycle starts again.");
+                var born = save.Pregnancy.BirthLog.LastOrDefault();
+                var twins = born?.ChildCount >= ChildTraits.TwinCount;
+                var father = born?.FatherKey is { Length: > 0 } key ? $" {key.Split('@')[0]}'s {(twins ? "twins" : "child")}" : twins ? " twins" : "";
+                Lactation.Start(save.Pregnancy, now);
+                host.Notify($"You gave birth{(father.Length > 0 ? " to" + father : "")}. +{birthSins} Sins. Rest for two days before your cycle starts again."
+                    + (Lactation.IsLactating(save.Pregnancy, now) ? " You're lactating." : ""));
                 host.SaveProgress();
                 var (fatherName, fatherWorld) = ApiSnapshots.Split(save.Pregnancy.BirthLog.LastOrDefault()?.FatherKey);
                 Born?.Invoke(fatherName, fatherWorld);
                 break;
             case PregnancyEvent.Revealed:
-                host.Notify($"Your belly is starting to show. You're pregnant with {FatherName()}'s child.");
+                host.Notify($"Your belly is starting to show. You're pregnant with {FatherName()}'s {ChildOrTwins()}.");
                 host.SaveProgress();
                 RaiseConceived();
                 break;
@@ -1610,14 +1715,23 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         foreach (var player in visible)
         {
             if (player.Body is not { } body) continue;
+            var credited = save.Pregnancy.ToldChildren;
             if (!body.IsPregnant || body.FatherHash != myHash)
             {
                 told.Remove(player.Player.Key);
+                credited.Remove(player.Player.Key);
                 continue;
             }
-            if (!told.Add(player.Player.Key)) continue;
-            save.Pregnancy.Fathered++;
-            host.Notify($"{player.Player.Name} is carrying your child.");
+            // Her family tag says how many she's carrying. Without one it's a child; a count that turns up a moment
+            // after the body tag tops the credit up.
+            var children = Math.Max(1, player.Kin?.Expecting ?? 1);
+            var already = told.Contains(player.Player.Key) ? Math.Max(1, credited.GetValueOrDefault(player.Player.Key, 1)) : 0;
+            if (children <= already) continue;
+            var first = told.Add(player.Player.Key);
+            credited[player.Player.Key] = children;
+            save.Pregnancy.Fathered += children - already;
+            host.Notify(children >= ChildTraits.TwinCount ? $"{player.Player.Name} is carrying your twins."
+                : first ? $"{player.Player.Name} is carrying your child." : $"{player.Player.Name} is carrying your children.");
             host.SaveProgress();
         }
     }
@@ -1710,6 +1824,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         host.Log($"Conception roll from {peer.Key} ({source}): chance {chance:P0}, rolled {roll:0.00}, {(roll < chance ? "conceived" : "missed")}.");
         if (roll >= chance) return false;
         PregnancyBook.Conceive(save.Pregnancy, now, peer.Key, source);
+        ExpectChildren(peer);
         host.SaveProgress();
         return true;
     }
@@ -1732,7 +1847,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             case PregnancyBook.TestResult.AlreadyKnown:
                 return "You already know you're pregnant.";
             case PregnancyBook.TestResult.Positive:
-                host.Notify($"Positive. You're pregnant with {FatherName()}'s child.");
+                host.Notify($"Positive. You're pregnant with {FatherName()}'s {ChildOrTwins()}.");
                 RaiseConceived();
                 return null;
             default:
@@ -1828,6 +1943,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     {
         if (save.Setup is not { } setup || setup.AutoClimax == auto) return;
         setup.AutoClimax = auto;
+        if (auto) edge.Clear();
         host.SaveProgress();
     }
 
@@ -1914,6 +2030,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         verifiedAct = null;
         finish.Reset();
         heldClimax = false;
+        edge.Clear();
+        OnStage = false;
         picker.Reset();
         landingWait.Clear();
         EndLinks();
@@ -1931,6 +2049,11 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         picker.Reset();
         landingWait.Clear();
         heldClimax = false;
+        if (hidden)
+        {
+            edge.Clear();
+            OnStage = false;
+        }
         host.Notify(hidden
             ? "You're hidden: other players can't see you have Corruption, and scenes can't earn."
             : "You're visible again.");
@@ -1975,6 +2098,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     public void ResetProgress(DateTime now)
     {
         save.ResetProgress(now);
+        edge.Clear();
         ticker.Reset();
         lastTickXp = 0;
         host.SaveProgress();

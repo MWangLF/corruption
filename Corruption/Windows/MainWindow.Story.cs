@@ -38,7 +38,10 @@ public sealed partial class MainWindow
                 (Stat(GoalKind.Climaxes).ToString(), "climaxes"),
                 (Stat(GoalKind.PartnerClimaxes).ToString(), "partners' climaxes"),
                 (Stat(GoalKind.ClimaxesTogether).ToString(), "together"),
-                (Duration(Stat(GoalKind.EdgedSeconds)), "edged at 100"));
+                (Duration(Stat(GoalKind.EdgedSeconds)), "edged at 100"),
+                (save.ChargedClimaxes.ToString(), "edged climaxes"),
+                (save.FullChargeClimaxes.ToString(), "at full charge"),
+                ($"{save.BestCharge * 100:0}%", "best edge"));
 
             Section(FontAwesomeIcon.Tint, "Loads", Theme.VioletSoft,
                 (Stat(GoalKind.LayersReceived).ToString(), "loads taken"),
@@ -50,15 +53,28 @@ public sealed partial class MainWindow
                 (Duration(Stat(GoalKind.WatchedSeconds)), "watched"),
                 (Duration(Stat(GoalKind.CrowdSeconds)), "by a crowd of 3+"));
 
+            if (save.PeakGroup > 0 || save.SharedMoments > 0 || save.AudienceSeconds > 0)
+                Section(FontAwesomeIcon.Users, "Company", Theme.PinkSoft,
+                    (Duration(Stat(GoalKind.GroupSeconds)), "in group scenes"),
+                    (save.PeakGroup == 0 ? "-" : save.PeakGroup.ToString(), "largest group"),
+                    (save.GroupClimaxes.ToString(), "climaxes beside you"),
+                    (save.SharedMoments.ToString(), "shared moments"),
+                    (save.PeakShared == 0 ? "-" : $"{save.PeakShared} others", "largest moment"),
+                    (Duration(save.AudienceSeconds), "in the audience"),
+                    (save.Performers.Count.ToString(), "performers watched"));
+
             var p = save.Pregnancy;
             if (p.Enabled || p.Births > 0 || p.Fathered > 0)
             {
                 Section(FontAwesomeIcon.Baby, "Family", Theme.Pink,
                     (p.Conceptions.ToString(), "conceptions"),
-                    (p.Births.ToString(), p.Births == 1 ? "baby born" : "babies born"),
+                    (p.Births.ToString(), p.Births == 1 ? "birth" : "births"),
+                    (p.ChildrenBorn.ToString(), p.ChildrenBorn == 1 ? "child born" : "children born"),
                     (p.Fathered.ToString(), "children fathered"),
+                    (p.Milkings.ToString(), "times milked"),
+                    (p.MilkingsGiven.ToString(), "milkings given"),
                     (Stat(GoalKind.CravingsSatisfied).ToString(), "cravings met"));
-                DrawBirthLog(p);
+                DrawBirthLog(engine, p);
             }
 
             Section(FontAwesomeIcon.Gem, "Sins", Theme.PinkSoft,
@@ -78,18 +94,36 @@ public sealed partial class MainWindow
         });
     }
 
-    /// Every birth, newest first, with the father and how long it took.
-    private static void DrawBirthLog(PregnancyState p)
+    /// Every birth, newest first, with the father, how long it took, and each child with a name to give and what
+    /// they take after.
+    private static void DrawBirthLog(SceneEngine engine, PregnancyState p)
     {
         if (p.BirthLog.Count == 0) return;
-        foreach (var birth in Enumerable.Reverse(p.BirthLog))
+        for (var index = p.BirthLog.Count - 1; index >= 0; index--)
         {
+            var birth = p.BirthLog[index];
             Theme.Icon(FontAwesomeIcon.Baby, Theme.Pink);
             ImGui.SameLine();
             var father = birth.FatherKey.Length > 0 ? birth.FatherKey.Split('@')[0] : "unknown";
             ImGui.TextUnformatted($"{birth.BornUtc.ToLocalTime():d MMM yyyy}");
             ImGui.SameLine();
-            Theme.MutedWrapped($"father {father}, after {(birth.BornUtc - birth.ConceivedUtc).TotalDays:0} days");
+            Theme.MutedWrapped($"{(birth.ChildCount >= ChildTraits.TwinCount ? "twins, " : "")}father {father}, after {(birth.BornUtc - birth.ConceivedUtc).TotalDays:0} days");
+            // A birth from before children were kept has none to name.
+            for (var child = 0; child < birth.Children.Count; child++)
+            {
+                var record = birth.Children[child];
+                ImGui.Indent(22f * Scale);
+                var name = record.Name;
+                ImGui.SetNextItemWidth(170f * Scale);
+                if (ImGui.InputTextWithHint($"##child{index}_{child}", "Name them", ref name, ChildRecord.MaxNameLength)) record.Name = name;
+                if (ImGui.IsItemDeactivatedAfterEdit()) engine.NameChild(record, record.Name);
+                if (record.Traits.Count > 0)
+                {
+                    ImGui.SameLine();
+                    Theme.MutedWrapped(string.Join(" · ", record.Traits));
+                }
+                ImGui.Unindent(22f * Scale);
+            }
         }
         ImGuiHelpers.ScaledDummy(4f);
     }

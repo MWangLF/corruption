@@ -9,10 +9,59 @@ using Dalamud.Interface.Components;
 
 namespace Corruption.Windows;
 
-/// The Settings page: safeword, keys, finishing together, windows, alerts, bridges, welcome, backup and reset.
+/// The Settings page: a category list on the left, and that category's settings on the right.
 public sealed partial class MainWindow
 {
+    private enum SettingsTab { General, Display, Integration, Pregnancy, Visuals, Extras, Profile }
+
+    private static readonly (SettingsTab Tab, FontAwesomeIcon Icon, string Label)[] SettingsTabs =
+    [
+        (SettingsTab.General, FontAwesomeIcon.Cog, "General"),
+        (SettingsTab.Display, FontAwesomeIcon.Desktop, "Display"),
+        (SettingsTab.Integration, FontAwesomeIcon.Plug, "Integration"),
+        (SettingsTab.Pregnancy, FontAwesomeIcon.Seedling, "Pregnancy"),
+        (SettingsTab.Visuals, FontAwesomeIcon.Magic, "Tier visuals"),
+        (SettingsTab.Extras, FontAwesomeIcon.Bolt, "Toys & Moodles"),
+        (SettingsTab.Profile, FontAwesomeIcon.User, "Profile & backup"),
+    ];
+
+    private SettingsTab settingsTab;
+
     private void DrawSettings(SceneEngine engine)
+    {
+        // The tour points at cards on two of these tabs, so it brings the right one up.
+        if (TourService.Wanted == TourAnchors.Card("safeword")) settingsTab = SettingsTab.General;
+        else if (TourService.Wanted == TourAnchors.Card("climaxEffects")) settingsTab = SettingsTab.Integration;
+
+        var listWidth = SettingsTabs.Max(t => Theme.NavButtonWidth(t.Icon, t.Label)) + 10f * Scale;
+        ImGui.BeginChild("##settingsTabs", new System.Numerics.Vector2(listWidth, 0));
+        foreach (var (tab, icon, label) in SettingsTabs)
+            if (Theme.NavButton(icon, label, settingsTab == tab)) settingsTab = tab;
+        ImGui.EndChild();
+
+        ImGui.SameLine();
+        ImGui.BeginChild("##settingsPage", new System.Numerics.Vector2(0, 0));
+        switch (settingsTab)
+        {
+            case SettingsTab.General: DrawSettingsGeneral(); break;
+            case SettingsTab.Display: DrawSettingsDisplay(); break;
+            case SettingsTab.Integration:
+                DrawClimaxEffectSettings(engine);
+                DrawCummySettings(engine);
+                DrawOtherPlugins(engine);
+                break;
+            case SettingsTab.Pregnancy: DrawPregnancySettings(engine); break;
+            case SettingsTab.Visuals: DrawTierVisuals(engine); break;
+            case SettingsTab.Extras:
+                DrawToys();
+                DrawMoodles();
+                break;
+            default: DrawSettingsProfile(engine); break;
+        }
+        ImGui.EndChild();
+    }
+
+    private void DrawSettingsGeneral()
     {
         Theme.CardBox("safeword", () =>
         {
@@ -23,7 +72,10 @@ public sealed partial class MainWindow
 
         DrawKeys();
         DrawFinish();
+    }
 
+    private void DrawSettingsDisplay()
+    {
         Theme.CardBox("hud", () =>
         {
             Theme.Heading(FontAwesomeIcon.Desktop, "Windows");
@@ -130,8 +182,10 @@ public sealed partial class MainWindow
             Theme.MutedText("The sound follows the game's system sound volume.");
         });
 
-        DrawBridges(engine);
+    }
 
+    private void DrawSettingsProfile(SceneEngine engine)
+    {
         Theme.CardBox("welcomeAgain", () =>
         {
             Theme.Heading(FontAwesomeIcon.Star, "Welcome");

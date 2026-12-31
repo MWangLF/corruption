@@ -61,6 +61,42 @@ public sealed class Balance
     public double RefractorySeconds { get; set; } = 60;
     public double RefractoryGainFactor { get; set; } = 0.5;
 
+    /// Edging, with climax by hand: arousal at or above the first builds a charge, full after the second's seconds held.
+    /// Not held, it waits out the grace and then drains at the factor times the rate it builds. A full one doubles the
+    /// climax and adds the Sins.
+    public double EdgeArousal { get; set; } = 90;
+    public double EdgeFullSeconds { get; set; } = 300;
+    public double EdgeGraceSeconds { get; set; } = 30;
+    public double EdgeDrainFactor { get; set; } = 2;
+    public double EdgeSins { get; set; } = 10;
+
+    /// The chance a conception is twins.
+    public double TwinChance { get; set; } = 0.1;
+
+    /// Group scenes: each participant beyond the pair adds this to a tick, up to the cap. Their climaxes pay this share
+    /// of a partner's, and no more than this many are credited in a minute.
+    public double XpPerGroupMember { get; set; } = 0.15;
+    public double GroupFactorCap { get; set; } = 1.45;
+    public double GroupClimaxShare { get; set; } = 0.5;
+    public int GroupClimaxesPerMinute { get; set; } = 4;
+
+    /// Shared moments: this many others or more, within the yalms, climaxing within the seconds of the local climax.
+    /// Pays the XP for each other up to the most, and the Sins, once per gap.
+    public double SharedMomentYalms { get; set; } = 15;
+    public double SharedMomentSeconds { get; set; } = 20;
+    public int SharedMomentMinOthers { get; set; } = 2;
+    public int SharedMomentMaxOthers { get; set; } = 4;
+    public double SharedMomentXp { get; set; } = 15;
+    public double SharedMomentSins { get; set; } = 10;
+    public double SharedMomentGapMinutes { get; set; } = 15;
+
+    /// The audience of a performer on stage: this share of a plain tick and of a tick's arousal, which stops at the cap,
+    /// for this many minutes a day.
+    public double AudienceTickShare { get; set; } = 0.25;
+    public double AudienceArousalShare { get; set; } = 0.5;
+    public double AudienceArousalCap { get; set; } = 99;
+    public double AudienceDailyMinutes { get; set; } = 30;
+
     public double TickSeconds { get; set; } = 10;
     public double SceneRangeYalms { get; set; } = 3;
     public double SceneEndSeconds { get; set; } = 30;

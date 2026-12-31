@@ -50,13 +50,13 @@ public sealed partial class MainWindow
     {
         Theme.Heading(FontAwesomeIcon.Baby, "Belly growth");
         var belly = bridges.Belly;
-        Theme.MutedText($"Hook {(belly.IsOn ? "on" : "off")}  Drawing {bridges.BellyAmount:P0}  Using: {belly.LastUsed}{(belly.Problem is { } p ? $"  Problem: {p}" : "")}");
+        Theme.MutedText($"Hook {(belly.IsOn ? "on" : "off")}  Drawing {bridges.BellyAmount:P0}  Others drawn: {bridges.OthersDrawn}  Using: {belly.LastUsed}{(belly.Problem is { } p ? $"  Problem: {p}" : "")}");
 
         var forced = bridges.BellyOverride is not null;
         if (ImGui.Checkbox("Show a belly of this size", ref forced)) bridges.BellyOverride = forced ? bellyDebugAmount : null;
         ImGui.SameLine();
         ImGui.SetNextItemWidth(220 * Scale);
-        if (ImGui.SliderFloat("##bellyAmount", ref bellyDebugAmount, 0f, 1.5f, "%.2f of full term") && forced) bridges.BellyOverride = bellyDebugAmount;
+        if (ImGui.SliderFloat("##bellyAmount", ref bellyDebugAmount, 0f, 3f, "%.2f of full term") && forced) bridges.BellyOverride = bellyDebugAmount;
         for (var day = 5; day <= 14; day += 3)
         {
             if (ImGui.SmallButton($"Day {day}##bellyDay"))
@@ -69,7 +69,7 @@ public sealed partial class MainWindow
         var (outBy, drop, grow, forward, across) = (shape.Out, shape.Drop, shape.Grow, shape.SpineForward, shape.SpineAcross);
         var changed = false;
         ImGui.SetNextItemWidth(220 * Scale);
-        changed |= ImGui.SliderFloat("Out at full term (m)", ref outBy, 0f, 0.4f, "%.3f");
+        changed |= ImGui.SliderFloat("Out at full term (m)", ref outBy, 0f, 0.8f, "%.3f");
         ImGui.SetNextItemWidth(220 * Scale);
         changed |= ImGui.SliderFloat("Drop, as a share of out", ref drop, -0.5f, 0.5f, "%.2f");
         ImGui.SetNextItemWidth(220 * Scale);
@@ -310,6 +310,13 @@ public sealed partial class MainWindow
         ImGui.SameLine();
         var paused = tag.Paused;
         if (ImGui.Checkbox("Paused", ref paused)) tag = tag with { Paused = paused };
+        ImGui.SameLine();
+        var staged = scene.DebugOnStage;
+        if (ImGui.Checkbox("On stage", ref staged)) scene.DebugOnStage = staged;
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("With no scene of your own, you're in their audience while they're in an act.");
+        Theme.MutedText($"Group: {engine.GroupSize} taking part, {engine.Status.Watchers} watching. "
+            + (engine.Audience is { } audience ? $"In {audience.Performer.Name}'s audience, {audience.SecondsLeft:0}s left today." : "Not in an audience.")
+            + (engine.OnStage ? " You're on stage." : ""));
         ImGui.SetNextItemWidth(160 * Scale);
         var level = tag.Level;
         if (ImGui.SliderInt("Level", ref level, 1, 100)) tag = tag with { Level = level };
@@ -325,6 +332,16 @@ public sealed partial class MainWindow
         DrawSimulatedLanding(engine);
 
         if (ImGui.Button("Arousal +10")) engine.Save.Arousal = Math.Min(99, engine.Save.Arousal + 10);
+        ImGui.SameLine();
+        if (ImGui.Button("Arousal 100")) engine.Save.Arousal = 100;
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("With climax by hand it holds there. With automatic climax, the next tick climaxes.");
+        var edge = (float)engine.EdgeFraction * 100f;
+        ImGui.SetNextItemWidth(200 * Scale);
+        if (ImGui.SliderFloat("Edge charge", ref edge, 0f, 100f, "%.0f%%")) engine.ForceEdge(edge / 100f);
+        ImGui.SameLine();
+        Theme.MutedText(engine.EdgeFraction <= 0 ? "none"
+            : engine.EdgeDraining ? "draining"
+            : engine.IsVerified && engine.Save.Arousal >= balance.EdgeArousal ? "building" : "holding");
         ImGui.SameLine();
         if (ImGui.Button("Level 100")) engine.Save.Level = 100;
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Test prestige. This changes your real save.");

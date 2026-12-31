@@ -1,10 +1,14 @@
 namespace Corruption.Core;
 
-/// The one plugin Corruption works with for climaxes: Slappy & Grabby or Cummy, never both.
+/// The plugin Corruption works with for climaxes: Slappy & Grabby, Cummy, or both together.
 public enum ClimaxEffect
 {
     Slappy,
     Cummy,
+
+    /// Both at once: Slappy & Grabby plays the climax and its links count, Cummy layers and judges creampies, and
+    /// Corruption judges them itself only while Cummy can't.
+    Both,
 }
 
 /// What Slappy's heart says, as bits, and how long Corruption waits for it.
@@ -181,12 +185,15 @@ public sealed partial class SceneEngine
         LayerSelfFor(peer, parts);
     }
 
-    /// "Integration", from Settings. A value from an older version that isn't one of the two counts as Slappy.
+    /// "Integration", from Settings. A value that isn't one of the three counts as Slappy.
     public ClimaxEffect ClimaxEffect
     {
         get;
-        set => field = value == ClimaxEffect.Cummy ? ClimaxEffect.Cummy : ClimaxEffect.Slappy;
+        set => field = value is ClimaxEffect.Cummy or ClimaxEffect.Both ? value : ClimaxEffect.Slappy;
     } = ClimaxEffect.Slappy;
+
+    /// Slappy & Grabby is chosen, alone or with Cummy, whether or not it's there.
+    public bool SlappyChosen => ClimaxEffect != ClimaxEffect.Cummy;
 
     /// "Start Slappy links in scenes", from Settings.
     public bool StartSlappyLinks { get; set; } = true;
@@ -201,10 +208,10 @@ public sealed partial class SceneEngine
     private readonly SlappyFill slappyFill = new();
 
     /// Slappy is chosen and available.
-    public bool SlappyInUse => ClimaxEffect == ClimaxEffect.Slappy && slappyHeart is not null;
+    public bool SlappyInUse => SlappyChosen && slappyHeart is not null;
 
-    /// Cummy is chosen. Nothing of Slappy's is read or asked for then.
-    public bool CummyInUse => ClimaxEffect == ClimaxEffect.Cummy;
+    /// Cummy is chosen, alone or with Slappy. Alone, nothing of Slappy's is read or asked for.
+    public bool CummyInUse => ClimaxEffect != ClimaxEffect.Slappy;
 
     /// Slappy is chosen, there or not, so Cummy is never asked: Corruption judges creampies itself, and nothing is
     /// layered. While Slappy is missing nothing shows a climax and no creampie is counted; Cummy doesn't stand in.
@@ -248,7 +255,8 @@ public sealed partial class SceneEngine
     /// climax of the partner's. A second load while still marked changes nothing, so it isn't seen.
     private void NotePainted(DateTime now)
     {
-        if (!SlappyInUse)
+        // With both chosen and Cummy counting its own layers, a load is counted there and not a second time here.
+        if (!SlappyInUse || (CummyInUse && stages is not null))
         {
             wasMarked = null;
             return;

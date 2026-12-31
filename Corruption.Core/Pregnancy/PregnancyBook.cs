@@ -76,6 +76,11 @@ public static class PregnancyBook
     /// The cycle as shown and read: a secret pregnancy still shows the cycle it started in.
     public static bool ShowsCycle(PregnancyState p, DateTime now) => HasCycle(p, now) || (p.CanCarry && IsSecret(p));
 
+    /// How many children the pregnancy carries: 1 for one from before children were kept. 0 when not pregnant.
+    public static int ChildrenExpected(PregnancyState p) => !IsPregnant(p) ? 0 : Math.Max(1, p.Expecting?.Count ?? 1);
+
+    public static bool ExpectsTwins(PregnancyState p) => ChildrenExpected(p) >= ChildTraits.TwinCount;
+
     public static double DaysPregnant(PregnancyState p, DateTime now)
         => p.DueUtc is { } due ? Math.Clamp(DaysLong - (due - now).TotalDays, 0, DaysLong) : 0;
 
@@ -140,6 +145,7 @@ public static class PregnancyBook
         EndPregnancy(p, default);
         p.RecoveryUntilUtc = default;
         ClearCraving(p);
+        Lactation.Clear(p);
     }
 
     private static void EndPregnancy(PregnancyState p, DateTime restartCycleAt)
@@ -149,6 +155,7 @@ public static class PregnancyBook
         p.FatherKey = null;
         p.ConfirmedUtc = null;
         p.ConceivedSource = null;
+        p.Expecting = null;
         if (restartCycleAt != default) p.CycleStartUtc = restartCycleAt;
     }
 
@@ -195,6 +202,7 @@ public static class PregnancyBook
         p.FatherKey = fatherKey;
         p.ConceivedSource = source;
         p.ConfirmedUtc = null;
+        p.Expecting = null;
         p.Version = StateVersion;
     }
 
@@ -218,6 +226,7 @@ public static class PregnancyBook
                 BornUtc = p.DueUtc!.Value < now ? p.DueUtc.Value : now,
                 ConceivedUtc = p.ConceivedUtc!.Value,
                 FatherKey = p.FatherKey ?? "",
+                Children = p.Expecting is { Count: > 0 } expecting ? expecting : [new ChildRecord()],
             });
             EndPregnancy(p, default);
             ClearCraving(p);

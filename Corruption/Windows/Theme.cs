@@ -196,6 +196,30 @@ internal static class Theme
     public static void ArousalBar(double arousal, float height = 0, float width = -1)
         => GradientBar((float)(arousal / 100), PinkDeep, Pink, $"Arousal {PlateComposer.ArousalNumber(arousal)}", height, width);
 
+    /// The edge charge, under the arousal bar while there is any: the percentage, what it multiplies the climax by, and
+    /// whether it's fading.
+    public static void EdgeBar(double fraction, bool draining, float width = -1)
+    {
+        if (fraction <= 0) return;
+        var label = $"Edge {fraction * 100:0}% {EdgeCharge.Multiplier(fraction)}{(draining ? " · fading" : "")}";
+        GradientBar((float)fraction, draining ? Alpha(Violet, 0.45f) : Violet, draining ? Alpha(VioletSoft, 0.45f) : VioletSoft, label, 0, width);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(draining
+                ? "Your edge charge is fading. Get back to 90 arousal in a scene to keep it."
+                : "Holding at 90 arousal or more builds this. Your next climax pays this much more.");
+    }
+
+    /// Milk while lactating, from empty to full.
+    public static void MilkBar(double level, bool aching, float width = -1)
+    {
+        var label = $"Milk {Math.Floor(level):0}%{(aching ? " · aching" : "")}";
+        GradientBar((float)(level / 100), Hex(0xE8D9C8), Hex(0xFFF6EC), label, 0, width);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(aching
+                ? "You went a day full without being milked, so arousal builds slower until you are."
+                : $"Fills over {Lactation.HoursToFull:0} hours. A climax in a scene, or the Milk button, empties it from {Lactation.MilkFrom:0}%.");
+    }
+
     /// Five hearts that fill one at a time.
     public static void Hearts(double arousal)
     {
@@ -330,6 +354,8 @@ internal static class Theme
 
         ImGui.SetCursorScreenPos(start);
         ImGui.Dummy(end - start);
+        // Every card is something the tour can point at.
+        TourService.Anchor(TourAnchors.Card(id));
     }
 
     /// Inside a card: continue the line so an item this wide ends at the card's right padding.

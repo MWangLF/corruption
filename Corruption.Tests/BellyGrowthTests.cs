@@ -148,3 +148,34 @@ public class BellyGrowthTests
     public void ASpineThatCantTellForwardFromUpIsLeftAlone()
         => Assert.Null(BellyGrowth.SpineGrow(1, Shape, Quaternion.Identity, Vector3.UnitZ));
 }
+
+public class BellyTagTests
+{
+    [Theory]
+    [InlineData(0.5f, "G1|50")]
+    [InlineData(1f, "G1|100")]
+    [InlineData(2.25f, "G1|225")]
+    [InlineData(9f, "G1|300")]
+    public void ABellyIsToldAsAPercentage(float amount, string text) => Assert.Equal(text, BellyTag.Of(amount)?.Format());
+
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(-1f)]
+    [InlineData(float.NaN)]
+    public void NoBellyIsNoTag(float amount) => Assert.Null(BellyTag.Of(amount));
+
+    [Fact]
+    public void ATagReadsBackAsTheSameSize()
+        => Assert.Equal(1.5f, BellyTag.Parse(BellyTag.Of(1.5f)!.Value.Format())!.Value.Amount, 3);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("G1|0")]
+    [InlineData("G1|301")]
+    [InlineData("G1|-5")]
+    [InlineData("G1|big")]
+    [InlineData("G2|50")]
+    [InlineData("G1|50|extra")]
+    public void AnythingElseIsNoBelly(string? text) => Assert.Null(BellyTag.Parse(text));
+}

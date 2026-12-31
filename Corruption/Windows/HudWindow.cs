@@ -50,6 +50,7 @@ public sealed class HudWindow : Window
     public override void Draw()
     {
         using var content = Theme.Content();
+        TourService.AnchorRect(TourAnchors.Hud, ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
         if (scene.Engine is not { } engine) return;
         if (engine.IsExcluded)
         {
@@ -96,6 +97,8 @@ public sealed class HudWindow : Window
         // Row 2: the bars, exactly the HUD's width.
         Theme.XpBar(save.Xp, Progression.XpToNext(save.Level, balance), width: width);
         Theme.ArousalBar(save.Arousal, width: width);
+        Theme.EdgeBar(engine.EdgeFraction, engine.EdgeDraining, width);
+        if (engine.IsLactating(DateTime.UtcNow)) Theme.MilkBar(engine.MilkLevel(DateTime.UtcNow), save.Pregnancy.Aching, width);
 
         // Row 3: the scene state, and why it isn't earning, wrapped to the HUD.
         // Everything below wraps at the HUD's edge, so a long name or message can't stretch it.
@@ -113,6 +116,7 @@ public sealed class HudWindow : Window
         if (status.Act is { } act) Line(FontAwesomeIcon.Fire, act.DisplayName, Theme.VioletSoft);
         if (engine.IsPentUp)
             Line(FontAwesomeIcon.Fire, $"Pent Up, {Math.Ceiling(save.PentUpSecondsLeft / 60):0}m left", Theme.Warning);
+        if (engine.IsGroupScene) Line(FontAwesomeIcon.Users, $"Group of {engine.GroupSize}", Theme.PinkSoft);
         if (status.Watchers > 0) Line(FontAwesomeIcon.Eye, status.Watchers == 1 ? "1 watching" : $"{status.Watchers} watching", Theme.Pink);
         if (status.SceneStartedUtc is { } started)
         {
@@ -123,12 +127,55 @@ public sealed class HudWindow : Window
         }
 
         FinishControls.Draw(engine, settings, width, compact: true);
+        DrawStage(engine);
+        DrawMilk(engine);
+        DrawMilkOther(engine);
 
         ImGui.PopTextWrapPos();
 
         DrawBaby(save, width);
         DrawEffects(save);
         SavePosition();
+    }
+
+    /// Watching a performer, and the switch for being one. The switch only shows where it makes sense: in an act, or
+    /// while already on stage.
+    private static void DrawStage(SceneEngine engine)
+    {
+        if (engine.Audience is { } audience)
+        {
+            var left = audience.SecondsLeft;
+            Line(FontAwesomeIcon.TheaterMasks,
+                left > 0 ? $"In the audience: {audience.Performer.Name}, {Math.Ceiling(left / 60):0} min left today"
+                    : $"In the audience: {audience.Performer.Name}. Today's audience time is used up.",
+                left > 0 ? Theme.VioletSoft : Theme.Warning);
+        }
+        if (engine.OnStage) Line(FontAwesomeIcon.TheaterMasks, "On stage", Theme.Pink);
+        if (!engine.OnStage && engine.Status.Act is null) return;
+        if (ImGui.SmallButton(engine.OnStage ? "Leave the stage" : "Go on stage")) Notifier.Info(engine.ToggleStage());
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("On stage, players with Corruption who watch you earn a little as your audience.\nIt changes nothing about your own scene. /corr stage does the same.");
+    }
+
+    /// The Milk button while lactating. It says why when it can't.
+    private static void DrawMilk(SceneEngine engine)
+    {
+        var now = DateTime.UtcNow;
+        if (!engine.IsLactating(now)) return;
+        if (ImGui.SmallButton("Milk") && engine.MilkByHand(now) is { } refusal) Notifier.Info(refusal);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip($"Empties your milk for a few Sins, any time there's at least {Lactation.MilkFrom:0}%.\nA climax in a scene does it too. /corr milk does the same.");
+    }
+
+    /// A button to milk someone else: your target when they have milk and stand close, otherwise your scene partner.
+    private void DrawMilkOther(SceneEngine engine)
+    {
+        var who = scene.TargetPeer() is { } target && engine.CanMilk(target) ? target
+            : engine.Status.Partner is { } partner && engine.CanMilk(partner) ? partner : null;
+        if (who is null) return;
+        if (ImGui.SmallButton($"Milk {who.Name.Split(' ')[0]}") && engine.MilkOther(DateTime.UtcNow, who) is { } refusal) Notifier.Info(refusal);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip($"{who.Name} has milk. This asks; their own settings decide whether it happens.\n/corr milk with them targeted does the same.");
     }
 
     /// A small growing baby while pregnant, with the days to go beside it.
@@ -142,7 +189,7 @@ public sealed class HudWindow : Window
         if (ImGui.IsItemHovered()) ImGui.SetTooltip($"About the size of {BabyIllustration.SizeOn(days)}");
         ImGui.SameLine();
         ImGui.BeginGroup();
-        ImGui.TextColored(Theme.PinkSoft, "Pregnant");
+        ImGui.TextColored(Theme.PinkSoft, PregnancyBook.ExpectsTwins(p) ? "Pregnant with twins" : "Pregnant");
         var left = Math.Ceiling((p.DueUtc!.Value - now).TotalDays);
         Theme.MutedText(left <= 1 ? "Due today" : $"{left:0} days to go");
         if (p.Craving is { } craving && !p.CravingMet) Theme.MutedText($"Craving: {CravingBook.Describe(craving).ToLowerInvariant()}");

@@ -36,6 +36,10 @@ Your animations don't need to match. Each of you just plays something from your 
 
 ### 🔥 Scenes and climaxes
 - Arousal builds while you play together. Hit 100 and you climax, or climax by hand from 70.
+- **Group scenes:** anyone with Corruption in an act right beside you joins in. Each one adds 15% XP, up to 45%, and their climaxes pay you a little.
+- **On stage:** go on stage and the players watching you earn a little too, for up to 30 minutes a day.
+- **Shared moments:** climax within 20 seconds of two or more others nearby and everyone gets a bonus.
+- **Edging:** with climax by hand, holding at 90 arousal or more builds a charge. After five minutes your next climax pays double.
 - **Choose where it lands:** after you climax, a quick picker lets you pick a spot on your partner.
 - **Finish together:** tell your partner you're close, or start a countdown so you both go at once.
 - **Rhythm counts:** a faster pace builds arousal quicker.
@@ -59,7 +63,7 @@ Your animations don't need to match. Each of you just plays something from your 
 - Daily and weekly **goals**, plus achievements to hunt, some hidden.
 
 ### 💗 Climax effects
-- Choose one in Settings > Integration: Slappy & Grabby (the default) or Cummy. Never both: the one you don't choose isn't used, even when it's installed, and neither stands in for the other.
+- Choose one in Settings > Integration: Slappy & Grabby (the default), Cummy, or both together. With both, Slappy & Grabby plays your climax and its links count, while Cummy layers you and decides creampies. One you don't choose isn't used, even when it's installed.
 - **Slappy & Grabby** plays your climax on your body when Corruption fires it (a squirt for a pussy), and shows a creampie where it is. While you're inside a partner, Corruption starts a Slappy link there, which needs them to be a Slappy pair of yours and to allow it. Corruption decides creampies itself, and you can refuse either hole in Settings.
 - **Creampies with Slappy:** when a partner finishes inside you, Corruption counts it and Slappy shows it. Choose which holes take them in Settings.
 - **Cummy** layers you where a partner's climax lands, creampies you when they finish inside, and lets you lick each other clean. Its own blocks decide what you take, and wearing layers earns bonus XP. Slappy links aren't used then.
@@ -69,7 +73,10 @@ Your animations don't need to match. Each of you just plays something from your 
 - Off until you turn it on. Carriers get a cycle, and a creampie at the right time might take.
 - A partner needs "can breed" on in their own Corruption, unless you allow partners without Corruption in the pregnancy settings.
 - It stays secret until a Pregnancy Test or until you start showing, then comes cravings and a birth.
-- **A belly that grows.** Once confirmed, your belly grows a little every day until the birth, with nothing to set up. It looks best on a body with a belly bone (Eve, Rue, YAS). Corruption draws it, so for now only you see it.
+- **A belly that grows.** Once confirmed, your belly grows a little every day until the birth, with nothing to set up. It looks best on a body with a belly bone (Eve, Rue, YAS). Corruption draws it, so players with Corruption see yours and you see theirs.
+- **Twins.** One pregnancy in ten is twins: a bigger belly, and two children at the birth.
+- **Lactation.** A birth starts a week of milk that fills through the day. A climax in a scene milks you, and the Milk button or `/corr milk` does it any time, for a few Sins, and Slappy & Grabby shows it. Partners can milk you too, if you allow it. Being milked keeps it going, up to two weeks.
+- **Family.** Your story lists every birth with each child's traits, taken from both parents, and a name you give them. `{children}` puts "Mother of 2" on your nameplate.
 
 ### 🌙 And more
 - **Solo play:** mark mods to count alone, at a reduced rate for a limited time each day.
@@ -88,6 +95,8 @@ Your animations don't need to match. Each of you just plays something from your 
 | `/corr climax` | Climax by hand (70+ arousal) |
 | `/corr close` | Tell your partner you're close |
 | `/corr together` | Ask your partner to finish together |
+| `/corr stage` | Go on stage, or leave it |
+| `/corr milk` | Be milked, any time while lactating. With a player who has milk targeted, milk them |
 | `/corr hud` | Show or hide the HUD |
 | `/corr plate` | Show or hide your nameplate text |
 | `/corr hide` | Hide from other players (scenes stop) |

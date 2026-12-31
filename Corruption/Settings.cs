@@ -61,12 +61,12 @@ public sealed class Settings : IPluginConfiguration
     /// A scene partner's counted climax layers you through your own Cummy. No pairing or tell is involved.
     public bool LayerOnPartnerClimax { get; set; } = true;
 
-    /// The one plugin Corruption works with for climaxes: Slappy & Grabby or Cummy, never both. A value saved by an
-    /// older version that isn't one of the two counts as Slappy.
+    /// The plugin Corruption works with for climaxes: Slappy & Grabby, Cummy, or both. A value that isn't one of the
+    /// three counts as Slappy.
     public Corruption.Core.ClimaxEffect ClimaxEffect
     {
         get;
-        set => field = value == Corruption.Core.ClimaxEffect.Cummy ? Corruption.Core.ClimaxEffect.Cummy : Corruption.Core.ClimaxEffect.Slappy;
+        set => field = value is Corruption.Core.ClimaxEffect.Cummy or Corruption.Core.ClimaxEffect.Both ? value : Corruption.Core.ClimaxEffect.Slappy;
     } = Corruption.Core.ClimaxEffect.Slappy;
 
     /// In a scene, ask Slappy for a link from you into the partner you're inside. Slappy asks them by its own rules.
@@ -78,6 +78,12 @@ public sealed class Settings : IPluginConfiguration
     /// A confirmed pregnancy draws a belly that grows a little every day, and how big it is at full term (1 is normal).
     public bool GrowBelly { get; set; } = true;
     public float BellySize { get; set; } = 1f;
+
+    /// How much of a growing belly is drawn through the spine, which clothes follow, from 0 to 1.
+    public float BellyClothes { get; set; } = 0.35f;
+
+    /// Draw the growing bellies of other players with Corruption, as their own client draws them.
+    public bool ShowOthersBellies { get; set; } = true;
 
     /// With Slappy & Grabby, Corruption judges creampies itself: whether each hole takes them.
     public bool TakePussyCreampies { get; set; } = true;
@@ -116,6 +122,9 @@ public sealed class Settings : IPluginConfiguration
 
     /// The newest changelog release this player has seen. Null before the changelog existed.
     public string? LastSeenChangelog { get; set; }
+
+    /// The guided tour has been started once, so it doesn't start by itself again.
+    public bool HasSeenTour { get; set; }
 
     public KeyCombo SafewordCombo()
         => new() { Key = (int)SafewordKey, Ctrl = SafewordCtrl, Shift = SafewordShift, Alt = SafewordAlt };

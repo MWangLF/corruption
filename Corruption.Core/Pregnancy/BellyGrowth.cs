@@ -4,10 +4,11 @@ namespace Corruption.Core;
 
 /// How a full-term belly is shaped. With a belly bone: how far out it goes (metres), how much of that it also drops, and
 /// how much wider, taller and deeper it gets per metre out. Without one, the lower spine is widened instead: forward and
-/// to the sides, as shares of its size. The belly-bone numbers start from Slappy & Grabby's belly bulge.
+/// to the sides, as shares of its size. The belly-bone numbers start from Slappy & Grabby's belly bulge, which is a
+/// small bump, at twice its reach: a full-term belly is a good deal more.
 public readonly record struct BellyShape(float Out, float Drop, Vector3 Grow, float SpineForward, float SpineAcross)
 {
-    public static readonly BellyShape Default = new(0.13f, 0.07f, new Vector3(6.6f, 4.8f, 7f), 0.9f, 0.3f);
+    public static readonly BellyShape Default = new(0.26f, 0.07f, new Vector3(6.6f, 4.8f, 7f), 1.8f, 0.6f);
 }
 
 /// A pregnant belly that grows a little every day, by moving the body's belly bone as it is drawn. The idea and the bone
@@ -22,8 +23,11 @@ public static class BellyGrowth
     public const string LowerSpine = "j_sebo_a";
     public const string UpperSpine = "j_sebo_b";
 
+    /// Twins make the belly this much bigger at the same day.
+    public const double TwinFactor = 1.25;
+
     /// How much shows the day a pregnancy would confirm by itself: just starting to show.
-    public const double ShowingAmount = 0.12;
+    public const double ShowingAmount = 0.25;
 
     /// How big the belly is that many days in, from 0 to 1 at full term: a slight rise up to the day it shows, then
     /// steadily to the due day.
@@ -41,7 +45,7 @@ public static class BellyGrowth
     {
         if (!growthOn || save.Setup is null || (save.Paused && removeWhilePaused)) return 0;
         if (!PregnancyBook.IsConfirmed(save.Pregnancy)) return 0;
-        return AmountOf(PregnancyBook.DaysPregnant(save.Pregnancy, now));
+        return AmountOf(PregnancyBook.DaysPregnant(save.Pregnancy, now)) * (PregnancyBook.ExpectsTwins(save.Pregnancy) ? TwinFactor : 1);
     }
 
     /// How far a belly bone moves, in the model's space: out the way the hips face and a little down.

@@ -34,6 +34,15 @@ public sealed class BridgeHub : IDisposable
     /// The belly being drawn on the local character, 0 for none.
     public float BellyAmount { get; private set; }
 
+    /// The most other players' bellies drawn at once, nearest first.
+    private const int MaxOtherBellies = 24;
+
+    /// Nearby players whose own Corruption draws a belly on them, from their tag, nearest first. Set before Update.
+    public IReadOnlyList<Game.BellyPose.Target> OtherBellies { get; set; } = [];
+
+    /// How many other players' bellies are being drawn.
+    public int OthersDrawn { get; private set; }
+
     public BridgeHub(Settings settings, PenumbraIpc penumbra)
     {
         this.settings = settings;
@@ -107,7 +116,8 @@ public sealed class BridgeHub : IDisposable
         {
             Visuals.RemoveApplied();
             Moodles.RemoveAll();
-            NoBelly();
+            OtherBellies = [];
+            SetBellies(0);
             return;
         }
         var save = engine.Save;
@@ -142,22 +152,33 @@ public sealed class BridgeHub : IDisposable
     /// The growing belly is its own setting, and needs no other plugin: it's drawn on this character's bones.
     private void UpdateBelly(DateTime now, CharacterSave save)
     {
-        var amount = BellyOverride ?? (float)(BellyGrowth.Wanted(save, now, settings.GrowBelly, settings.RemoveVisualWhilePaused) * Math.Clamp(settings.BellySize, 0.5f, 1.5f));
-        if (amount <= 0 || Plugin.ObjectTable.LocalPlayer is not { } me)
-        {
-            NoBelly();
-            return;
-        }
-        BellyAmount = amount;
-        Belly.Set([new Game.BellyPose.Target(me.ObjectIndex, me.EntityId, amount)]);
+        Belly.ClothesShare = Math.Clamp(settings.BellyClothes, 0f, 1f);
+        var amount = BellyOverride ?? (float)(BellyGrowth.Wanted(save, now, settings.GrowBelly, settings.RemoveVisualWhilePaused) * Math.Clamp(settings.BellySize, 0.5f, 3f));
+        // Hidden shows nothing of Corruption to anyone, so nobody is told about the belly either.
+        SetBellies(Math.Max(0, amount));
+    }
+
+    /// The local character's belly and, with the setting on, other players' from their tags.
+    private void SetBellies(float own)
+    {
+        var list = new List<Game.BellyPose.Target>();
+        if (own > 0 && Plugin.ObjectTable.LocalPlayer is { } me) list.Add(new Game.BellyPose.Target(me.ObjectIndex, me.EntityId, own));
+        BellyAmount = list.Count > 0 ? own : 0;
+        var others = settings.ShowOthersBellies ? OtherBellies.Take(MaxOtherBellies).ToList() : [];
+        OthersDrawn = others.Count;
+        list.AddRange(others);
+        if (list.Count == 0 && !Belly.IsOn) return;
+        Belly.Set(list);
     }
 
     private void NoBelly()
     {
-        if (BellyAmount == 0 && !Belly.IsOn) return;
-        BellyAmount = 0;
-        Belly.Set([]);
+        OtherBellies = [];
+        SetBellies(0);
     }
+
+    /// The belly to tell other clients about: what's drawn on the local character, unless they're hidden.
+    public BellyTag? OwnBellyTag(CharacterSave save) => save.Hidden ? null : BellyTag.Of(BellyAmount);
 
     /// The safeword, hiding, or turning toys off: every device stops now, without waiting for a tick.
     public void StopToysNow()

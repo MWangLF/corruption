@@ -9,6 +9,19 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.4.0",
+        [
+            "Edging: with climaxes set to by hand, holding at 90 arousal or more in a scene builds an edge charge over five minutes, shown as a bar under arousal on the HUD. Your next climax pays up to double XP, plus 10 Sins at full charge. Drop below 90 for half a minute and it fades. Four new achievements.",
+            "Group scenes: anyone with Corruption in an act right beside you joins your scene, and a group pays more for every second. A climax beside you counts, and climaxes close together are a shared moment that pays everyone in it. A new weekly goal, eight achievements and a \"Company\" section in your story.",
+            "On stage: \"Go on stage\" on the HUD, or /corr stage, lets players with Corruption who watch you earn a little as your audience, for up to 30 minutes a day each. It changes nothing about your own scene.",
+            "Twins: one pregnancy in ten is twins, with a bigger belly and two children at the birth. Each child takes after both parents' personalities, and your story lists every birth with the children's traits and a name you can give them. {children} puts \"Mother of 2\" or \"Father of 1\" on your nameplate.",
+            "Lactation: a birth starts a week of milk that fills over eight hours, with arousal building a little faster. A climax in a scene milks you, and the Milk button on the HUD or your Profile, or /corr milk, does it any time, for a few Sins. Every day you're milked adds a day, up to two weeks. End a day full and unmilked and you ache until you are. With Slappy & Grabby a milking shows as milk and puts your hands on your chest. Turn any of it off in Settings > Pregnancy. Seven new achievements and a Moodles status.",
+            "Milking each other: when someone near you has milk, a \"Milk\" button with their name appears on your HUD, and /corr milk with them targeted does the same. \"Who else can milk me\" in Settings > Pregnancy decides who may: nobody, your scene partner and bonded partners (the default), or anyone standing close.",
+            "Slappy & Grabby and Cummy together: Settings > Integration now offers Both. Slappy & Grabby plays your climax and its links still count as scenes, while Cummy layers you and decides creampies. Choosing one alone works as before.",
+            "Growing belly: players with Corruption now see each other's growing bellies, and the size slider goes up to 300%. A new \"Clothes follow the belly\" slider draws part of the belly from the waist so clothes clip through it less; it starts at 35%, and 0% is the rounder belly from before.",
+            "Guided tour: /corr tour, or the ? menu, walks through the main window, the HUD and the settings a step at a time.",
+            "Settings are sorted into tabs down the left: General, Display, Integration, Pregnancy, Tier visuals, Toys & Moodles, and Profile & backup.",
+        ]),
         new("0.4.3.5",
         [
             "Visuals can be combined: each tier, each trimester and the pregnancy belly can now be one Glamourer design plus any number of Penumbra mods, all on together, each mod with its own options. In the picker, click a mod to add it and click it again to take it off. What you had chosen before is kept.",

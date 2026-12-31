@@ -49,7 +49,7 @@ public sealed class WelcomeWindow : Window
     private bool breed;
     private int cycleDay = PregnancyBook.DefaultStartDay;
     private float chance = 1f;
-    private static readonly string[] IntegrationNames = ["Slappy & Grabby", "Cummy"];
+    private static readonly string[] IntegrationNames = ["Slappy & Grabby", "Cummy", "Both"];
     private bool layered = true;
     private bool hud = true;
     private bool hudInScenes = true;
@@ -291,7 +291,7 @@ public sealed class WelcomeWindow : Window
         {
             Theme.Heading(FontAwesomeIcon.Heart, "Climax");
             Theme.Choice("climax", ClimaxNames, ref climax);
-            Theme.MutedText(climax == 0 ? "You climax when arousal reaches 100, or earlier with /corr climax." : "Only /corr climax does it, from 70 arousal. Arousal holds at 100 until you do.");
+            Theme.MutedText(climax == 0 ? "You climax when arousal reaches 100, or earlier with /corr climax. This never builds an edge charge." : "Only /corr climax does it, from 70 arousal. Arousal holds at 100 until you do, and holding at 90 or more builds an edge charge that makes the climax pay more.");
         });
         Theme.CardBox("gain", () =>
         {
@@ -415,19 +415,19 @@ public sealed class WelcomeWindow : Window
                 settings.ClimaxEffect = (ClimaxEffect)effect;
                 settings.Save();
             }
-            if (settings.ClimaxEffect == ClimaxEffect.Cummy)
+            if (settings.ClimaxEffect != ClimaxEffect.Slappy)
             {
                 ImGui.Checkbox("Get layered when a partner climaxes", ref layered);
                 Theme.MutedWrapped("Your own Cummy layers the part of you nearest your partner's genitals when their climax counts. No pairing is needed, and the parts you block in Cummy are skipped. Pregnancy needs this on. With Cummy's plugin API 5 you can also lick a partner clean after you climax.");
                 ImGui.TextColored(cummy.CanLayerSelf ? Theme.Good : Theme.Warning, $"Cummy: {cummy.Status}");
             }
-            else
+            if (settings.ClimaxEffect != ClimaxEffect.Cummy)
             {
                 Theme.MutedWrapped("Slappy & Grabby shows your climaxes and creampies, so Corruption needs it for those and for pregnancy. Corruption decides whether a partner's climax was inside you; which holes take it is in Settings > Integration.");
                 ImGui.TextColored(slappy.IsAvailable ? Theme.Good : Theme.Warning, $"Slappy & Grabby: {slappy.Status}");
                 SlappyNotice.Draw(slappy, settings, "welcome");
             }
-            Theme.MutedWrapped("One or the other, never both. You can change it any time in Settings > Integration.");
+            Theme.MutedWrapped("One, the other, or both together. You can change it any time in Settings > Integration.");
         });
         Theme.CardBox("safeword", () =>
         {
@@ -480,7 +480,12 @@ public sealed class WelcomeWindow : Window
             }
             Line("Anatomy", AnatomyNames[anatomy]);
             Line("Pregnancy", !pregnancy ? "Off" : carry && breed ? "Can carry and breed" : carry ? "Can carry" : "Can breed");
-            Line("Integration", settings.ClimaxEffect == ClimaxEffect.Cummy ? layered ? "Cummy, layered by partners" : "Cummy, not layered by partners" : "Slappy & Grabby");
+            Line("Integration", settings.ClimaxEffect switch
+            {
+                ClimaxEffect.Cummy => layered ? "Cummy, layered by partners" : "Cummy, not layered by partners",
+                ClimaxEffect.Both => layered ? "Slappy & Grabby and Cummy, layered by partners" : "Slappy & Grabby and Cummy, not layered by partners",
+                _ => "Slappy & Grabby",
+            });
             Line("HUD and nameplate", $"{(hud ? "HUD" : "No HUD")}, {(plateOwn ? "your text on" : "your text off")}");
             Line("Moodles", moodles ? "On" : "Off");
         }, stripe: Theme.Good);

@@ -28,6 +28,7 @@ public enum GoalKind
     MouthSeconds,
     FastSeconds,
     DeepSeconds,
+    GroupSeconds,
 }
 
 /// <param name="Eligible">Whether a character can meet this goal now; null for anyone. Checked only when goals are picked.</param>
@@ -66,9 +67,10 @@ public sealed class GoalSave
 }
 
 /// <param name="Hidden">Shown as "???" until earned.</param>
+/// <param name="Listed">Whether to list it before it's earned; null for always. An earned one is always listed.</param>
 /// <param name="Series">The first tier's id, for tiers after the first: only the next unearned tier is shown.</param>
 public sealed record AchievementDef(string Id, string Name, string Text, double Xp, long Target, Func<CharacterSave, long> Progress,
-    bool Hidden = false, string? Series = null);
+    bool Hidden = false, string? Series = null, Func<CharacterSave, bool>? Listed = null);
 
 /// What a popup celebrates. Stored nowhere, so new kinds can go anywhere.
 public enum RewardKind { Daily, Weekly, Achievement, Tier, Title, Scene }
@@ -103,6 +105,12 @@ public static class GoalCatalog
 
     /// Solo goals only for someone who has played alone, since they need a mod marked "Counts alone".
     private static bool HadSolo(CharacterSave s) => Stat(s, GoalKind.SoloSeconds) > 0;
+
+    /// Lactation and family achievements stay out of sight while pregnancy is off.
+    private static bool PregnancyOn(CharacterSave s) => s.Pregnancy.Enabled;
+
+    /// Group goals only for someone who has been in a group, since they need more people than a partner.
+    private static bool HadGroup(CharacterSave s) => Stat(s, GoalKind.GroupSeconds) > 0;
 
     /// Every goal can be met with just Corruption: layers need a Cummy pairing, so they're only achievements. Goals that
     /// need pregnancy or a bond are only picked for characters who have them.
@@ -148,6 +156,7 @@ public static class GoalCatalog
         new("w_creampie", "Take 5 creampies", GoalKind.Creampies, 5, 450, HasCummyV6),
         new("w_contact60", "Spend an hour inside a partner, or them in you", GoalKind.ContactSeconds, 60 * 60, 500, HadContact),
         new("w_fast20", "Keep up 60 strokes a minute for 20 minutes", GoalKind.FastSeconds, 20 * 60, 450, HadContact),
+        new("w_group20", "Spend 20 minutes in group scenes", GoalKind.GroupSeconds, 20 * 60, 450, HadGroup),
     ];
 
     private static long Stat(CharacterSave save, GoalKind kind)
@@ -220,6 +229,32 @@ public static class GoalCatalog
         new("jackhammer", "Jackhammer", "Keep up 60 strokes a minute for an hour", 750, 60 * 60, s => Stat(s, GoalKind.FastSeconds)),
         new("inseparable", "Inseparable", "Spend 10 hours inside a partner, or them in you", 1500, 10 * 3600, s => Stat(s, GoalKind.ContactSeconds)),
         new("full_service", "Full Service", "Use a pussy, an ass and a mouth in one scene", 750, 1, s => s.FullService, Hidden: true),
+
+        // After a birth: lactation, twins and the family.
+        new("first_drop", "First Drop", "Be milked", 250, 1, s => s.Pregnancy.Milkings, Listed: PregnancyOn),
+        new("dairy", "Dairy", "Be milked 25 times", 750, 25, s => s.Pregnancy.Milkings, Listed: PregnancyOn),
+        new("wet_nurse", "Wet Nurse", "Be milked 100 times", 1500, 100, s => s.Pregnancy.Milkings, Series: "dairy", Listed: PregnancyOn),
+        new("milkmaid", "Milkmaid", "Be the partner in 10 milkings", 500, 10, s => s.Pregnancy.MilkingsGiven, Listed: PregnancyOn),
+        new("double_trouble", "Double Trouble", "Give birth to twins", 1000, 1,
+            s => s.Pregnancy.BirthLog.Any(b => b.ChildCount >= ChildTraits.TwinCount) ? 1 : 0, Listed: PregnancyOn),
+        new("big_family", "Big Family", "Have 5 children born", 1500, 5, s => s.Pregnancy.ChildrenBorn, Listed: PregnancyOn),
+        new("dynasty", "Dynasty", "Have 10 children, born or fathered", 2500, 10, s => s.Pregnancy.ChildrenBorn + s.Pregnancy.Fathered, Listed: PregnancyOn),
+
+        // Groups, the stage and shared moments.
+        new("threes_company", "Three's Company", "Have a scene with three taking part", 250, 3, s => s.PeakGroup),
+        new("pile", "Pile", "Have a scene with five taking part", 750, 5, s => s.PeakGroup),
+        new("regular", "Regular", "Spend 2 hours in group scenes", 1000, 2 * 3600, s => Stat(s, GoalKind.GroupSeconds)),
+        new("front_row", "Front Row", "Spend 30 minutes in the audience of a performer on stage", 500, 30 * 60, s => (long)s.AudienceSeconds),
+        new("patron", "Patron", "Watch 10 different performers on stage", 750, 10, s => s.Performers.Count),
+        new("in_chorus", "In Chorus", "Share a moment: climax within 20 seconds of two others nearby", 500, 1, s => s.SharedMoments),
+        new("crescendo", "Crescendo", "Share a moment with four others", 1000, 4, s => s.PeakShared),
+        new("encore", "Encore", "Share 25 moments", 1500, 25, s => s.SharedMoments, Series: "in_chorus"),
+
+        // Edging: holding at 90 arousal or more, with climax by hand, charges the next climax.
+        new("worth_the_wait", "Worth the Wait", "Climax on an edge charge", 250, 1, s => s.ChargedClimaxes, Listed: ClimaxesByHand),
+        new("slow_burn", "Slow Burn", "Climax on a full edge charge", 500, 1, s => s.FullChargeClimaxes, Listed: ClimaxesByHand),
+        new("patience", "Patience", "Climax on a full edge charge 10 times", 1000, 10, s => s.FullChargeClimaxes, Series: "slow_burn", Listed: ClimaxesByHand),
+        new("iron_will", "Iron Will", "Climax on a full edge charge 50 times", 2000, 50, s => s.FullChargeClimaxes, Series: "slow_burn", Listed: ClimaxesByHand),
     ];
 
     public static AchievementDef? FindAchievement(string id) => Achievements.FirstOrDefault(a => a.Id == id);
@@ -232,6 +267,7 @@ public static class GoalCatalog
         foreach (var achievement in Achievements)
         {
             if (earned.Contains(achievement.Id)) { yield return achievement; continue; }
+            if (achievement.Listed?.Invoke(save) == false) continue;
             var series = achievement.Series ?? achievement.Id;
             var tiers = Achievements.Where(a => a.Id == series || a.Series == series).ToList();
             if (tiers.First(a => !earned.Contains(a.Id)) == achievement) yield return achievement;

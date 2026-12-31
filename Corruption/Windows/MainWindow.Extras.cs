@@ -201,17 +201,6 @@ public sealed partial class MainWindow
 
     // ── Settings: bridges ────────────────────────────────────────────────────
 
-    private void DrawBridges(SceneEngine engine)
-    {
-        DrawClimaxEffectSettings(engine);
-        DrawCummySettings(engine);
-        DrawPregnancySettings(engine);
-        DrawTierVisuals(engine);
-        DrawToys();
-        DrawMoodles();
-        DrawOtherPlugins(engine);
-    }
-
     /// What other plugins may do through Corruption's plugin API, per character, and who has tried this session.
     private void DrawOtherPlugins(SceneEngine engine)
     {
@@ -433,9 +422,9 @@ public sealed partial class MainWindow
 
     private static readonly string[] AnatomyNames = ["Not set", "Penis", "Vagina", "Both"];
 
-    private static readonly string[] ClimaxEffectNames = ["Slappy & Grabby", "Cummy"];
+    private static readonly string[] ClimaxEffectNames = ["Slappy & Grabby", "Cummy", "Both"];
 
-    /// Which of the two plugins Corruption works with, and that one's own settings. Never both.
+    /// Which of the two plugins Corruption works with, or both, and their own settings.
     private void DrawClimaxEffectSettings(SceneEngine engine)
     {
         Theme.CardBox("climaxEffects", () =>
@@ -450,12 +439,10 @@ public sealed partial class MainWindow
                 settings.ClimaxEffect = (ClimaxEffect)effect;
                 settings.Save();
             }
-            Theme.MutedWrapped("One or the other, never both. Slappy & Grabby plays your climax on your body and shows creampies, Corruption decides whether a partner's climax was inside you, and a Slappy link counts as a scene. Cummy layers you where a partner's climax lands, with licking clean, Full Body and its own creampies. The one you don't choose isn't asked for anything, even when it's installed.");
-            if (settings.ClimaxEffect == ClimaxEffect.Cummy)
-            {
+            Theme.MutedWrapped("Slappy & Grabby plays your climax on your body and shows creampies, Corruption decides whether a partner's climax was inside you, and a Slappy link counts as a scene. Cummy layers you where a partner's climax lands, with licking clean, Full Body and its own creampies. Both runs them together: Slappy & Grabby plays your climax and its links still count, while Cummy layers you and decides creampies, with Corruption deciding only while Cummy can't. One you don't choose isn't asked for anything, even when it's installed.");
+            if (settings.ClimaxEffect != ClimaxEffect.Slappy)
                 ImGui.TextColored(cummy.CanLayerSelf ? Theme.Good : Theme.Warning, $"Cummy: {cummy.Status}");
-                return;
-            }
+            if (settings.ClimaxEffect == ClimaxEffect.Cummy) return;
             ImGui.TextColored(slappy.IsAvailable ? Theme.Good : Theme.Warning, $"Slappy & Grabby: {slappy.Status}");
             SlappyNotice.Draw(slappy, settings, "settings");
 
@@ -518,10 +505,10 @@ public sealed partial class MainWindow
         Theme.MutedWrapped("When you climax, partners' clients aim from here: your penis tip or your vagina. Both shoots from the penis. Not set guesses from your skeleton's bones, which may carry both even when your body shows one.");
     }
 
-    /// Cummy's own settings, only while it's the integration chosen.
+    /// Cummy's own settings, only while it's chosen.
     private void DrawCummySettings(SceneEngine engine)
     {
-        if (settings.ClimaxEffect != ClimaxEffect.Cummy) return;
+        if (settings.ClimaxEffect == ClimaxEffect.Slappy) return;
         Theme.CardBox("cummy", () =>
         {
             Theme.Heading(FontAwesomeIcon.Tint, "Cummy");

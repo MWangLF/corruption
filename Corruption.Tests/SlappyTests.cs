@@ -52,11 +52,40 @@ public class SlappyTests
     }
 
     [Fact]
-    public void AnOldBothChoiceCountsAsSlappy()
+    public void AnUnknownChoiceCountsAsSlappy()
     {
         var engine = new EngineRig().Engine;
-        engine.ClimaxEffect = (ClimaxEffect)2;
+        engine.ClimaxEffect = (ClimaxEffect)3;
         Assert.Equal(ClimaxEffect.Slappy, engine.ClimaxEffect);
+    }
+
+    [Fact]
+    public void WithBothChosenBothAreRead()
+    {
+        var r = new EngineRig { Effect = ClimaxEffect.Both, SlappyHeart = 0, LayersWorn = 2 };
+        r.Run(2);
+        Assert.True(r.Engine.SlappyInUse);
+        Assert.True(r.Engine.CummyInUse);
+        Assert.False(r.Engine.SlappyOnly);
+        Assert.Equal(2, r.Engine.LayersWorn);
+
+        // Slappy & Grabby missing: Cummy carries on alone.
+        r.SlappyHeart = null;
+        r.Run(1);
+        Assert.False(r.Engine.SlappyInUse);
+        Assert.True(r.Engine.CummyInUse);
+    }
+
+    [Fact]
+    public void WithBothChosenSlappyPlaysTheClimax()
+    {
+        var r = new EngineRig { Effect = ClimaxEffect.Both, SlappyHeart = 0 };
+        r.Save.Setup!.AutoClimax = false;
+        r.Run(11);
+        r.Save.Arousal = 100;
+        var pressed = r.Host.HeartPresses;
+        Assert.Null(r.Engine.TryManualClimax(r.Now));
+        Assert.Equal(pressed + 1, r.Host.HeartPresses);
     }
 
     [Fact]

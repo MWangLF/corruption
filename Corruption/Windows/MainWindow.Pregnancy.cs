@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using Corruption.Core;
+using Corruption.Ipc;
 using Corruption.Scene;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -53,6 +54,26 @@ public sealed partial class MainWindow
                     ? "You can breed, and your Virility Tonic is working: partners who can carry are more likely to conceive from your climaxes."
                     : "You can breed: partners who can carry may conceive when your climax counts in a scene with them.");
             }, stripe: Theme.Violet);
+        DrawLactation(engine, now);
+    }
+
+    /// While lactating: the milk, when it ends, and whether it aches.
+    private static void DrawLactation(SceneEngine engine, DateTime now)
+    {
+        if (!engine.IsLactating(now)) return;
+        var p = engine.Save.Pregnancy;
+        Theme.CardBox("lactating", () =>
+        {
+            Theme.Heading(FontAwesomeIcon.Tint, Lactation.IsFull(p, now) ? "Full of milk" : "Lactating");
+            Theme.MilkBar(engine.MilkLevel(now), p.Aching);
+            Theme.MutedText($"Ends in {ProfileTimers.Describe(p.LactatingUntilUtc - now)}. Every day you're milked adds a day, up to {Lactation.MaxDays} in all.");
+            if (p.Aching) ImGui.TextColored(Theme.Warning, "Aching: you went a day full, so arousal builds ×0.9 as fast until you're milked.");
+            else Theme.MutedText("Arousal builds ×1.1 as fast.");
+            ImGui.BeginDisabled(engine.MilkLevel(now) < Lactation.MilkFrom);
+            if (Theme.PrimaryButton(FontAwesomeIcon.Tint, "Milk") && engine.MilkByHand(now) is { } refusal) Notifier.Info(refusal);
+            ImGui.EndDisabled();
+            Theme.MutedWrapped($"Milk yourself any time with this button, the one on the HUD or /corr milk, from {Lactation.MilkFrom:0}% up. A climax in a scene does it too. A full chest pays {Lactation.SinsWhenFull} Sins.");
+        }, stripe: Theme.PinkSoft);
     }
 
     private void DrawPregnant(CharacterSave save, DateTime now)
@@ -72,6 +93,7 @@ public sealed partial class MainWindow
             ImGui.SetWindowFontScale(1f);
             Theme.Pill(left >= 1 ? $"{Math.Ceiling(left):0} days to go" : $"Due in {ProfileTimers.Describe(p.DueUtc.Value - now)}", Theme.Pink);
             Theme.MutedText($"About the size of {BabyIllustration.SizeOn(days)}");
+            if (PregnancyBook.ExpectsTwins(p)) Theme.Pill("Expecting twins", Theme.PinkSoft);
             if (p.FatherKey is { } father) Theme.MutedText($"Father: {NameOf(father)}");
 
             ImGuiHelpers.ScaledDummy(4f);
@@ -176,7 +198,10 @@ public sealed partial class MainWindow
             ImGui.SameLine();
             if (ImGui.Button("Set cycle day")) p.CycleStartUtc = now.Date.AddDays(-(debugCycleDay - 1));
             ImGui.SameLine();
-            if (ImGui.Button("Conceive now")) PregnancyBook.Conceive(p, now, $"{SceneService.DebugName}@{SceneService.DebugWorld}");
+            if (ImGui.Button("Conceive now")) engine.DebugConceive(now, new PeerRecord { Name = SceneService.DebugName, World = SceneService.DebugWorld });
+            ImGui.SameLine();
+            var twins = engine.ForceTwins;
+            if (ImGui.Checkbox("Twins next time", ref twins)) engine.ForceTwins = twins;
         }
         if (PregnancyBook.IsPregnant(p))
         {
@@ -210,6 +235,39 @@ public sealed partial class MainWindow
             ImGui.SameLine();
             if (ImGui.SmallButton("End recovery")) p.RecoveryUntilUtc = now;
         }
+        ImGuiHelpers.ScaledDummy(2f);
+        Theme.MutedText(engine.IsLactating(now)
+            ? $"Lactating until {p.LactatingUntilUtc:g} UTC, milk {engine.MilkLevel(now):0.0}%, aching {p.Aching}. Milked {p.Milkings}, given {p.MilkingsGiven}, last by {p.LastMilkedBy ?? "nobody"}."
+            : $"Not lactating. Milked {p.Milkings}, given {p.MilkingsGiven}.");
+        Theme.MutedText($"Expecting: {PregnancyBook.ChildrenExpected(p)}. Children born: {p.ChildrenBorn}. Family tag: {engine.OwnKinAt(now)?.Format() ?? "none"}. Milk command found: {(SlappyCommands.Found ? "yes" : "no")}.");
+        foreach (var (who, kin) in engine.Kins)
+            Theme.MutedText($"  {NameOf(who)}: born {kin.Born}, fathered {kin.Fathered}, milkings {kin.Milkings}, expecting {kin.Expecting}, milk {kin.Milk}");
+        if (ImGui.Button("Start lactation")) engine.DebugLactation(now, false);
+        ImGui.SameLine();
+        if (ImGui.Button("Stop lactation")) Lactation.Clear(p);
+        ImGui.SameLine();
+        if (ImGui.Button("Fill the milk")) engine.DebugLactation(now, true);
+        ImGui.SameLine();
+        if (ImGui.Button("Make aching")) p.Aching = true;
+        ImGui.SameLine();
+        if (ImGui.Button("Test milk")) SlappyCommands.Milk();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Runs Slappy & Grabby's milk command now, whatever the settings say.");
+        if (scene.DebugPartnerActive)
+        {
+            var theirs = scene.DebugKin ?? new KinTag(0, 0, 0, 0);
+            if (ImGui.Button("Simulated player: has a family tag")) scene.DebugKin = scene.DebugKin is null ? new KinTag(1, 0, 0, 0) : null;
+            ImGui.SameLine();
+            if (ImGui.Button("is milked")) scene.DebugKin = theirs with { Milkings = theirs.Milkings + 1 };
+            ImGui.SameLine();
+            if (ImGui.Button("expects twins")) scene.DebugKin = theirs with { Expecting = ChildTraits.TwinCount };
+            ImGui.SameLine();
+            if (ImGui.Button("has milk")) scene.DebugKin = theirs with { Milk = theirs.Milk >= KinTag.MilkReady ? KinTag.MilkNone : KinTag.MilkFull };
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Stand close: the HUD then offers to milk them.");
+            ImGui.SameLine();
+            if (ImGui.Button("asks to milk me") && engine.SelfKey is { } self)
+                scene.DebugMilk = new MilkTag(BondHashes.Of(self), (scene.DebugMilk?.Count ?? 0) % MilkTag.MaxCount + 1);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Goes by \"Who else can milk me\" in Settings, and they have to stand within 5 yalms.");
+        }
         if (ImGui.Button("Save pregnancy changes")) scene.SaveProgress();
     }
 
@@ -237,12 +295,53 @@ public sealed partial class MainWindow
         ImGui.BeginDisabled(!grow);
         var size = settings.BellySize * 100f;
         ImGui.SetNextItemWidth(200 * Scale);
-        if (ImGui.SliderFloat("Size at full term", ref size, 50f, 150f, "%.0f%%")) settings.BellySize = size / 100f;
+        if (ImGui.SliderFloat("Size at full term", ref size, 50f, 300f, "%.0f%%")) settings.BellySize = size / 100f;
         if (ImGui.IsItemDeactivatedAfterEdit()) settings.Save();
         ImGui.EndDisabled();
+        var clothes = settings.BellyClothes * 100f;
+        ImGui.SetNextItemWidth(200 * Scale);
+        if (ImGui.SliderFloat("Clothes follow the belly", ref clothes, 0f, 100f, "%.0f%%")) settings.BellyClothes = clothes / 100f;
+        if (ImGui.IsItemDeactivatedAfterEdit()) settings.Save();
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Most clothes don't move with a belly bone, so a big belly pokes through them.\nHigher: more of the belly comes from the waist, which clothes do follow, so less shows through, but it's less round.\n0%: the roundest belly, best naked or in clothes made for a belly. It applies to every belly you see.");
+        var others = settings.ShowOthersBellies;
+        if (ImGui.Checkbox("Show other players' growing bellies", ref others))
+        {
+            settings.ShowOthersBellies = others;
+            settings.Save();
+        }
         if (bridges.Belly.Problem is { } problem) ImGui.TextColored(Theme.Warning, problem);
         else if (bridges.BellyAmount > 0) ImGui.TextColored(Theme.Good, $"Showing now, at {bridges.BellyAmount:P0} of full term, using {bridges.Belly.LastUsed}.");
-        Theme.MutedWrapped("Once a pregnancy is confirmed your belly grows a little every day until the birth, with nothing to set up. It looks best on a body with a belly bone, such as Eve, Rue or YAS; other bodies get a wider waist. It's drawn by Corruption, so only you see it for now, and it works together with a belly design or mod chosen below.");
+        Theme.MutedWrapped("Once a pregnancy is confirmed your belly grows a little every day until the birth, with nothing to set up. It looks best on a body with a belly bone, such as Eve, Rue or YAS; other bodies get a wider waist. If clothes clip through it, raise \"Clothes follow the belly\" or lower the size. Corruption draws it, so players with Corruption see yours and you see theirs; anyone without it sees no belly. It works together with a belly design or mod chosen below.");
+    }
+
+    private static readonly string[] MilkConsentNames = ["Nobody", "My scene partner and bonded partners", "Anyone standing close"];
+
+    /// Lactation after a birth, and whether a milking is drawn.
+    private void DrawLactationSettings(SceneEngine engine)
+    {
+        var p = engine.Save.Pregnancy;
+        ImGuiHelpers.ScaledDummy(2f);
+        ImGui.TextColored(Theme.Pink, "Lactation");
+        var on = p.LactationEnabled;
+        if (ImGui.Checkbox("Lactation after a birth", ref on)) engine.SetLactation(on);
+        if (settings.ClimaxEffect != ClimaxEffect.Cummy)
+        {
+            ImGui.BeginDisabled(!on);
+            var show = p.ShowMilk;
+            if (ImGui.Checkbox("Show milk through Slappy & Grabby", ref show)) engine.SetShowMilk(show);
+            var grope = p.GropeOnMilk;
+            if (ImGui.Checkbox("Put hands on the chest when milking by hand", ref grope)) engine.SetGropeOnMilk(grope);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Uses Slappy & Grabby's Grab Tits for a few seconds: your own chest when you milk yourself,\nyour partner's when you milk them. They have to be a Slappy pair with Touch on for you.");
+            ImGui.EndDisabled();
+        }
+        var consent = (int)p.MilkedBy;
+        ImGui.SetNextItemWidth(260 * Scale);
+        if (ImGui.Combo("Who else can milk me", ref consent, MilkConsentNames, MilkConsentNames.Length)) engine.SetMilkedBy((MilkConsent)consent);
+        var now = DateTime.UtcNow;
+        if (engine.IsLactating(now))
+            ImGui.TextColored(Theme.Good, $"Lactating now: milk at {Math.Floor(engine.MilkLevel(now)):0}%, ending in {ProfileTimers.Describe(p.LactatingUntilUtc - now)}{(p.Aching ? ", aching" : "")}.");
+        Theme.MutedWrapped($"A birth starts {Lactation.Days} days of lactation. Milk fills over {Lactation.HoursToFull:0} hours, and arousal builds a little faster while it lasts. A climax in a scene milks you, and the Milk button on your Profile or the HUD, or /corr milk, does it any time; each pays a few Sins, and every day you're milked adds a day, up to {Lactation.MaxDays}. End a day full and unmilked and you ache, with arousal slower, until you are. Other players with Corruption can milk you too, from the HUD or /corr milk with you targeted, when you allow it above and they stand close. With Slappy & Grabby a milking shows as milk on your chest. Turning this off ends it at once.");
     }
 
     /// The whole-pregnancy belly, which goes on once a pregnancy is confirmed whether or not tier visuals are on.
@@ -335,6 +434,8 @@ public sealed partial class MainWindow
                             ? "Your Cummy is too old for creampies, so you can't conceive until it's updated."
                             : "Cummy isn't connected, so you can't conceive until it's installed and updated.");
                 }
+                // With both chosen, Cummy's creampies are enough on their own.
+                else if (settings.ClimaxEffect == ClimaxEffect.Both && cummy.HasV6) { }
                 else if (!slappy.IsAvailable) SlappyNotice.Draw(slappy, settings, "pregnancy");
                 else if (!settings.TakePussyCreampies)
                     ImGui.TextColored(Theme.Warning, anal && settings.TakeAssCreampies
@@ -342,6 +443,7 @@ public sealed partial class MainWindow
                         : "You turned off pussy creampies in Settings > Integration, so you can't conceive.");
                 DrawBellyPicker(p);
                 DrawBellyGrowth();
+                DrawLactationSettings(engine);
             }
             // Breeding can change any time. Carrying is locked during a confirmed pregnancy, since turning it off would
             // end it; a secret pregnancy can't lock it, or the lock would give it away.

@@ -109,6 +109,31 @@ public static partial class TitleCatalog
         Earned("full_service", "Full Service", "Your climaxes pay ×1.1 XP", new Modifiers { ClimaxXp = 1.1 }, TitleSource.Hidden),
         Earned("caught_in_the_act", "Caught in the Act", "Watchers count ×1.5 in solo scenes", new Modifiers { SoloWatcherCount = 1.5 }, TitleSource.Hidden),
 
+        // After a birth. Just for show.
+        Earned("first_drop", "First Drop", "", Modifiers.None),
+        Earned("dairy", "Dairy", "", Modifiers.None),
+        Earned("wet_nurse", "Wet Nurse", "", Modifiers.None),
+        Earned("milkmaid", "Milkmaid", "", Modifiers.None),
+        Earned("double_trouble", "Double Trouble", "", Modifiers.None),
+        Earned("big_family", "Big Family", "", Modifiers.None),
+        Earned("dynasty", "Dynasty", "", Modifiers.None),
+
+        // Groups, the stage and shared moments. Just for show.
+        Earned("threes_company", "Three's Company", "", Modifiers.None),
+        Earned("pile", "Pile", "", Modifiers.None),
+        Earned("regular", "Regular", "", Modifiers.None),
+        Earned("front_row", "Front Row", "", Modifiers.None),
+        Earned("patron", "Patron", "", Modifiers.None),
+        Earned("in_chorus", "In Chorus", "", Modifiers.None),
+        Earned("crescendo", "Crescendo", "", Modifiers.None),
+        Earned("encore", "Encore", "", Modifiers.None),
+
+        // Edging. Just for show: the charge is its own reward.
+        Earned("worth_the_wait", "Worth the Wait", "", Modifiers.None),
+        Earned("slow_burn", "Slow Burn", "", Modifiers.None),
+        Earned("patience", "Patience", "", Modifiers.None),
+        Earned("iron_will", "Iron Will", "", Modifiers.None),
+
         Shop("shop_tease", "Tease", 400, "/corr climax works from 60 arousal", new Modifiers { ManualClimaxMinimum = 60 }),
         Shop("shop_harlot", "Harlot", 1200, "Scene time pays ×1.25 Sins", new Modifiers { SceneSins = 1.25 }),
         Shop("shop_tireless", "Tireless", 800, "Fatigue starts 3 minutes later", new Modifiers { FatigueGraceMinutes = 3 }),

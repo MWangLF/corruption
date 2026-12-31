@@ -93,9 +93,21 @@ public sealed partial class MainWindow : Window
 
     private static float Scale => ImGuiHelpers.GlobalScale;
 
+    /// Where the window was last drawn, for the tour's bubble when it has nothing to point at.
+    public Vector2 LastPosition { get; private set; }
+    public Vector2 LastSize { get; private set; }
+
+    /// Turns to a page by its name on the nav bar. The tour's way around; an unknown name does nothing.
+    public void ShowPage(string name)
+    {
+        if (Enum.TryParse<Page>(name, out var target)) page = target;
+    }
+
     public override void Draw()
     {
         using var content = Theme.Content();
+        LastPosition = ImGui.GetWindowPos();
+        LastSize = ImGui.GetWindowSize();
         fileDialog.Draw();
         HelpLinks.Draw();
         helpDrawn = true;
@@ -111,7 +123,10 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        var headerTop = ImGui.GetCursorScreenPos();
+        var headerWidth = ImGui.GetContentRegionAvail().X;
         DrawHeader(engine);
+        TourService.AnchorRect(TourAnchors.Header, headerTop, new Vector2(headerTop.X + headerWidth, ImGui.GetCursorScreenPos().Y - ImGui.GetStyle().ItemSpacing.Y));
         if (engine.Save.Setup is null)
         {
             ImGui.BeginChild("##setup", Vector2.Zero);
@@ -140,7 +155,9 @@ public sealed partial class MainWindow : Window
 #endif
         }
         ImGui.EndChild();
+        var footerTop = ImGui.GetCursorScreenPos();
         DrawFooter(integrations);
+        TourService.AnchorRect(TourAnchors.Footer, footerTop, LastPosition + LastSize - ImGui.GetStyle().WindowPadding);
     }
 
     /// A collapsed window skips Draw, so its help popup is drawn here, after the window, with the spacing it has inside
@@ -155,7 +172,12 @@ public sealed partial class MainWindow : Window
         helpDrawn = false;
     }
 
-    public override void OnClose() => HelpLinks.DropRequest();
+    public override void OnClose()
+    {
+        HelpLinks.DropRequest();
+        // The tour is about this window: closing it ends the tour.
+        TourService.Current?.End();
+    }
 
     /// What a Lalafell sees instead of everything else. Their progress is kept, so they can still back it up.
     private void DrawExcluded(SceneEngine engine)
@@ -172,13 +194,13 @@ public sealed partial class MainWindow : Window
     [
         ("Penumbra", penumbra.IsAvailable, true, penumbra.IsAvailable ? "Connected" : "Unavailable. It's required to detect acts."),
         ("SimpleHeels", heels.IsAvailable, true, heels.IsAvailable ? "Connected" : "Unavailable. It's required to find other players."),
-        // One of the two is the integration chosen in Settings; the other isn't used even when it's installed.
-        settings.ClimaxEffect == ClimaxEffect.Cummy
-            ? ("Cummy", cummy.IsAvailable, true, cummy.IsAvailable ? cummy.Status : $"{cummy.Status}. It's your integration, needed for layers, creampies and pregnancy.")
-            : ("Slappy & Grabby", slappy.IsAvailable, true, slappy.IsAvailable ? slappy.Status : $"{slappy.Status}. It's your integration, needed for climaxes, creampies and pregnancy."),
+        // The integration chosen in Settings is needed; one that isn't chosen isn't used even when it's installed.
+        settings.ClimaxEffect == ClimaxEffect.Slappy
+            ? ("Cummy", true, false, "Not used: Slappy & Grabby is your integration")
+            : ("Cummy", cummy.IsAvailable, true, cummy.IsAvailable ? cummy.Status : $"{cummy.Status}. It's your integration, needed for layers, creampies and pregnancy."),
         settings.ClimaxEffect == ClimaxEffect.Cummy
             ? ("Slappy & Grabby", true, false, "Not used: Cummy is your integration")
-            : ("Cummy", true, false, "Not used: Slappy & Grabby is your integration"),
+            : ("Slappy & Grabby", slappy.IsAvailable, true, slappy.IsAvailable ? slappy.Status : $"{slappy.Status}. It's your integration, needed for climaxes, creampies and pregnancy."),
         ("Glamourer", bridges.Glamourer.IsAvailable, false, bridges.Glamourer.IsAvailable ? "Connected, for tier visuals" : "Not installed. Only tier visuals need it."),
         ("Moodles", bridges.Moodles.IsAvailable, false, bridges.Moodles.IsAvailable ? "Connected, for statuses" : "Not installed. Only statuses need it."),
         ("Nameplate", plateRenderer.IsAvailable, false, plateRenderer.IsAvailable ? "The nameplate overlay is running" : "The overlay couldn't start, so it's off this session"),
@@ -332,6 +354,7 @@ public sealed partial class MainWindow : Window
     {
         if (ImGui.GetContentRegionAvail().X < Theme.NavButtonWidth(icon, text)) ImGui.NewLine();
         if (Theme.NavButton(icon, text, page == target)) page = target;
+        TourService.Anchor(TourAnchors.Nav(text));
         ImGui.SameLine(0, 4f * Scale);
     }
 

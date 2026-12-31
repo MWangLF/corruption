@@ -101,6 +101,40 @@ public class FakeHost : IEngineHost
 
     public bool HasPenisBones() => PenisBones;
 
+    public List<string?> KinTags { get; } = [];
+
+    public bool PublishKinTag(string? value)
+    {
+        if (TagsWork) KinTags.Add(value);
+        return TagsWork;
+    }
+
+    /// Times Slappy & Grabby was asked to show milk.
+    public int MilkShown { get; private set; }
+
+    public void SlappyMilk() => MilkShown++;
+
+    /// Whose chest Slappy & Grabby was asked to hold, in order: null for the character's own.
+    public List<string?> Groped { get; } = [];
+
+    public void SlappyGrope(PeerRecord? other) => Groped.Add(other?.Key);
+
+    public List<string?> MilkTags { get; } = [];
+
+    public bool PublishMilkTag(string? value)
+    {
+        if (TagsWork) MilkTags.Add(value);
+        return TagsWork;
+    }
+
+    public List<string?> StageTags { get; } = [];
+
+    public bool PublishStageTag(string? value)
+    {
+        if (TagsWork) StageTags.Add(value);
+        return TagsWork;
+    }
+
     public bool PublishLandingTag(string? value)
     {
         if (TagsWork) LandingTags.Add(value);
@@ -273,6 +307,8 @@ public sealed class EngineRig
     public SignalTag? BobSignal;
     public LandingTag? BobLanding;
     public BondsTag? BobBonds;
+    public KinTag? BobKin;
+    public MilkTag? BobMilk;
 
     /// Bob's client has the picker and lets each climax land by itself, unless a test says otherwise.
     public bool BobPicks = true;
@@ -292,6 +328,8 @@ public sealed class EngineRig
     public int? SlappyHeart;
     /// The integration chosen. Null picks the one the test gave data for: Slappy with a heart, otherwise Cummy.
     public ClimaxEffect? Effect;
+    /// The performer on stage you're watching, as the service would work out from where you look.
+    public PeerRecord? Performer;
     /// The Slappy links you're in.
     public List<SlappyLink> Links = [];
 
@@ -320,7 +358,7 @@ public sealed class EngineRig
             var position = new Vector3((Now - T0).Minutes % 2, 0, 0);
             Engine.ClimaxEffect = Effect ?? (SlappyHeart is null ? ClimaxEffect.Cummy : ClimaxEffect.Slappy);
             Engine.Sample(Now, new SceneSample(Playing ? Act : null, Playing ? Act.Pose : null, position,
-                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact, SlappyHeart, Links));
+                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds, Kin: BobKin, Milk: BobMilk)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact, SlappyHeart, Links, Performer));
             Now = Now.AddSeconds(1);
         }
     }

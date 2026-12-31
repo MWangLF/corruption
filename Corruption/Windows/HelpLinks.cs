@@ -2,7 +2,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace Corruption.Windows;
 
-/// Plugin help: a popup with the Discord server, the GitHub issue tracker and the developer's Discord handle.
+/// Plugin help: a popup with the tour, the Discord server, the GitHub issue tracker and the developer's Discord handle.
 internal static class HelpLinks
 {
     private const string PopupId = "corruption_help";
@@ -29,6 +29,15 @@ internal static class HelpLinks
 
         if (!ImGui.BeginPopup(PopupId))
             return;
+
+        if (ImGui.Button("Take the tour"))
+        {
+            TourService.Current?.Start();
+            ImGui.CloseCurrentPopup();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("A walk through the main window, one part at a time. /corr tour starts it too.");
+        ImGui.Spacing();
 
         ImGui.TextUnformatted("Need help or found a bug?");
         ImGui.Spacing();

@@ -16,6 +16,17 @@ public sealed class SceneSummary
     public int PartnerClimaxes { get; set; }
     public int PeakWatchers { get; set; }
 
+    /// Verified seconds as a group of three or more, the most participants, climaxes credited from participants other
+    /// than the partner, and shared moments.
+    public double GroupSeconds { get; set; }
+    public int PeakGroup { get; set; }
+    public int GroupClimaxes { get; set; }
+    public int SharedMoments { get; set; }
+
+    /// The best edge charge a climax released, 0 to 1, and the XP edging added.
+    public double BestEdge { get; set; }
+    public double EdgeXp { get; set; }
+
     /// Partners as `Name@World`, in the order they joined.
     public List<string> Partners { get; set; } = [];
 }
@@ -46,8 +57,12 @@ public static class SceneSummaries
         var events = new List<string>();
         if (summary.OwnClimaxes > 0) events.Add(Count(summary.OwnClimaxes, "climax", "climaxes"));
         if (summary.PartnerClimaxes > 0) events.Add(Count(summary.PartnerClimaxes, "partner climax", "partner climaxes"));
+        if (summary.GroupClimaxes > 0) events.Add(Count(summary.GroupClimaxes, "climax beside you", "climaxes beside you"));
+        if (summary.SharedMoments > 0) events.Add(Count(summary.SharedMoments, "shared moment", "shared moments"));
         if (summary.PeakWatchers > 0) events.Add($"up to {Count(summary.PeakWatchers, "watcher", "watchers")}");
         if (events.Count > 0) lines.Add(string.Join(" · ", events));
+        if (summary.PeakGroup >= GroupCheck.GroupFrom) lines.Add($"A group of {summary.PeakGroup} for {Length(summary.GroupSeconds)}");
+        if (summary.BestEdge > 0) lines.Add($"Best edge {summary.BestEdge * 100:0}% · +{summary.EdgeXp:0} XP from edging");
         lines.Add(summary.Partners.Count > 0 ? $"With {Partners(summary)}" : "Alone");
         return lines;
     }

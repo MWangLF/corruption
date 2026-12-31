@@ -50,6 +50,10 @@ public sealed unsafe class BellyPose : IDisposable
 
     public BellyShape Shape { get; set; } = BellyShape.Default;
 
+    /// How much of the belly is drawn by widening the lower spine, which clothes follow, and not by the belly bone,
+    /// which most clothes don't. From 0, all belly bone, to 1. A body with no belly bone is all spine whatever this says.
+    public float ClothesShare { get; set; }
+
     /// Why no belly can be drawn, or null.
     public string? Problem { get; private set; }
 
@@ -63,7 +67,7 @@ public sealed unsafe class BellyPose : IDisposable
     {
         var list = new List<Target>();
         foreach (var t in wanted)
-            if (t.Amount > 0.001f && float.IsFinite(t.Amount)) list.Add(t with { Amount = Math.Min(t.Amount, 2f) });
+            if (t.Amount > 0.001f && float.IsFinite(t.Amount)) list.Add(t with { Amount = Math.Min(t.Amount, 4f) });
         targets = [.. list];
         if (targets.Length == 0)
         {
@@ -137,8 +141,14 @@ public sealed unsafe class BellyPose : IDisposable
     private string? DrawOn(hkaPose* pose, BoneSet bones, float amount)
     {
         var shape = Shape;
-        if (bones.Belly.Count > 0)
+        // Clothes are weighted to the spine and rarely to a belly bone, so a belly drawn only by its bone pokes through
+        // them. Sharing it with the spine keeps them over it, at the cost of a less round belly.
+        var spineGrow = bones.Spine >= 0 ? BellyGrowth.SpineGrow(amount, shape, bones.SpineRest, bones.SpineUp) : null;
+        var share = bones.Belly.Count > 0 && spineGrow is not null ? Math.Clamp(ClothesShare, 0f, 1f) : 0f;
+        if (bones.Belly.Count > 0 && share < 1f)
         {
+            var whole = amount;
+            amount *= 1f - share;
             var hips = pose->AccessBoneModelSpace(bones.Hips, hkaPose.PropagateOrNot.DontPropagate);
             if (hips == null) return null;
             var hipsNow = new Quaternion(hips->Rotation.X, hips->Rotation.Y, hips->Rotation.Z, hips->Rotation.W);
@@ -146,10 +156,17 @@ public sealed unsafe class BellyPose : IDisposable
             var moved = 0;
             foreach (var (index, rest) in bones.Belly)
                 if (Put(pose, index, move, BellyGrowth.GrowOf(amount, shape, rest))) moved++;
-            if (moved > 0) return moved == 1 ? "a belly bone" : $"{moved} belly bones";
+            if (moved > 0)
+            {
+                var with = share > 0f && BellyGrowth.SpineGrow(whole * share, shape, bones.SpineRest, bones.SpineUp) is { } some
+                    && Put(pose, bones.Spine, Vector3.Zero, some) ? " and the lower spine" : "";
+                return (moved == 1 ? "a belly bone" : $"{moved} belly bones") + with;
+            }
+            amount = whole;
         }
-        if (bones.Spine < 0 || BellyGrowth.SpineGrow(amount, shape, bones.SpineRest, bones.SpineUp) is not { } grow) return null;
-        return Put(pose, bones.Spine, Vector3.Zero, grow) ? "the lower spine (this body has no belly bone)" : null;
+        if (spineGrow is not { } grow) return null;
+        return Put(pose, bones.Spine, Vector3.Zero, grow)
+            ? bones.Belly.Count > 0 ? "the lower spine" : "the lower spine (this body has no belly bone)" : null;
     }
 
     private bool Put(hkaPose* pose, int index, Vector3 move, Vector3 grow)
