@@ -27,6 +27,7 @@ public sealed class ContactTracker
     private readonly Queue<DateTime> turns = new();
     private (bool Entering, string Opening)? current;
     private DateTime lastSeen;
+    private DateTime lastMeasured;
     private double lastDepth;
     private double speed;
 
@@ -54,6 +55,14 @@ public sealed class ContactTracker
             Reset();
             return State = readable ? ContactState.None : ContactState.Unreadable;
         }
+
+        // Known only by a link for a moment, such as at the top of a stroke, right after being measured: nothing changes.
+        if (!c.Measured && current == (c.Entering, c.Opening) && State.Contact is { Measured: true } && now - lastMeasured < Gap)
+        {
+            lastSeen = now;
+            return State;
+        }
+        if (c.Measured) lastMeasured = now;
 
         if (current != (c.Entering, c.Opening))
         {

@@ -49,6 +49,8 @@ public sealed partial class MainWindow
         TourService.Anchor(TourAnchors.ActMods);
         Theme.MutedWrapped("Tick a mod and every animation in it counts, as long as Penumbra is serving it to you.");
 
+        DrawAutoFolder();
+
         ImGui.SetNextItemWidth(220 * Scale);
         ImGui.InputTextWithHint("##filter", "Filter", ref filter, 64);
         ImGui.SameLine();
@@ -60,7 +62,8 @@ public sealed partial class MainWindow
             untickTargets = null;
             rowsVersion = acts.Version;
             rowsFilter = filter;
-            var picked = acts.File.Mods.Select(p => p.ModDirectory).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var picked = acts.File.Mods.Select(p => p.ModDirectory).Concat(acts.Mods.Where(m => acts.File.IsAuto(m.Directory)).Select(m => m.Directory))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
             rows = acts.Mods
                 .Where(m => filter.Length == 0 || m.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(m => picked.Contains(m.Directory)).ThenByDescending(acts.IsNew).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
@@ -147,6 +150,29 @@ public sealed partial class MainWindow
         if (ImGui.Button("Cancel##untickAll")) untickTargets = null;
     }
 
+    private static string FolderLabel(string? folder) => folder is null ? "Choose a folder" : folder.Length == 0 ? "(mods in no folder)" : folder;
+
+    /// The opt-in automatic folder: everything in it counts, ticked or not, including mods added later.
+    private void DrawAutoFolder()
+    {
+        var file = acts.File;
+        var on = file.AutoOn;
+        if (ImGui.Checkbox("Count every mod in", ref on)) acts.SetAuto(on, file.AutoFolder);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Every mod in this folder and the folders below it counts, whether it's ticked or not,\nincluding mods you add later. Animations you've excluded stay excluded.\nAfter moving a mod into the folder in Penumbra, click Refresh.");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(260 * Scale);
+        if (ImGui.BeginCombo("##autoFolder", FolderLabel(file.AutoFolder)))
+        {
+            foreach (var folder in acts.AllFolders)
+                if (ImGui.Selectable(FolderLabel(folder), string.Equals(folder, file.AutoFolder, StringComparison.OrdinalIgnoreCase)))
+                    acts.SetAuto(file.AutoOn, folder);
+            if (acts.AllFolders.Count == 0) Theme.MutedText("No Penumbra folders found.");
+            ImGui.EndCombo();
+        }
+        if (file.AutoOn && file.AutoFolder is null) Theme.MutedWrapped("Choose a folder for it to do anything.");
+    }
+
     private static float ButtonWidth(string text) => ImGui.CalcTextSize(text).X + (ImGui.GetStyle().FramePadding.X * 2);
 
     private static string CountsOf(ModRow mod)
@@ -168,7 +194,27 @@ public sealed partial class MainWindow
             return;
         }
 
-        var pick = acts.File.Find(mod.Directory);
+        var auto = acts.File.IsAuto(mod.Directory);
+        var pick = acts.File.FindTicked(mod.Directory);
+        if (pick is null && auto)
+        {
+            // Counting by its folder: there's no tick of its own to take away.
+            ImGui.BeginDisabled();
+            var byFolder = true;
+            ImGui.Checkbox($"{mod.Name}##mod", ref byFolder);
+            ImGui.EndDisabled();
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                ImGui.SetTooltip("Counts because every mod in its folder does. Turn that off above to choose mod by mod.");
+            WrapAfterName(Theme.PillWidth(CountsOf(mod)));
+            Theme.Pill(CountsOf(mod), Theme.Pink);
+            WrapAfterName(Theme.PillWidth("by folder"));
+            Theme.Pill("by folder", Theme.Violet);
+            WrapAfterName(Theme.CheckboxWidth("Counts alone"));
+            var alone = false;
+            if (ImGui.Checkbox("Counts alone##solo", ref alone)) acts.SetSolo(mod.Directory, alone);
+            DrawExclusionToggle(mod);
+            return;
+        }
         if (pick is null)
         {
             var picked = false;

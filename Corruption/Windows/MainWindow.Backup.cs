@@ -42,7 +42,8 @@ public sealed partial class MainWindow
             ImGui.SameLine();
             if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.FileImport, "Import progress")) OpenImportDialog();
             Theme.MutedWrapped("A backup of your progress is kept automatically each day, for the last 7 days. Export to keep a copy "
-                + "somewhere else, such as before reinstalling or moving to another PC. An import replaces this character's progress.");
+                + "somewhere else, such as before reinstalling or moving to another PC. An import replaces this character's progress. "
+                + "Exports and the save itself are sealed: one that was edited by hand isn't loaded.");
         });
     }
 
@@ -76,7 +77,7 @@ public sealed partial class MainWindow
                     Notifier.Error($"Couldn't read that file: {ex.Message}");
                     return;
                 }
-                if (ProgressExport.Parse(text, out var error) is { } export) pendingImport = export;
+                if (ProgressExport.Parse(text, DateTime.UtcNow, out var error) is { } export) pendingImport = export;
                 else Notifier.Error(error!);
             }, 1, DocumentsFolder);
     }

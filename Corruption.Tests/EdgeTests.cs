@@ -97,6 +97,30 @@ public class EdgeEngineTests
         return r;
     }
 
+    [Fact]
+    public void TheCumButtonIsOfferedOnlyByHandAtFullArousalInAScene()
+    {
+        var r = Holding();
+        r.Run(15);
+        Assert.True(r.Engine.CanCum(r.Now));
+
+        r.Save.Arousal = 99;
+        Assert.False(r.Engine.CanCum(r.Now));
+
+        r.Save.Arousal = 100;
+        r.Save.Paused = true;
+        Assert.False(r.Engine.CanCum(r.Now));
+        r.Save.Paused = false;
+
+        Assert.Null(r.Engine.TryManualClimax(r.Now));
+        Assert.False(r.Engine.CanCum(r.Now));
+
+        var auto = new EngineRig(balance: new Balance().WithoutMoon());
+        auto.Run(15);
+        auto.Save.Arousal = 100;
+        Assert.False(auto.Engine.CanCum(auto.Now));
+    }
+
     private static double Total(EngineRig r)
     {
         var xp = r.Save.Xp;

@@ -64,21 +64,43 @@ public static class SaveBackups
     /// reads instead. <paramref name="message"/> tells the user what happened; it's null for a normal load or a fresh
     /// install.
     public static T LoadWithRecovery<T>(string path, string backupDir, out string? message) where T : new()
+        => LoadWithRecovery<T>(path, backupDir, SealRule.Ignore, out message);
+
+    /// The same, for a sealed file. A file that fails <paramref name="rule"/> was changed outside the plugin: it's set
+    /// aside and the newest backup with a good seal is loaded instead. Backups from before sealing are only used when
+    /// no sealed one is left, and a backup whose seal is broken never is.
+    public static T LoadWithRecovery<T>(string path, string backupDir, SealRule rule, out string? message) where T : new()
     {
         var missing = !File.Exists(path);
-        var value = JsonStore.Load<T>(path, out var error);
+        var changed = !missing && rule != SealRule.Ignore && !SaveSeal.Passes(SealOf(path), rule);
+        T value;
+        string? error;
+        if (changed)
+        {
+            value = new T();
+            error = SetAside(path);
+        }
+        else
+            value = JsonStore.Load<T>(path, out error);
         message = error;
         if (!missing && error is null) return value;
 
         var candidates = Daily(path, backupDir).Concat(Safety(backupDir)).ToList();
         if (candidates.Count == 0) return value;
 
-        foreach (var backup in candidates)
+        // Sealed backups first, each group newest first.
+        var rules = changed || rule == SealRule.Required ? new[] { SealRule.Required, SealRule.AcceptUnsealed } : [rule];
+        foreach (var backupRule in rules)
         {
-            if (!TryRead<T>(backup, out var recovered)) continue;
-            var what = missing ? $"{Path.GetFileName(path)} was missing" : $"{Path.GetFileName(path)} couldn't be read";
-            message = $"{what}, so your progress was restored from {Describe(backup)}.";
-            return recovered;
+            foreach (var backup in candidates)
+            {
+                if (!TryRead<T>(backup, backupRule, out var recovered)) continue;
+                var what = missing ? $"{Path.GetFileName(path)} was missing"
+                    : changed ? $"{Path.GetFileName(path)} was changed outside Corruption"
+                    : $"{Path.GetFileName(path)} couldn't be read";
+                message = $"{what}, so your progress was restored from {Describe(backup)}.";
+                return recovered;
+            }
         }
 
         message = missing
@@ -87,11 +109,39 @@ public static class SaveBackups
         return value;
     }
 
-    private static bool TryRead<T>(string path, out T value) where T : new()
+    private static SealState SealOf(string path)
+    {
+        try { return SaveSeal.Check(File.ReadAllText(path)); }
+        // Left to the normal load, which reports a file it can't read.
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return SealState.Valid; }
+    }
+
+    /// Moves a changed save out of the way, and says where it went.
+    private static string SetAside(string path)
+    {
+        var aside = $"{path}.changed-{DateTime.UtcNow:yyyyMMddHHmmss}";
+        try
+        {
+            File.Move(path, aside, overwrite: true);
+            return $"{Path.GetFileName(path)} was changed outside Corruption, so it was set aside as {Path.GetFileName(aside)}.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"{Path.GetFileName(path)} was changed outside Corruption and couldn't be set aside: {ex.Message}";
+        }
+    }
+
+    private static bool TryRead<T>(string path, SealRule rule, out T value) where T : new()
     {
         try
         {
-            value = JsonStore.Deserialize<T>(File.ReadAllText(path)) ?? new T();
+            var text = File.ReadAllText(path);
+            if (!SaveSeal.Passes(SaveSeal.Check(text), rule))
+            {
+                value = new T();
+                return false;
+            }
+            value = JsonStore.Deserialize<T>(text) ?? new T();
             return true;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)

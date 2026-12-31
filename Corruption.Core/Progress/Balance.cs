@@ -56,6 +56,12 @@ public sealed class Balance
     public double RhythmArousalFactor { get; set; } = 1.3;
     public double ArousalDecayStep { get; set; } = 1;
     public double ArousalDecaySeconds { get; set; } = 30;
+
+    /// With nothing going on for a while, arousal falls one step this often: from full to nothing in ten minutes.
+    public double ArousalIdleDecaySeconds { get; set; } = 6;
+
+    /// How long nothing has to be going on, with no scene and no arousal gained, before it falls that fast.
+    public double ArousalIdleAfterSeconds { get; set; } = 60;
     public double ManualClimaxMinimum { get; set; } = 70;
     public double ArousalAfterClimax { get; set; } = 20;
     public double RefractorySeconds { get; set; } = 60;
@@ -69,6 +75,15 @@ public sealed class Balance
     public double EdgeGraceSeconds { get; set; } = 30;
     public double EdgeDrainFactor { get; set; } = 2;
     public double EdgeSins { get; set; } = 10;
+
+    /// How long labour lasts before the birth comes by itself, in seconds logged in. 0 is no labour: the birth comes
+    /// the moment it's due.
+    public double LabourSeconds { get; set; } = 300;
+
+    /// The chance of a kick on a verified tick while one is allowed, and how many a day and how far apart.
+    public double KickChance { get; set; } = 1.0 / 30;
+    public int KicksADay { get; set; } = 4;
+    public double KickGapSeconds { get; set; } = 600;
 
     /// The chance a conception is twins.
     public double TwinChance { get; set; } = 0.1;
@@ -135,5 +150,5 @@ public sealed class Balance
 
     private bool IsValid()
         => TickXp > 0 && ArousalPerTick > 0
-        && TickSeconds > 0 && ArousalDecaySeconds > 0 && LevelCap >= 2 && SaveIntervalSeconds > 0;
+        && TickSeconds > 0 && ArousalDecaySeconds > 0 && ArousalIdleDecaySeconds > 0 && ArousalIdleAfterSeconds >= 0 && LevelCap >= 2 && SaveIntervalSeconds > 0;
 }

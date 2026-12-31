@@ -39,10 +39,11 @@ public sealed class HudWindow : Window
     }
 
     /// Shown when turned on, and during a scene with a partner if that's chosen. A scene counts from its first verified
-    /// tick until it has ended, so a brief interruption doesn't make the HUD blink.
+    /// tick until it has ended, so a brief interruption doesn't make the HUD blink. Labour always shows it, since the
+    /// Push button is on it and labour only lasts a few minutes.
     public override bool DrawConditions()
         => scene.Engine is { } engine
-           && (settings.ShowHud || settings.HudDuringScenes && engine.Status.SceneStartedUtc is not null);
+           && (settings.ShowHud || engine.InLabour || settings.HudDuringScenes && engine.Status.SceneStartedUtc is not null);
 
     public override void PreDraw()
         => Flags = settings.HudLocked ? BaseFlags | ImGuiWindowFlags.NoMove : BaseFlags;
@@ -126,10 +127,13 @@ public sealed class HudWindow : Window
             Line(FontAwesomeIcon.Clock, line, Theme.Muted);
         }
 
+        FinishControls.Cum(engine);
         FinishControls.Draw(engine, settings, width, compact: true);
         DrawStage(engine);
         DrawMilk(engine);
         DrawMilkOther(engine);
+        DrawLabour(engine);
+        DrawRub(engine);
 
         ImGui.PopTextWrapPos();
 
@@ -167,6 +171,52 @@ public sealed class HudWindow : Window
             ImGui.SetTooltip($"Empties your milk for a few Sins, any time there's at least {Lactation.MilkFrom:0}%.\nA climax in a scene does it too. /corr milk does the same.");
     }
 
+    /// In labour: whether a contraction is open, the pushes counted, the time left, and the Push button.
+    private static void DrawLabour(SceneEngine engine)
+    {
+        if (engine.LabourDue)
+        {
+            Line(FontAwesomeIcon.Heartbeat, "Your baby is due", Theme.Pink);
+            if (ImGui.SmallButton("Start labour") && engine.StartLabour(DateTime.UtcNow) is { } notNow) Notifier.Info(notNow);
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("Labour starts when you say so, never by itself. It takes about a minute of pushing.\nIt can't start in a duty, a fight, a cutscene, on a mount or while an emote or scene is running. /corr labour does the same.");
+        }
+        if (!engine.InLabour) return;
+        var p = engine.Save.Pregnancy;
+        var elapsed = Labour.Elapsed(p);
+        var open = Labour.IsOpenAt(elapsed);
+        var pushed = p.LabourPushedContraction == Labour.ContractionAt(elapsed);
+        Line(FontAwesomeIcon.Heartbeat,
+            open ? pushed ? "Contraction: pushed" : "Contraction: push now!" : $"Next contraction in {Math.Ceiling(Labour.UntilOpen(elapsed)):0}s",
+            open && !pushed ? Theme.Pink : Theme.Muted);
+        if (ImGui.SmallButton($"Push {p.LabourPushes}/{engine.PushesNeeded}") && engine.Push(DateTime.UtcNow) is { } refusal) Notifier.Info(refusal);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip($"Push once in each contraction. {Labour.Pushes} pushes bring the birth, {Labour.PushesWithCompany} with someone with Corruption close.\nMissing one costs nothing, and the birth comes by itself when the time runs out. /corr push does the same.");
+        ImGui.SameLine();
+        var left = p.LabourSecondsLeft ?? 0;
+        Theme.MutedText($"{(int)left / 60}:{(int)left % 60:00} left");
+    }
+
+    /// Belly rubs: your own once a day, and one for a confirmed carrier close by: your target first, then your partner.
+    private void DrawRub(SceneEngine engine)
+    {
+        var now = DateTime.UtcNow;
+        var p = engine.Save.Pregnancy;
+        var own = PregnancyBook.IsConfirmed(p) && p.SelfRubDay != Nurture.Day(now);
+        if (own)
+        {
+            if (ImGui.SmallButton("Rub belly") && engine.RubOwnBelly(now) is { } refusal) Notifier.Info(refusal);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip($"Once a day, anywhere: Nurture +{Nurture.SelfRub:0}. /corr rub does the same.");
+        }
+        var who = scene.TargetPeer() is { } target && engine.CanRub(target) ? target
+            : engine.Status.Partner is { } partner && engine.CanRub(partner) ? partner : null;
+        if (who is null) return;
+        if (own) ImGui.SameLine();
+        if (ImGui.SmallButton($"Rub {who.Name.Split(' ')[0]}'s belly") && engine.RubOther(now, who) is { } why) Notifier.Info(why);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip($"{who.Name} is pregnant. This asks; their own settings decide whether it happens.\n/corr rub with them targeted does the same.");
+    }
+
     /// A button to milk someone else: your target when they have milk and stand close, otherwise your scene partner.
     private void DrawMilkOther(SceneEngine engine)
     {
@@ -189,9 +239,14 @@ public sealed class HudWindow : Window
         if (ImGui.IsItemHovered()) ImGui.SetTooltip($"About the size of {BabyIllustration.SizeOn(days)}");
         ImGui.SameLine();
         ImGui.BeginGroup();
-        ImGui.TextColored(Theme.PinkSoft, PregnancyBook.ExpectsTwins(p) ? "Pregnant with twins" : "Pregnant");
+        var labour = Labour.IsOn(p);
+        ImGui.TextColored(Theme.PinkSoft, labour ? "In labour" : PregnancyBook.ExpectsTwins(p) ? "Pregnant with twins" : "Pregnant");
         var left = Math.Ceiling((p.DueUtc!.Value - now).TotalDays);
-        Theme.MutedText(left <= 1 ? "Due today" : $"{left:0} days to go");
+        if (!labour) Theme.MutedText(left <= 1 ? "Due today" : $"{left:0} days to go");
+        var outcome = Nurture.Outcome(p.Nurture);
+        Theme.MutedText($"Nurture {Math.Floor(p.Nurture):0}{(outcome == BirthOutcome.None ? "" : $" · {Nurture.Name(outcome)}")}");
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("The care this pregnancy has had. The birth pays by it: see your Profile for what raises it.");
         if (p.Craving is { } craving && !p.CravingMet) Theme.MutedText($"Craving: {CravingBook.Describe(craving).ToLowerInvariant()}");
         ImGui.EndGroup();
     }

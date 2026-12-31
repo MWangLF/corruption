@@ -117,6 +117,12 @@ public static partial class TitleCatalog
         Earned("double_trouble", "Double Trouble", "", Modifiers.None),
         Earned("big_family", "Big Family", "", Modifiers.None),
         Earned("dynasty", "Dynasty", "", Modifiers.None),
+        Earned("doting", "Doting", "", Modifiers.None),
+        Earned("deep_breaths", "Deep Breaths", "", Modifiers.None),
+        Earned("a_hand_to_hold", "A Hand to Hold", "", Modifiers.None),
+        Earned("little_kicker", "Little Kicker", "", Modifiers.None),
+        Earned("felt_that", "Felt That", "", Modifiers.None),
+        Earned("good_hands", "Good Hands", "", Modifiers.None),
 
         // Groups, the stage and shared moments. Just for show.
         Earned("threes_company", "Three's Company", "", Modifiers.None),

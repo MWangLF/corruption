@@ -9,6 +9,9 @@ public sealed class ChildRecord
     /// One from each parent's side.
     public List<string> Traits { get; set; } = [];
 
+    /// How many of the traits a check-up has revealed before the birth, counted from the first, the mother's side.
+    public int Known { get; set; }
+
     public const int MaxNameLength = 20;
 }
 
@@ -61,6 +64,13 @@ public static class ChildTraits
     {
         var pool = Of(personality).Concat((traits ?? []).SelectMany(Of)).Distinct().ToList();
         return pool.Count > 0 ? pool : General;
+    }
+
+    /// A third trait for a pregnancy that was doted on: one of the general ones the child doesn't have yet.
+    public static void AddThird(Random random, ChildRecord child)
+    {
+        var free = General.Where(w => !child.Traits.Contains(w)).ToList();
+        if (free.Count > 0) child.Traits.Add(free[random.Next(free.Count)]);
     }
 
     /// The children of one conception: one, or twins at the given chance, each with a word from each side.

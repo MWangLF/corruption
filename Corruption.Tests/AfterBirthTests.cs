@@ -205,13 +205,15 @@ public class TwinTests
         Assert.Equal("K1|0|0|0|2|0", r.Host.KinTags[^1]);
 
         var sins = r.Save.Wallet.Sins;
+        // Labour has its own tests: here the birth comes at once.
+        r.Balance.LabourSeconds = 0;
         r.Now = r.Now.AddDays(14);
         r.Run(1);
         Assert.Contains(r.Host.Notes, n => n.StartsWith("You gave birth to Bob B's twins. +150 Sins.") && n.EndsWith("You're lactating."));
         Assert.Equal(1, r.Save.Pregnancy.Births);
         Assert.Equal(2, r.Save.Pregnancy.ChildrenBorn);
         Assert.Equal(150, r.Save.Wallet.Sins - sins - CheckInOn(r));
-        Assert.Equal("K1|2|0|0|0|1", r.Host.KinTags[^1]);
+        Assert.Equal("K1|2|0|0|0|2", r.Host.KinTags[^1]);
     }
 
     /// The daily check-in the new day paid, which isn't the birth's.

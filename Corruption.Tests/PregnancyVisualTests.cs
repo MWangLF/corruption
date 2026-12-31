@@ -192,6 +192,21 @@ public class PregnancyMoodleTests
     }
 
     [Fact]
+    public void InLabourReplacesPregnant()
+    {
+        var plan = MoodlesPlan.Plan(Base with { Trimester = 3, Labour = true });
+        Assert.Equal(1, plan[MoodleKind.InLabour]);
+        Assert.False(plan.ContainsKey(MoodleKind.Pregnant));
+
+        var p = Expecting.State(14, EngineRig.T0);
+        Assert.False(MoodlesPlan.WithPregnancy(Base, p, EngineRig.T0).Labour);
+        Labour.Start(p, 300);
+        Assert.True(MoodlesPlan.WithPregnancy(Base, p, EngineRig.T0).Labour);
+        PregnancyBook.Disable(p);
+        Assert.False(MoodlesPlan.WithPregnancy(Base, p, EngineRig.T0).Labour);
+    }
+
+    [Fact]
     public void FertileAndRecovering()
     {
         Assert.True(MoodlesPlan.Plan(Base with { Fertile = true }).ContainsKey(MoodleKind.Fertile));

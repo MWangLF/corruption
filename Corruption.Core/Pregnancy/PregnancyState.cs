@@ -14,6 +14,17 @@ public sealed class BirthRecord
 
     [System.Text.Json.Serialization.JsonIgnore]
     public int ChildCount => Math.Max(1, Children.Count);
+
+    /// What the pregnancy's Nurture earned, and the Nurture it was born with.
+    public BirthOutcome Outcome { get; set; }
+    public double Nurture { get; set; }
+
+    /// Labour: pushes counted, contractions that closed with no push, whether the last push ended it rather than time,
+    /// and who was close (<see cref="Labour.Alone"/>, Someone or Close).
+    public int Pushes { get; set; }
+    public int Missed { get; set; }
+    public bool PushedOut { get; set; }
+    public int Companion { get; set; }
 }
 
 /// One character's opt-in pregnancy: roles, cycle and any pregnancy, all as timestamps so offline time counts.
@@ -114,6 +125,59 @@ public sealed class PregnancyState
 
     /// Carriers this player has been told they fathered, while those carriers stay pregnant.
     public HashSet<string> ToldFather { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// Nurture: the care a confirmed pregnancy has had, 0 to 100. Cleared when the pregnancy ends.
+    public double Nurture { get; set; }
+
+    /// The UTC day the counts below are for.
+    public string NurtureDay { get; set; } = "";
+    public int SceneNurtureToday { get; set; }
+    public double CloseSceneSecondsToday { get; set; }
+    public double OtherSceneSecondsToday { get; set; }
+    public int RubsToday { get; set; }
+    public HashSet<string> RubbedByToday { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public int KicksToday { get; set; }
+
+    /// The last day the carrier rubbed their own belly, and the last day a queasy morning settled.
+    public string SelfRubDay { get; set; } = "";
+    public string SettledDay { get; set; } = "";
+
+    /// Kicks this pregnancy and when the last one was.
+    public int Kicks { get; set; }
+    public DateTime LastKickUtc { get; set; }
+
+    /// Totals that outlast a pregnancy: kicks of this character's babies, other players' kicks felt, belly rubs given
+    /// and had.
+    public int KicksTotal { get; set; }
+    public int KicksFelt { get; set; }
+    public int RubsGiven { get; set; }
+    public int RubsReceived { get; set; }
+
+    /// The trimesters a check-up was had in, this pregnancy.
+    public HashSet<string> CheckUps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// Told that the milk is coming in, this pregnancy.
+    public bool MilkComingTold { get; set; }
+
+    /// Who else may rub this character's belly: nobody, their scene partner with bonded partners and the father, or
+    /// anyone standing close.
+    public MilkConsent RubbedBy { get; set; } = MilkConsent.Partners;
+
+    /// Whether a birth comes with labour. Off, the baby is simply born when it's due, as before labour existed.
+    public bool LabourEnabled { get; set; } = true;
+
+    /// Whether a push in labour asks Slappy & Grabby for its squirt, which strains the body with it.
+    public bool ShowPush { get; set; } = true;
+
+    /// Labour. Seconds left is null when not in labour, and counts only time logged in.
+    public double? LabourSecondsLeft { get; set; }
+    public double LabourSeconds { get; set; }
+    public int LabourPushes { get; set; }
+    public int LabourMissed { get; set; }
+    public int LabourContraction { get; set; }
+    public int LabourPushedContraction { get; set; } = -1;
+    public int LabourCompanion { get; set; }
+    public bool LabourPushedOut { get; set; }
 
     /// The chosen look per trimester, keyed First, Second and Third.
     public Dictionary<string, TierVisual> Visuals { get; set; } = new(StringComparer.OrdinalIgnoreCase);

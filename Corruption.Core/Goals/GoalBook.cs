@@ -240,6 +240,17 @@ public static class GoalCatalog
         new("big_family", "Big Family", "Have 5 children born", 1500, 5, s => s.Pregnancy.ChildrenBorn, Listed: PregnancyOn),
         new("dynasty", "Dynasty", "Have 10 children, born or fathered", 2500, 10, s => s.Pregnancy.ChildrenBorn + s.Pregnancy.Fathered, Listed: PregnancyOn),
 
+        // During a pregnancy: Nurture, labour, kicks and belly rubs.
+        new("doting", "Doting", "Give birth with Nurture at 100", 1000, 1,
+            s => s.Pregnancy.BirthLog.Any(b => b.Outcome == BirthOutcome.DotedOn) ? 1 : 0, Listed: PregnancyOn),
+        new("deep_breaths", "Deep Breaths", "Give birth pushing with every contraction, missing none", 500, 1,
+            s => s.Pregnancy.BirthLog.Any(b => b.PushedOut && b.Missed == 0) ? 1 : 0, Listed: PregnancyOn),
+        new("a_hand_to_hold", "A Hand to Hold", "Give birth with the father or a bonded partner close", 500, 1,
+            s => s.Pregnancy.BirthLog.Any(b => b.Companion >= Labour.Close) ? 1 : 0, Listed: PregnancyOn),
+        new("little_kicker", "Little Kicker", "Feel your babies kick 25 times", 500, 25, s => s.Pregnancy.KicksTotal, Listed: PregnancyOn),
+        new("felt_that", "Felt That", "Feel another player's baby kick 10 times", 250, 10, s => s.Pregnancy.KicksFelt, Listed: PregnancyOn),
+        new("good_hands", "Good Hands", "Rub another player's belly 10 times", 250, 10, s => s.Pregnancy.RubsGiven, Listed: PregnancyOn),
+
         // Groups, the stage and shared moments.
         new("threes_company", "Three's Company", "Have a scene with three taking part", 250, 3, s => s.PeakGroup),
         new("pile", "Pile", "Have a scene with five taking part", 750, 5, s => s.PeakGroup),

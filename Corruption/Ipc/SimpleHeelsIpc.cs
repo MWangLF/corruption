@@ -48,6 +48,8 @@ public sealed class SimpleHeelsIpc : IDisposable
         PublishStage(null);
         PublishKin(null);
         PublishMilk(null);
+        PublishBump(null);
+        PublishRub(null);
     }
 
     private void OnPluginsChanged(IActivePluginsChangedEventArgs args) => Refresh();
@@ -108,6 +110,28 @@ public sealed class SimpleHeelsIpc : IDisposable
     {
         if (!IsAvailable) return null;
         try { return KinTag.Parse(getTag.InvokeFunc(objectIndex, KinTag.Key)); }
+        catch { return null; }
+    }
+
+    /// Writes the local player's bump tag (kicks and belly rubs this session, and labour), or removes it when null.
+    public bool PublishBump(string? value) => Write(BumpTag.Key, value);
+
+    /// Another player's bump tag, or null when they send none.
+    public BumpTag? ReadBump(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return BumpTag.Parse(getTag.InvokeFunc(objectIndex, BumpTag.Key)); }
+        catch { return null; }
+    }
+
+    /// Writes that the local player has asked to rub someone's belly, or removes it when null.
+    public bool PublishRub(string? value) => Write(RubTag.Key, value);
+
+    /// Another player's ask to rub a belly, or null when there's none.
+    public RubTag? ReadRub(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return RubTag.Parse(getTag.InvokeFunc(objectIndex, RubTag.Key)); }
         catch { return null; }
     }
 

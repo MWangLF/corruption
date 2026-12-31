@@ -50,12 +50,14 @@ public sealed class ContactService
             && engine.Status.Partner is { } record && own.Read(me, now) && theirs.Read(partner, now))
         {
             var (contact, readable) = ContactAim.Between(own.Lookup, engine.Save.Anatomy, theirs.Lookup, engine.BodyOf(record)?.Anatomy ?? Anatomy.NotSet);
-            // A Slappy link says who is in whom, and Slappy bends the shaft there: measured its way, ahead of the bones' own test.
-            if (ContactAim.BetweenLinked(own.Lookup, theirs.Lookup, engine.LinkedOpenings(record)) is { } linked) (contact, readable) = (linked, true);
+            // A Slappy link says who is in whom, and Slappy bends the shaft there: measured its way, ahead of the bones' own
+            // test. Where these bodies have no bones to measure by, the link's word still stands, with no depth.
+            if (ContactAim.LinkedOrKnown(own.Lookup, theirs.Lookup, engine.LinkedOpenings(record)) is { } linked) (contact, readable) = (linked, true);
             tracker.Update(now, contact, readable);
         }
-        // Not drawn right now: no contact, but the bodies may well be readable again in a moment.
-        else tracker.Update(now, null);
+        // Not drawn right now. A link still says who is in whom; otherwise no contact, but the bodies may well be
+        // readable again in a moment.
+        else tracker.Update(now, engine.Status.Partner is { } linkedTo ? ContactAim.LinkedOrKnown(null, null, engine.LinkedOpenings(linkedTo)) : null);
         AverageMilliseconds += (Stopwatch.GetElapsedTime(started).TotalMilliseconds - AverageMilliseconds) * 0.05;
     }
 }

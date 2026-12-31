@@ -37,7 +37,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private const string CommandName = "/corr";
 
-    private const string Usage = "/corr, /corr hud, /corr climax, /corr close, /corr together, /corr stage, /corr milk, /corr plate, /corr hide, /corr clear, /corr pause, /corr resume, /corr prestige, /corr changelog, /corr tour";
+    private const string Usage = "/corr, /corr hud, /corr climax, /corr close, /corr together, /corr stage, /corr milk, /corr labour, /corr push, /corr rub, /corr plate, /corr hide, /corr clear, /corr pause, /corr resume, /corr prestige, /corr changelog, /corr tour";
 
     private readonly WindowSystem windows = new("Corruption");
     private readonly Settings settings;
@@ -269,6 +269,21 @@ public sealed class Plugin : IDalamudPlugin
                         ? milked.MilkOther(DateTime.UtcNow, other)
                         : milked.MilkByHand(DateTime.UtcNow)) is { } why)
                     Notifier.Info(why);
+                break;
+            case "labour":
+            case "labor":
+                if (scene.Engine is { } due && due.StartLabour(DateTime.UtcNow) is { } notDue) Notifier.Info(notDue);
+                break;
+            case "push":
+                if (scene.Engine is { } labouring && labouring.Push(DateTime.UtcNow) is { } notYet) Notifier.Info(notYet);
+                break;
+            case "rub":
+                // With a confirmed carrier targeted it's their belly; otherwise your own.
+                if (scene.Engine is { } rubbing
+                    && (scene.TargetPeer() is { } carrier && rubbing.BumpOf(carrier) is not null
+                        ? rubbing.RubOther(DateTime.UtcNow, carrier)
+                        : rubbing.RubOwnBelly(DateTime.UtcNow)) is { } whyNot)
+                    Notifier.Info(whyNot);
                 break;
             case "clear":
                 scene.ScreenCleared = !scene.ScreenCleared;

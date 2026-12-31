@@ -10,6 +10,13 @@ namespace Corruption.Game;
 public static unsafe class PoseReader
 {
     /// Null unless the character is in a looping emote.
+    /// Whether the character is in the plain standing or walking state: no emote, no sitting, no mount, nothing playing.
+    public static bool IsPlain(IPlayerCharacter? player)
+    {
+        if (player is null || player.Address == nint.Zero) return false;
+        return ((Character*)player.Address)->Mode == CharacterModes.Normal;
+    }
+
     public static PoseKey? Read(IPlayerCharacter? player)
     {
         if (player is null) return null;

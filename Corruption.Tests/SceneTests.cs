@@ -120,6 +120,25 @@ public class FakeHost : IEngineHost
     public void SlappyGrope(PeerRecord? other) => Groped.Add(other?.Key);
 
     public List<string?> MilkTags { get; } = [];
+    /// Times Slappy & Grabby was asked to squirt for a push.
+    public int Pushes { get; private set; }
+
+    public void SlappyPush() => Pushes++;
+
+    public List<string?> BumpTags { get; } = [];
+    public List<string?> RubTags { get; } = [];
+
+    public bool PublishBumpTag(string? value)
+    {
+        if (TagsWork) BumpTags.Add(value);
+        return TagsWork;
+    }
+
+    public bool PublishRubTag(string? value)
+    {
+        if (TagsWork) RubTags.Add(value);
+        return TagsWork;
+    }
 
     public bool PublishMilkTag(string? value)
     {
@@ -282,6 +301,34 @@ public class FakeHost : IEngineHost
 }
 
 /// Drives a real engine through its public surface, one simulated second at a time.
+public class IdleDecayTests
+{
+    [Fact]
+    public void ArousalFallsSlowlyInASceneAndForAMinuteAfterThenFast()
+    {
+        var r = new EngineRig(new FixedRandom(0.99), new Balance().WithoutMoon());
+        r.Save.SeenActs.Add(r.Act.Key);
+        r.Save.SeenPartners.Add(r.Bob.Key);
+        r.Run(60);
+        Assert.NotEqual(SceneState.Idle, r.Engine.Status.State);
+
+        // The scene ends. For the first minute it falls at the slow pace: two steps.
+        r.Playing = false;
+        r.Run(2);
+        r.Save.Arousal = 80;
+        r.Save.ArousalAnchorUtc = r.Now;
+        r.Run(55);
+        Assert.InRange(r.Save.Arousal, 78, 79);
+
+        // Then at the fast one: ten steps a minute.
+        r.Save.Arousal = 80;
+        r.Save.ArousalAnchorUtc = r.Now;
+        r.Run(60);
+        r.Run(60);
+        Assert.InRange(r.Save.Arousal, 60, 70);
+    }
+}
+
 public sealed class EngineRig
 {
     public static readonly DateTime T0 = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -309,6 +356,8 @@ public sealed class EngineRig
     public BondsTag? BobBonds;
     public KinTag? BobKin;
     public MilkTag? BobMilk;
+    public BumpTag? BobBump;
+    public RubTag? BobRub;
 
     /// Bob's client has the picker and lets each climax land by itself, unless a test says otherwise.
     public bool BobPicks = true;
@@ -358,7 +407,7 @@ public sealed class EngineRig
             var position = new Vector3((Now - T0).Minutes % 2, 0, 0);
             Engine.ClimaxEffect = Effect ?? (SlappyHeart is null ? ClimaxEffect.Cummy : ClimaxEffect.Slappy);
             Engine.Sample(Now, new SceneSample(Playing ? Act : null, Playing ? Act.Pose : null, position,
-                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds, Kin: BobKin, Milk: BobMilk)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact, SlappyHeart, Links, Performer));
+                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds, Kin: BobKin, Milk: BobMilk, Bump: BobBump, Rub: BobRub)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact, SlappyHeart, Links, Performer));
             Now = Now.AddSeconds(1);
         }
     }

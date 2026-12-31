@@ -83,6 +83,7 @@ public sealed partial class MainWindow
             TextRow("With arousal", "##act", settings.PlateActTemplate, t => settings.PlateActTemplate = t);
             TextRow("On climax", "##climax", settings.PlateClimaxTemplate, t => settings.PlateClimaxTemplate = t);
             Theme.MutedText("Tokens: {tier} {level} {arousal} {arousalBar} {prestige} {title} {personality} {children}");
+            Theme.MutedWrapped("A ? after someone's level or stars means it rose faster than it can be earned since you last saw them.");
 
             var unknown = PlateComposer.UnknownTokens(settings.PlateTemplate + settings.PlateActTemplate + settings.PlateClimaxTemplate);
             if (unknown.Count > 0) ImGui.TextColored(Theme.Warning, $"Unknown: {string.Join(", ", unknown)}");

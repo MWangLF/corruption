@@ -220,6 +220,16 @@ internal static class Theme
                 : $"Fills over {Lactation.HoursToFull:0} hours. A climax in a scene, or the Milk button, empties it from {Lactation.MilkFrom:0}%.");
     }
 
+    /// A confirmed pregnancy's Nurture, with the outcome it has reached.
+    public static void NurtureBar(double nurture, float width = -1)
+    {
+        var outcome = Nurture.Outcome(nurture);
+        var label = $"Nurture {Math.Floor(nurture):0}{(outcome == BirthOutcome.None ? "" : $" · {Nurture.Name(outcome)}")}";
+        GradientBar((float)(nurture / Nurture.Max), PinkSoft, Pink, label, 0, width);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip($"The care this pregnancy has had. It only goes up, and the birth pays by it.\nCared for from {Nurture.CaredForFrom:0}, Cherished from {Nurture.CherishedFrom:0}, Doted on at {Nurture.Max:0}.");
+    }
+
     /// Five hearts that fill one at a time.
     public static void Hearts(double arousal)
     {

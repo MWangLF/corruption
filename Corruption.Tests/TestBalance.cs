@@ -13,6 +13,9 @@ public static class TestBalance
         LayerXp = 75,
         FirstPartnerXp = 200,
         FirstActXp = 100,
+        // Births at once and no kicks, as when these tests were written. Labour and kicks have their own tests.
+        LabourSeconds = 0,
+        KickChance = 0,
     }.WithoutMoon();
 
     /// Moon events depend on the clock. Rule tests turn them off so the test's start time can't change their numbers.

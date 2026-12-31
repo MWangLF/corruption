@@ -328,6 +328,7 @@ public class TitleBonusTests
     public void LabourOfLovePaysMoreForABirth()
     {
         var r = Pregnant("labour_of_love");
+        r.Balance.LabourSeconds = 0;
         r.Save.Pregnancy.DueUtc = r.Now.AddSeconds(-1);
         r.Run(1);
         Assert.Contains(r.Host.Notes, n => n.Contains("You gave birth") && n.Contains("+225 Sins."));

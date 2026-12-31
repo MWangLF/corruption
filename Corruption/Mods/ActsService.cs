@@ -81,6 +81,7 @@ public sealed class ActsService
         if (rescanWanted && scanning is null && penumbra.IsAvailable) StartScan();
     }
 
+
     public void RequestRescan() => rescanWanted = true;
 
     private void StartScan()
@@ -120,6 +121,7 @@ public sealed class ActsService
             .Select(g => new ModRow(g.Key, g.First().ModName, g.First().Folder, g.Count(c => c.Pose is not null), g.Count(c => c.Pose is null)))
             .ToList();
         scannedFolders.Applied();
+        RefreshAuto();
 
         // What this scan found in a folder the user just ticked is what they're looking at, not "new". A folder ticked or
         // ticked again while this scan ran waits for the next one, which reads it. One unticked since is dropped.
@@ -141,6 +143,23 @@ public sealed class ActsService
         }
         Save();
         rescanWanted = true;
+    }
+
+    private void RefreshAuto() => File.SetAutoMods(Mods.Where(m => m.Countable > 0).Select(m => (m.Directory, m.Name, m.Folder)));
+
+    /// The automatic folder: on or off, and which. Its mods have to be read to count, so the folder is ticked in step 1
+    /// when no ticked folder holds it yet.
+    public void SetAuto(bool on, string? folder)
+    {
+        File.AutoOn = on;
+        File.AutoFolder = folder;
+        if (on && folder is not null && !File.IsInTickedFolder(folder))
+        {
+            SetFolderTicked(folder, true);
+            return;
+        }
+        RefreshAuto();
+        Save();
     }
 
     public bool IsNew(ModRow mod) => !File.KnownMods.Contains(mod.Directory) && File.Find(mod.Directory) is null;

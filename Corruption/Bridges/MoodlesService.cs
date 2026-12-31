@@ -39,6 +39,7 @@ public sealed class MoodlesService
         [MoodleKind.Recovering] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000b"),
         [MoodleKind.Dripping] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000c"),
         [MoodleKind.Lactating] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000d"),
+        [MoodleKind.InLabour] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000e"),
     };
 
     /// Game statuses whose icons fit, in order of preference, looked up by English name.
@@ -56,6 +57,7 @@ public sealed class MoodlesService
         [MoodleKind.Unsatisfied] = ["Weakness", "Heavy", "Slow"],
         [MoodleKind.Recovering] = ["Regen", "Rest", "Well Fed"],
         [MoodleKind.Lactating] = ["Well Fed", "Regen", "Protect"],
+        [MoodleKind.InLabour] = ["Doom", "Countdown", "Well Fed"],
         [MoodleKind.Dripping] = ["Dropsy", "Soaked", "Wet", "Doused", "Water Resistance Down", "Sludge"],
     };
 
@@ -218,6 +220,7 @@ public sealed class MoodlesService
             MoodleKind.Fading => ("Fading", "Their corruption is fading.", Negative),
             MoodleKind.Fertile => ("Fertile", "Their body is ready to conceive.", Special),
             MoodleKind.Pregnant => ($"Pregnant: {(level == 1 ? "first" : level == 2 ? "second" : "third")} trimester", MoodlesPlan.PregnantDescription(father), Positive),
+            MoodleKind.InLabour => ("In labour", "The baby is coming.", Special),
             MoodleKind.Craving => ("Craving", "Craving something only a scene can give.", Special),
             MoodleKind.Unsatisfied => ("Unsatisfied", "Yesterday's craving went unmet.", Negative),
             MoodleKind.Dripping => AsSpecial(CumStatusText.Creampie(level)),

@@ -1,6 +1,6 @@
 namespace Corruption.Core;
 
-public enum MoodleKind { Aroused, Marked, Watched, Bonded, Refractory, Fading, Fertile, Pregnant, Craving, Unsatisfied, Recovering, Dripping, Lactating }
+public enum MoodleKind { Aroused, Marked, Watched, Bonded, Refractory, Fading, Fertile, Pregnant, Craving, Unsatisfied, Recovering, Dripping, Lactating, InLabour }
 
 /// What Corruption's Moodles statuses should be right now.
 /// <param name="Visible">False when hidden or before setup: no statuses, since they'd show the plugin.</param>
@@ -10,10 +10,11 @@ public enum MoodleKind { Aroused, Marked, Watched, Bonded, Refractory, Fading, F
 /// <param name="Dripping">The holes dripping, from Cummy version 6 ("pussy", "ass").</param>
 /// <param name="Father">The father's character name while confirmed pregnant, else null.</param>
 /// <param name="Milk">0 when not lactating, 1 while lactating, 2 when full.</param>
+/// <param name="Labour">In labour: shown in place of the Pregnant status.</param>
 public readonly record struct MoodlesInput(bool Visible, double Arousal, int LayersWorn, bool InScene, int Watchers,
     bool WithBondedPartner, bool Refractory, bool Fading,
     bool Fertile = false, int Trimester = 0, bool Craving = false, bool Unsatisfied = false, bool Recovering = false,
-    IReadOnlyCollection<string>? Dripping = null, string? Father = null, int Milk = 0);
+    IReadOnlyCollection<string>? Dripping = null, string? Father = null, int Milk = 0, bool Labour = false);
 
 public static class MoodlesPlan
 {
@@ -44,6 +45,7 @@ public static class MoodlesPlan
             Recovering = stage == PregnancyStage.Recovering,
             Father = pregnant && ApiSnapshots.Split(p.FatherKey).Name.Trim() is { Length: > 0 } name ? name : null,
             Milk = !Lactation.IsLactating(p, now) ? 0 : Lactation.IsFull(p, now) ? MilkFull : MilkLactating,
+            Labour = pregnant && Labour.IsOn(p),
         };
     }
 
@@ -66,7 +68,8 @@ public static class MoodlesPlan
         if (input.Refractory) plan[MoodleKind.Refractory] = 1;
         if (input.Fading) plan[MoodleKind.Fading] = 1;
         if (input.Fertile) plan[MoodleKind.Fertile] = 1;
-        if (input.Trimester is >= 1 and <= 3) plan[MoodleKind.Pregnant] = input.Trimester;
+        if (input.Labour) plan[MoodleKind.InLabour] = 1;
+        else if (input.Trimester is >= 1 and <= 3) plan[MoodleKind.Pregnant] = input.Trimester;
         if (input.Craving) plan[MoodleKind.Craving] = 1;
         if (input.Unsatisfied) plan[MoodleKind.Unsatisfied] = 1;
         if (input.Recovering) plan[MoodleKind.Recovering] = 1;

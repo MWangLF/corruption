@@ -31,6 +31,19 @@ public static class SlappyCommands
         return true;
     }
 
+    /// Asks Slappy & Grabby for its squirt on this character, which strains the body as it goes. Does nothing when its
+    /// command is missing; Slappy & Grabby says in chat when it can't.
+    public static bool Squirt()
+    {
+        if (!Found) return false;
+        Plugin.Framework.RunOnFrameworkThread(() =>
+        {
+            try { Plugin.CommandManager.ProcessCommand($"{Command} squirt"); }
+            catch (Exception ex) { Plugin.Log.Debug($"Slappy squirt command failed: {ex.Message}"); }
+        });
+        return true;
+    }
+
     /// How long the hands stay on a chest for a milking.
     private const double GropeSeconds = 4;
 

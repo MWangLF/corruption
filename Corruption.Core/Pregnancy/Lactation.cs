@@ -27,13 +27,14 @@ public static class Lactation
     public static bool IsLactating(PregnancyState p, DateTime now)
         => p.Enabled && p.LactationEnabled && now < p.LactatingUntilUtc;
 
-    /// A birth starts it, with nothing to give yet. A later birth starts the count again.
-    public static void Start(PregnancyState p, DateTime now)
+    /// A birth starts it. A later birth starts the count again. <paramref name="extraDays"/> is what the pregnancy's
+    /// Nurture earned, and <paramref name="startLevel"/> the milk already there, from 0 to 100.
+    public static void Start(PregnancyState p, DateTime now, double extraDays = 0, double startLevel = 0)
     {
         if (!p.Enabled || !p.LactationEnabled) return;
         p.LactationStartUtc = now;
-        p.LactatingUntilUtc = now.AddDays(Days);
-        p.MilkEmptiedUtc = now;
+        p.LactatingUntilUtc = now.AddDays(Math.Min(MaxDays, Days + Math.Max(0, extraDays)));
+        p.MilkEmptiedUtc = now.AddHours(-HoursToFull * Math.Clamp(startLevel, 0, Full) / Full);
         p.MilkDay = Day(now);
         p.LastMilkedDay = "";
         p.Aching = false;

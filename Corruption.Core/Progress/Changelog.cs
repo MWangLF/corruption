@@ -9,6 +9,21 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<ChangelogEntry> Entries =
     [
+        new("0.4.5.0",
+        [
+            "Nurture: a confirmed pregnancy has a meter from 0 to 100, raised by cravings, scenes, belly rubs, kicks and a Check-up. The higher it is at the birth, the more Sins, lactation and traits the birth gives.",
+            "Labour: when the baby is due you're told, and you start labour yourself from your Profile, the HUD or /corr labour. Push with each contraction (the Push button or /corr push) and the baby is born in about a minute. Your character lies back, a swaddled newborn comes out, and there are sounds, all of which can be turned off in Settings > Pregnancy.",
+            "Don't want labour? Turn off \"Labour before a birth\" in Settings > Pregnancy and the baby is simply born when it's due, as before.",
+            "More to do while pregnant: rub your belly once a day (others can too, if you allow it), feel the baby kick from day 7, buy a Check-up in the Shop to learn a trait early, and name your children. Each trimester has its own small bonus.",
+            "Six new achievements with titles, and new Family tiles in your story.",
+            "A Cum button appears on the HUD and Profile when climaxes are by hand and arousal reaches 100.",
+            "Arousal falls five times faster after a minute of doing nothing.",
+            "Acts: a new opt-in \"Count every mod in\" a Penumbra folder, so new animations there count without being ticked.",
+            "Nameplates: the default text now shows prestige stars, such as \"Corrupted ♥ Lv. 40 ★2\". A ? after someone's level means it rose faster than it can be earned since you last saw them.",
+            "Your save and exports are sealed, and one edited by hand isn't loaded. Exports from older versions still import until 1 April 2027; export again to get a sealed one.",
+            "Depth during a Slappy & Grabby link works on more bodies.",
+            "For other plugins: a new OnCreampie event (API version 3), and Born now fires when labour ends.",
+        ]),
         new("0.4.4.0",
         [
             "Edging: with climaxes set to by hand, holding at 90 arousal or more in a scene builds an edge charge over five minutes, shown as a bar under arousal on the HUD. Your next climax pays up to double XP, plus 10 Sins at full charge. Drop below 90 for half a minute and it fades. Four new achievements.",

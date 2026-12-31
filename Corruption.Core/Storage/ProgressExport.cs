@@ -3,8 +3,14 @@ using System.Text.Json;
 namespace Corruption.Core;
 
 /// One character's progress as a file the player keeps: written by Export, read by Import.
-public sealed class ProgressExport
+public sealed class ProgressExport : ISealed
 {
+    /// Exports from before this day's versions carry no seal, and are taken until then. After it only a sealed export
+    /// imports, since an unsealed one could have any level typed into it.
+    public static readonly DateTime UnsealedUntilUtc = new(2027, 4, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    public string Seal { get; set; } = "";
+
     /// Raised only when the wrapper itself changes so older plugins can't read it. New save fields don't need it.
     public const int CurrentFormat = 1;
 
@@ -23,11 +29,12 @@ public sealed class ProgressExport
     public static ProgressExport Create(CharacterSave save, string character, string pluginVersion, DateTime now)
         => new() { Format = CurrentFormat, PluginVersion = pluginVersion, ExportedUtc = now, Character = character, Save = save };
 
-    public string Serialize() => JsonStore.Serialize(this);
+    public string Serialize() => SaveSeal.Serialize(this);
 
     /// The export in <paramref name="text"/>, or null with <paramref name="error"/> saying why it can't be imported.
-    public static ProgressExport? Parse(string text, out string? error)
+    public static ProgressExport? Parse(string text, DateTime now, out string? error)
     {
+        var seal = SaveSeal.Check(text);
         ProgressExport? export;
         try
         {
@@ -47,6 +54,16 @@ public sealed class ProgressExport
         if (export.Format > CurrentFormat)
         {
             error = "That export was made by a newer version of Corruption. Update the plugin to import it.";
+            return null;
+        }
+        if (seal == SealState.Broken)
+        {
+            error = "That export was changed after Corruption wrote it, so it can't be imported.";
+            return null;
+        }
+        if (seal == SealState.Missing && now >= UnsealedUntilUtc)
+        {
+            error = "That export was made before version 0.4.5.0 and can no longer be imported. Exports made since then can.";
             return null;
         }
         error = null;

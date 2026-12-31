@@ -73,6 +73,9 @@ public sealed partial class MainWindow
                     (p.Fathered.ToString(), "children fathered"),
                     (p.Milkings.ToString(), "times milked"),
                     (p.MilkingsGiven.ToString(), "milkings given"),
+                    (p.KicksTotal.ToString(), "kicks"),
+                    (p.KicksFelt.ToString(), "kicks felt"),
+                    (p.RubsGiven.ToString(), "belly rubs given"),
                     (Stat(GoalKind.CravingsSatisfied).ToString(), "cravings met"));
                 DrawBirthLog(engine, p);
             }
@@ -107,7 +110,7 @@ public sealed partial class MainWindow
             var father = birth.FatherKey.Length > 0 ? birth.FatherKey.Split('@')[0] : "unknown";
             ImGui.TextUnformatted($"{birth.BornUtc.ToLocalTime():d MMM yyyy}");
             ImGui.SameLine();
-            Theme.MutedWrapped($"{(birth.ChildCount >= ChildTraits.TwinCount ? "twins, " : "")}father {father}, after {(birth.BornUtc - birth.ConceivedUtc).TotalDays:0} days");
+            Theme.MutedWrapped($"{(birth.ChildCount >= ChildTraits.TwinCount ? "twins, " : "")}father {father}, after {(birth.BornUtc - birth.ConceivedUtc).TotalDays:0} days{(birth.Outcome == BirthOutcome.None ? "" : $", {Nurture.Name(birth.Outcome).ToLowerInvariant()}")}");
             // A birth from before children were kept has none to name.
             for (var child = 0; child < birth.Children.Count; child++)
             {

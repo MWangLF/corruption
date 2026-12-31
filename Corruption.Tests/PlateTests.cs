@@ -9,7 +9,9 @@ public class PlateComposerTests
     [Fact]
     public void DefaultTexts()
     {
-        Assert.Equal("Curious ♥ Lv. 12", PlateComposer.Render(PlateComposer.DefaultTemplate, Curious));
+        Assert.Equal("Curious ♥ Lv. 12", PlateComposer.Compose(PlateComposer.DefaultTemplate, Curious).Text);
+        Assert.Equal("Curious ♥ Lv. 12 ★3", PlateComposer.Compose(PlateComposer.DefaultTemplate, Curious with { Prestige = 3 }).Text);
+        Assert.Equal("Curious ♥ Lv. 12 ★ Eternal 2", PlateComposer.Compose(PlateComposer.DefaultTemplate, Curious with { Prestige = 12 }).Text);
         Assert.Equal("♥ 72%", PlateComposer.Render(PlateComposer.DefaultActTemplate, Curious));
     }
 
@@ -18,6 +20,7 @@ public class PlateComposerTests
     [InlineData("{tier}")]
     [InlineData("{tier} Lv {level}")]
     [InlineData("{tier} ♥ {level}")]
+    [InlineData("{tier} ♥ Lv. {level}")]
     public void OldDefaultsUpgrade(string old) => Assert.Equal(PlateComposer.DefaultTemplate, PlateComposer.UpgradeTemplate(old));
 
     [Fact]

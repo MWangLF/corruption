@@ -28,7 +28,7 @@ public sealed partial class SceneEngine
     private string? lastMilkTag;
     private bool milkTagPublished;
     private readonly Dictionary<string, double> reach = new(StringComparer.OrdinalIgnoreCase);
-    private Dictionary<string, int> milkAsksSeen = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SeenCounts milkAsksSeen = new();
 
     /// The next conception is twins. From the Debug page.
     public bool ForceTwins { get; set; }
@@ -258,15 +258,13 @@ public sealed partial class SceneEngine
     {
         kins.Clear();
         reach.Clear();
-        var asks = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var mine = selfKey is null ? null : BondHashes.Of(selfKey);
         foreach (var player in visible)
         {
             var key = player.Player.Key;
             reach[key] = player.Distance;
             var asked = player.Milk?.Count ?? 0;
-            asks[key] = asked;
-            if (milkAsksSeen.TryGetValue(key, out var before) && asked != before && asked > 0 && player.Milk!.Value.Target == mine)
+            if (milkAsksSeen.Changed(key, asked) && asked > 0 && player.Milk!.Value.Target == mine)
                 BeMilkedBy(now, player);
             if (player.Kin is not { } kin) continue;
             kins[key] = kin;
@@ -283,6 +281,6 @@ public sealed partial class SceneEngine
             save.Pregnancy.MilkingsGiven++;
             dirty = true;
         }
-        milkAsksSeen = asks;
+        milkAsksSeen.End();
     }
 }

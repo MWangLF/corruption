@@ -37,6 +37,7 @@ public static class ItemIds
     public const string HormoneTea = "hormone_tea";
     public const string SwiftLabour = "swift_labour";
     public const string CravingTreat = "craving_treat";
+    public const string CheckUp = "check_up";
     public const string Toy = "toy";
     public const string DoNotDisturb = "do_not_disturb";
     public const string VanityMirror = "vanity_mirror";
@@ -59,7 +60,7 @@ public static class ItemCatalog
     {
         ItemIds.Aphrodisiac or ItemIds.NumbingBalm or ItemIds.LustIncense or ItemIds.Perfume or ItemIds.FatigueSalve => ItemCategory.Scene,
         ItemIds.FertilityCharm or ItemIds.VirilityTonic or ItemIds.Contraceptive => ItemCategory.Fertility,
-        ItemIds.PregnancyTest or ItemIds.MorningAfter or ItemIds.HormoneTea or ItemIds.SwiftLabour or ItemIds.CravingTreat => ItemCategory.PregnancyCare,
+        ItemIds.PregnancyTest or ItemIds.MorningAfter or ItemIds.HormoneTea or ItemIds.SwiftLabour or ItemIds.CravingTreat or ItemIds.CheckUp => ItemCategory.PregnancyCare,
         ItemIds.Toy or ItemIds.DoNotDisturb or ItemIds.VanityMirror or ItemIds.AfterglowCandle => ItemCategory.Solo,
         _ => ItemCategory.Climax,
     };
@@ -85,6 +86,7 @@ public static class ItemCatalog
         new(ItemIds.HormoneTea, "Hormone Tea", 75, ItemKind.Instant, ItemRole.Carry, "Moves your cycle to the start of its fertile window"),
         new(ItemIds.SwiftLabour, "Swift Labour", 150, ItemKind.Instant, ItemRole.Carry, "Takes 2 days off the rest of your pregnancy"),
         new(ItemIds.CravingTreat, "Craving Treat", 30, ItemKind.Instant, ItemRole.Carry, "Satisfies today's craving"),
+        new(ItemIds.CheckUp, "Check-up", 40, ItemKind.Instant, ItemRole.Carry, "Once a trimester: Nurture +5, and one trait of each child is revealed"),
         new(ItemIds.Toy, "Toy", 65, ItemKind.Timed, ItemRole.Anyone, "Arousal builds 1.3× as fast in solo scenes", Minutes(30)),
         new(ItemIds.DoNotDisturb, "Do Not Disturb Sign", 75, ItemKind.Instant, ItemRole.Anyone, "20 more minutes of solo time today"),
         new(ItemIds.VanityMirror, "Vanity Mirror", 65, ItemKind.Timed, ItemRole.Anyone, "Solo scenes count one more watcher", Minutes(60)),

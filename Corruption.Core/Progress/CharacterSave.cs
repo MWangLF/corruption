@@ -223,8 +223,10 @@ public sealed class CharacterSave
 }
 
 /// progress.json: one save per character, keyed by ContentId.
-public sealed class ProgressFile
+public sealed class ProgressFile : ISealed
 {
+    public string Seal { get; set; } = "";
+
     public Dictionary<string, CharacterSave> Characters { get; set; } = [];
 
     public CharacterSave ForCharacter(ulong contentId, DateTime now)

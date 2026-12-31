@@ -381,6 +381,8 @@ public class EngineEventTests
     {
         var r = Scene();
         r.Playing = false;
+        // Labour has its own tests: here the birth comes the moment it's due.
+        r.Balance.LabourSeconds = 0;
         PregnancyBook.Enable(r.Save.Pregnancy, true, false, 3, r.Now);
         var phases = new List<CyclePhase>();
         var stages = new List<PregnancyStage>();

@@ -44,6 +44,7 @@ public sealed partial class MainWindow
     // ── Slappy & Grabby gates ───────────────────────────────────────────────
 
     private float bellyDebugAmount = 0.5f;
+    private float newbornDebugOut = 1f;
 
     /// The growing belly by hand: any size without being pregnant, and the shape's numbers, for tuning them on a body.
     private void DrawBellyDebug()
@@ -64,6 +65,62 @@ public sealed partial class MainWindow
             ImGui.SameLine();
         }
         if (ImGui.SmallButton("Follow the pregnancy")) bridges.BellyOverride = null;
+
+        // The lying pose of labour, by hand and with its numbers, for tuning it on a body.
+        var lieNow = bridges.LieOverride;
+        if (ImGui.Checkbox("Lie down as in labour", ref lieNow)) bridges.LieOverride = lieNow;
+        ImGui.SameLine();
+        Theme.MutedText($"Down {belly.LieWeight:P0}. Stand still, with no emote: it takes a second to start.");
+        if (ImGui.SmallButton("Rub the belly now") && Plugin.ObjectTable.LocalPlayer is { } rubber) belly.Rub(rubber.ObjectIndex, rubber.EntityId);
+        ImGui.SameLine();
+        Theme.MutedText(belly.Rubbing ? "Rubbing" : "The hand-on-belly pose, whenever you like and without the once-a-day limit.");
+        var rub = belly.RubShape;
+        var (rubUp, rubForward, rubRadius, rubRounds) = (rub.Up, rub.Forward, rub.Radius, rub.Rounds);
+        var rubChanged = false;
+        ImGui.SetNextItemWidth(220 * Scale);
+        rubChanged |= ImGui.SliderFloat("Hand above the hips (m)", ref rubUp, -0.1f, 0.3f, "%.3f");
+        ImGui.SetNextItemWidth(220 * Scale);
+        rubChanged |= ImGui.SliderFloat("Hand in front of the hips (m)", ref rubForward, 0f, 0.4f, "%.3f");
+        ImGui.SetNextItemWidth(220 * Scale);
+        rubChanged |= ImGui.SliderFloat("Circle (m)", ref rubRadius, 0f, 0.1f, "%.3f");
+        ImGui.SetNextItemWidth(220 * Scale);
+        rubChanged |= ImGui.SliderFloat("Circles a second", ref rubRounds, 0f, 2f, "%.2f");
+        if (rubChanged) belly.RubShape = new RubShape(rubUp, rubForward, rubRadius, rubRounds);
+        Theme.MutedText("Labour sounds:");
+        foreach (var sound in Enum.GetValues<Game.LabourSounds.Sound>())
+        {
+            ImGui.SameLine();
+            if (ImGui.SmallButton(sound.ToString())) bridges.Sounds.Play(sound, settings.LabourSoundVolume);
+        }
+        // The newborn, by hand: how far out it is, from where you stand.
+        var newbornNow = bridges.NewbornOverride is not null;
+        if (ImGui.Checkbox("Show the newborn this far out", ref newbornNow)) bridges.NewbornOverride = newbornNow ? newbornDebugOut : null;
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(160 * Scale);
+        if (ImGui.SliderFloat("##newbornOut", ref newbornDebugOut, 0.01f, 1f, "%.2f") && newbornNow) bridges.NewbornOverride = newbornDebugOut;
+        ImGui.SameLine();
+        Theme.MutedText($"{(bridges.Newborn.IsOut ? $"Out {bridges.Newborn.Shown:P0}" : "Not made")}{(bridges.Newborn.Problem is { } newbornProblem ? $"  Problem: {newbornProblem}" : "")}");
+        var lie = belly.Lie;
+        var (tilt, floor, slide, raise, spread, ankle) = (lie.TiltDegrees, lie.Floor, lie.Slide, lie.RaiseDegrees, lie.SpreadDegrees, lie.AnkleHeight);
+        var lieChanged = false;
+        ImGui.SetNextItemWidth(220 * Scale);
+        lieChanged |= ImGui.SliderFloat("Tilt back (degrees)", ref tilt, 0f, 120f, "%.0f");
+        ImGui.SetNextItemWidth(220 * Scale);
+        lieChanged |= ImGui.SliderFloat("Hips above the floor (m)", ref floor, 0f, 0.5f, "%.3f");
+        ImGui.SetNextItemWidth(220 * Scale);
+        lieChanged |= ImGui.SliderFloat("Hips slide forward (m)", ref slide, -0.6f, 0.6f, "%.3f");
+        ImGui.SetNextItemWidth(220 * Scale);
+        lieChanged |= ImGui.SliderFloat("Thighs lift (degrees)", ref raise, 0f, 110f, "%.0f");
+        ImGui.SetNextItemWidth(220 * Scale);
+        lieChanged |= ImGui.SliderFloat("Thighs apart (degrees)", ref spread, 0f, 70f, "%.0f");
+        ImGui.SetNextItemWidth(220 * Scale);
+        lieChanged |= ImGui.SliderFloat("Ankles above the floor (m)", ref ankle, 0f, 0.4f, "%.3f");
+        if (lieChanged) belly.Lie = new LieShape(tilt, floor, slide, raise, spread, ankle);
+        if (ImGui.SmallButton("Lying defaults")) belly.Lie = LieShape.Default;
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Copy the lying numbers"))
+            ImGui.SetClipboardText(FormattableString.Invariant($"new LieShape({tilt:0.#}f, {floor:0.###}f, {slide:0.###}f, {raise:0.#}f, {spread:0.#}f, {ankle:0.###}f)"));
+        ImGuiHelpers.ScaledDummy(2f);
 
         var shape = belly.Shape;
         var (outBy, drop, grow, forward, across) = (shape.Out, shape.Drop, shape.Grow, shape.SpineForward, shape.SpineAcross);
@@ -152,6 +209,7 @@ public sealed partial class MainWindow
         c.Ready += () => LogApiEvent("Ready");
         c.Climax += () => LogApiEvent("Climax");
         c.PartnerClimax += (n, w) => LogApiEvent($"PartnerClimax {n}@{w}");
+        c.Creampie += (n, w, hole, outcome) => LogApiEvent($"Creampie {n}@{w} {hole} {outcome}");
         c.SceneStarted += (n, w, solo) => LogApiEvent($"SceneStarted {n}@{w} solo={solo}");
         c.SceneEnded += (sec, xp) => LogApiEvent($"SceneEnded {sec:0}s {xp:0} XP");
         c.LevelUp += l => LogApiEvent($"LevelUp {l}");
@@ -263,7 +321,7 @@ public sealed partial class MainWindow
         var target = Plugin.TargetManager.Target as IPlayerCharacter;
         Theme.MutedText($"Target: {(target is null ? "none" : $"{PoseReader.Describe(target)}; pose {PoseReader.Read(target)?.ToString() ?? "none"}; {DescribeRace(target)}")}");
         var contact = scene.Contact;
-        Theme.MutedText($"Contact: {(contact.Contact is { } c ? $"{(c.Entering ? "entering" : "entered")} {c.Opening} {c.Depth:P0}" : "none")}; "
+        Theme.MutedText($"Contact: {(contact.Contact is { } c ? $"{(c.Entering ? "entering" : "entered")} {c.Opening} {(c.Measured ? $"{c.Depth:P0}" : "by the link only, no depth")}" : "none")}; "
                         + $"{contact.Strokes:0} strokes a minute, speed {contact.Speed:0.00}, readable {contact.Readable}, {scene.ContactCost:0.000} ms a reading");
         Theme.MutedText($"Signal tag: {scene.DebugOwnSignal?.Format() ?? "none"}; countdown {scene.Engine?.Finish.Phase}");
         Theme.MutedText($"Landing tag: {scene.DebugOwnLanding?.Format() ?? "none"}; picker {(scene.Engine?.Picker is { } pick ? $"open, {pick.Spots.Count} places" : "closed")}");

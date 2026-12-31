@@ -19,8 +19,12 @@ public sealed unsafe class LiveBones
 
     private readonly Dictionary<string, Vector3> positions = new(StringComparer.Ordinal);
     private readonly List<(string Name, int Partial, int Bone, nint Rig)> places = [];
+    /// How the hips bone is turned at rest, for placing openings on a body with no bones for them.
+    private Quaternion? hipsRest;
     private nint skeletonAt;
     private DateTime placedAt;
+
+    private const string HipsBone = "j_kosi";
 
     public ShotAim.BoneLookup Lookup { get; }
 
@@ -53,6 +57,10 @@ public sealed unsafe class LiveBones
             if (model == null) continue;
             var local = new Vector3(model->Translation.X, model->Translation.Y, model->Translation.Z);
             positions[name] = position + Vector3.Transform(local * scale, rotation);
+            if (name != HipsBone || hipsRest is not { } rest) continue;
+            var turn = new Quaternion(model->Rotation.X, model->Rotation.Y, model->Rotation.Z, model->Rotation.W);
+            foreach (var (spot, at) in LinkSpot.Of(local, turn, rest))
+                positions[spot] = position + Vector3.Transform(at * scale, rotation);
         }
         return positions.Count > 0;
     }
@@ -62,6 +70,7 @@ public sealed unsafe class LiveBones
         skeletonAt = (nint)skeleton;
         placedAt = now;
         places.Clear();
+        hipsRest = null;
         var wanted = new HashSet<string>(ContactAim.Bones, StringComparer.Ordinal);
         for (var p = 0; p < skeleton->PartialSkeletonCount && wanted.Count > 0; p++)
         {
@@ -70,7 +79,10 @@ public sealed unsafe class LiveBones
             var list = pose->Skeleton->Bones;
             for (var i = 0; i < list.Length; i++)
                 if (list[i].Name.String is { } name && wanted.Remove(name))
+                {
                     places.Add((name, p, i, (nint)pose->Skeleton));
+                    if (name == HipsBone) hipsRest = BellyPose.Rest(pose->Skeleton, i).Turn;
+                }
         }
     }
 }

@@ -107,6 +107,7 @@ public sealed partial class MainWindow
             }
             DrawLickClean(engine, null);
             if (status.State == SceneState.Earning) DrawContact(status);
+            FinishControls.Cum(engine);
             FinishControls.Draw(engine, settings, -1, compact: false);
             if (status.State == SceneState.Earning) DrawBonuses(engine);
             if (status.State == SceneState.Waiting && status.Failure == SceneFailure.SoloBudgetSpent)
@@ -123,8 +124,14 @@ public sealed partial class MainWindow
     private void DrawContact(SceneStatus status)
     {
         if (!settings.ShowContact || scene.Contact is not { Contact: { } contact } state) return;
-        var rhythm = state.Strokes >= 1 ? $", {state.Strokes:0} strokes a minute" : ", holding still";
-        ImGui.TextColored(Theme.PinkSoft, ContactText.Describe(contact, status.Partner?.Name) + rhythm);
+        ImGui.TextColored(Theme.PinkSoft, ContactText.Line(state, status.Partner?.Name));
+        // Known only from a Slappy link: these bodies have no bones to measure depth by, so there's no bar to draw.
+        if (!contact.Measured)
+        {
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("From your Slappy & Grabby link. These bodies don't have the bones Corruption measures depth and rhythm by,\nso there's no depth bar. Time together still counts.");
+            return;
+        }
         Theme.GradientBar((float)contact.Depth, Theme.VioletDeep, Theme.Pink, $"{contact.Depth:P0} deep");
     }
 
@@ -150,6 +157,7 @@ public sealed partial class MainWindow
         else Bonus(engine.DrippingHoles.Count > 0 ? $"{layers}, dripping" : layers, factors.Marked, Theme.PinkSoft);
         Bonus(PrestigeRules.Label(save.Prestige, balance.StarsWithBonus), factors.Prestige, Theme.Warning);
         Bonus($"Indulgence {save.IndulgenceRank}", factors.Indulgence, Theme.Pink);
+        Bonus(PregnancyBook.StageOf(save.Pregnancy, DateTime.UtcNow) == PregnancyStage.Third ? "Closeness" : "The glow", factors.Trimester, Theme.Pink);
         Bonus(TitleBook.Equipped(save)?.Name ?? "Title", factors.Title, Theme.Warning);
         // A title whose bonus isn't scene XP still shows, so the player can see it's working.
         if (TitleBook.Equipped(save) is { IsCosmetic: false } title && factors.Title <= 1)
@@ -242,7 +250,7 @@ public sealed partial class MainWindow
             if (Theme.Choice("profileClimax", ["Automatic at 100", "By hand only"], ref climax)) engine.SetAutoClimax(climax == 0);
             Theme.MutedWrapped(setup.AutoClimax
                 ? "You climax when arousal reaches 100, or earlier with /corr climax. This never builds an edge charge."
-                : "Only /corr climax does it, from 70 arousal. Arousal holds at 100 until you do, which edging goals need. Holding at 90 or more in a scene builds an edge charge: up to double XP on your next climax after five minutes.");
+                : "Only /corr climax does it, from 70 arousal, or the Cum button that appears at 100. Arousal holds at 100 until you do, which edging goals need. Holding at 90 or more in a scene builds an edge charge: up to double XP on your next climax after five minutes.");
 
             ImGui.AlignTextToFramePadding();
             Theme.MutedText("Arousal gain");

@@ -77,6 +77,18 @@ public interface IEngineHost
     /// Writes the milking tag, or removes it when null. False when it couldn't be written.
     bool PublishMilkTag(string? value) => true;
 
+    /// Asks Slappy & Grabby for its squirt on the local character, once: a push in labour. Nothing comes back.
+    void SlappyPush() { }
+
+    /// The player rubbed their own belly: the host can show it.
+    void BellyRubbed() { }
+
+    /// Writes the bump tag, or removes it when null. False when it couldn't be written.
+    bool PublishBumpTag(string? value) => true;
+
+    /// Writes the belly rub tag, or removes it when null. False when it couldn't be written.
+    bool PublishRubTag(string? value) => true;
+
     /// Writes the stage tag, or removes it when null. False when it couldn't be written.
     bool PublishStageTag(string? value) => true;
 
@@ -119,7 +131,7 @@ public interface IEngineHost
 public readonly record struct VisiblePlayer(PeerRecord Player, double Distance, PoseKey? Pose, PresenceTag Tag, ExtraTag? Extra = null,
     BodyTag? Body = null, string? TitleId = null, PersonaTag? Persona = null, SignalTag? Signal = null,
     LandingTag? Landing = null, BondsTag? Bonds = null, bool OnStage = false, Vector3? Position = null,
-    KinTag? Kin = null, MilkTag? Milk = null);
+    KinTag? Kin = null, MilkTag? Milk = null, BumpTag? Bump = null, RubTag? Rub = null);
 
 /// One second's worth of game state.
 /// <param name="LayersWorn">Cummy layer stages worn, 0 when Cummy can't say.</param>
@@ -330,6 +342,10 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         return new BodyTag(flags, PregnancyBook.ShownStage(p, now), father);
     }
 
+    /// When something last went on, and what arousal was left at after the last decay, to tell being idle by.
+    private DateTime? busyAt;
+    private double arousalAfterDecay = double.MaxValue;
+
     /// Run about once per second.
     public void Sample(DateTime now, in SceneSample sample)
     {
@@ -339,14 +355,21 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
             SampleExcluded(now, sample);
             return;
         }
-        Arousal.ApplyDecay(save, now, balance, ModifierBook.For(save).ArousalDecay);
+        // Idle is no scene, waiting or paused, and no arousal gained from anywhere, for a while. Until then, and all
+        // through a scene, arousal falls at the slow pace, so it can be held between ticks.
+        if (Status.State != SceneState.Idle || save.Arousal > arousalAfterDecay + 1e-9) busyAt = now;
+        var idle = busyAt is not { } busy || (now - busy).TotalSeconds >= balance.ArousalIdleAfterSeconds;
+        Arousal.ApplyDecay(save, now, balance, ModifierBook.For(save).ArousalDecay, idle);
+        arousalAfterDecay = save.Arousal;
         ApplyFading(now);
         PregnancyBook.Migrate(save.Pregnancy);
         if (save.Setup is not null)
         {
+            UpdateCare(now, sample.Visible);
             UpdatePregnancy(now);
             UpdateLactation(now);
-            if (CravingBook.Roll(save.Pregnancy, now, save.Goals.Seed, Bonds.HasFormedBond, save.HadCummyV6 || save.HadSlappy) is { } craving)
+            // No new craving starts in labour.
+            if (!Labour.IsOn(save.Pregnancy) && CravingBook.Roll(save.Pregnancy, now, save.Goals.Seed, Bonds.HasFormedBond, save.HadCummyV6 || save.HadSlappy) is { } craving)
                 host.Notify(save.Pregnancy.Unsatisfied
                     ? $"Today you crave: {CravingBook.Describe(craving).ToLowerInvariant()}. You're still unsatisfied from yesterday."
                     : $"Today you crave: {CravingBook.Describe(craving).ToLowerInvariant()}.");
@@ -377,6 +400,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
 
         ReadTags(now, sample.Visible);
         ReadKin(now, sample.Visible);
+        ReadCare(now, sample.Visible);
         LandWaiting(now);
         // After the tags, so a climax that arrives both ways in one second is credited from the tag.
         NoteSlappyClimax(now);
@@ -508,6 +532,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         PublishStage();
         PublishKin(now);
         PublishMilk(now);
+        PublishBump(now);
+        PublishRub(now);
         PayRewards();
         SyncTitles();
         NoteApiTransitions(now);
@@ -555,6 +581,8 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         PublishStage();
         PublishKin(now);
         PublishMilk(now);
+        PublishBump(now);
+        PublishRub(now);
     }
 
     /// The scene has ended: its summary becomes the last scene and goes to the host.
@@ -789,6 +817,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
                 Solo = partner is null ? SoloRules.TickXp * title.SoloTickXp : 1,
                 Indulgence = Indulgences.Factor(save.IndulgenceRank),
                 Group = partner is null ? 1 : GroupCheck.Factor(GroupSize, balance),
+                Trimester = TrimesterFactor(now, partner),
             };
         var xp = balance.TickXp * lastFactors.Total;
         if (partner is not null && save.SeenPartners.Add(partner.Key)) xp += balance.FirstPartnerXp * title.FirstPartnerXp;
@@ -796,6 +825,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         lastTickXp = xp;
         GiveXp(xp);
         RecordTick(now, act, partner);
+        CareFromTick(now, partner);
         var contact = contactTally.Take();
         RecordContact(contact);
         LastRhythmFactor = Rhythm.ArousalFactor(contact, balance);
@@ -1398,6 +1428,9 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     /// Why a countdown ending now wouldn't end in a climax, or null when it would.
     public string? ClimaxRefusal(DateTime now) => CheckManualClimax(now).Refusal;
 
+    /// Whether to offer the Cum button: climaxes are by hand, arousal is full, and pressing it would fire.
+    public bool CanCum(DateTime now) => save.Setup?.AutoClimax == false && save.Arousal >= 100 && CheckManualClimax(now).Refusal is null;
+
     /// Null when done, otherwise why not. The tag goes out on the next sample, within a second.
     public string? AskToFinish(DateTime now, int seconds)
         => !verified || solo ? "That needs a scene with a partner." : finish.Ask(now, seconds);
@@ -1591,6 +1624,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         }
         // Blacklisted, an unknown hole, no character, or Cummy unusable: nothing lands, and the credit still stands.
         if (outcome is not ("creampied" or "refreshed")) return true;
+        Creampied?.Invoke(peer, hole, outcome);
 
         var mods = ModifierBook.For(save);
         GiveXp(CreampieRules.Xp * mods.CreampieXp);
@@ -1675,18 +1709,57 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
 
     // ── Pregnancy ──────────────────────────────────────────────────────────────
 
+    /// Whether the player is in the middle of something labour shouldn't start in: a duty, a fight, a cutscene, a
+    /// loading screen, an emote or any other animation. Set by the host before each sample. Labour already under way
+    /// carries on.
+    public bool Busy { get; set; }
+
+    /// Whether the baby is due and labour is waiting for the player to start it. It never starts by itself.
+    public bool LabourDue => LabourLength > 0 && PregnancyBook.IsPregnant(save.Pregnancy)
+        && !Labour.IsOn(save.Pregnancy) && lastTickOrNow >= save.Pregnancy.DueUtc;
+
+    private DateTime lastTickOrNow;
+    private bool labourDueTold;
+
+    /// "Start labour" and `/corr labour`. Null when it started, otherwise why not. Works while paused.
+    public string? StartLabour(DateTime now)
+    {
+        if (IsExcluded) return SceneCheck.Describe(SceneFailure.Lalafell) + ".";
+        var p = save.Pregnancy;
+        if (Labour.IsOn(p)) return "You're already in labour.";
+        if (LabourLength <= 0 || !PregnancyBook.IsPregnant(p) || now < p.DueUtc) return "Your baby isn't due yet.";
+        if (Busy) return "Not now. Labour can start once you're free: out of duties and fights, standing with no emote running.";
+        PregnancyBook.Confirm(p, now);
+        Labour.Start(p, LabourLength);
+        host.Notify("You've gone into labour. Push with each contraction: the Push button, or /corr push. "
+            + "The birth comes by itself in a few minutes either way.");
+        host.SaveProgress();
+        return null;
+    }
+
     private void UpdatePregnancy(DateTime now)
     {
-        switch (PregnancyBook.Update(save.Pregnancy, now))
+        lastTickOrNow = now;
+        if (!LabourDue) labourDueTold = false;
+        else if (!labourDueTold)
+        {
+            labourDueTold = true;
+            host.Notify("Your baby is due. When you're ready, start labour from your Profile or the HUD in Corruption, or with /corr labour.");
+        }
+        // Labour is held until the player starts it, so a due pregnancy only waits here.
+        switch (PregnancyBook.Update(save.Pregnancy, now, LabourLength, true))
         {
             case PregnancyEvent.Birth:
-                var birthSins = (int)Math.Round(Sins.Birth * ModifierBook.For(save).BirthSins);
-                Sins.Earn(save.Wallet, birthSins);
                 var born = save.Pregnancy.BirthLog.LastOrDefault();
+                var outcome = born?.Outcome ?? BirthOutcome.None;
+                var birthSins = (int)Math.Round(Sins.Birth * ModifierBook.For(save).BirthSins * Nurture.SinsFactor(outcome));
+                Sins.Earn(save.Wallet, birthSins);
+                if (outcome == BirthOutcome.DotedOn)
+                    foreach (var child in born!.Children) ChildTraits.AddThird(random, child);
                 var twins = born?.ChildCount >= ChildTraits.TwinCount;
                 var father = born?.FatherKey is { Length: > 0 } key ? $" {key.Split('@')[0]}'s {(twins ? "twins" : "child")}" : twins ? " twins" : "";
-                Lactation.Start(save.Pregnancy, now);
-                host.Notify($"You gave birth{(father.Length > 0 ? " to" + father : "")}. +{birthSins} Sins. Rest for two days before your cycle starts again."
+                Lactation.Start(save.Pregnancy, now, Nurture.LactationDays(outcome), PregnancyBook.MilkAtBirth);
+                host.Notify($"You gave birth{(father.Length > 0 ? " to" + father : "")}.{(outcome == BirthOutcome.None ? "" : $" {Nurture.Name(outcome)}:")} +{birthSins} Sins. Rest for two days before your cycle starts again."
                     + (Lactation.IsLactating(save.Pregnancy, now) ? " You're lactating." : ""));
                 host.SaveProgress();
                 var (fatherName, fatherWorld) = ApiSnapshots.Split(save.Pregnancy.BirthLog.LastOrDefault()?.FatherKey);
@@ -1893,6 +1966,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         save.Arousal = Math.Min(100, save.Arousal + CravingBook.SatisfiedArousal);
         save.ArousalAnchorUtc = now;
         host.Notify($"Your craving is satisfied. +{sins} Sins.");
+        CareFromCraving(now);
         dirty = true;
     }
 
@@ -1985,7 +2059,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
     {
         if (ItemBook.Use(save, id, now, item => UseInstant(item, now)) is { } refusal) return refusal;
         // The test and the pill say what happened themselves.
-        if (id is not (ItemIds.PregnancyTest or ItemIds.MorningAfter)) host.Notify($"You used {ItemCatalog.Find(id)!.Name}.");
+        if (id is not (ItemIds.PregnancyTest or ItemIds.MorningAfter or ItemIds.CheckUp)) host.Notify($"You used {ItemCatalog.Find(id)!.Name}.");
         goals.Record(GoalKind.ItemsUsed);
         host.SaveProgress();
         return null;
@@ -2014,6 +2088,7 @@ public sealed partial class SceneEngine(CharacterSave save, Balance balance, IEn
         ItemIds.SwiftLabour => PregnancyBook.SwiftLabour(save.Pregnancy),
         ItemIds.CravingTreat => !PregnancyBook.IsConfirmed(save.Pregnancy) ? PregnancyBook.NeedsConfirmed
             : SatisfyCraving(now) ? null : "You have no craving to satisfy right now.",
+        ItemIds.CheckUp => HaveCheckUp(now),
         ItemIds.DoNotDisturb => AddSoloTime(now),
         _ => $"{item.Name} can't be used right now.",
     };
