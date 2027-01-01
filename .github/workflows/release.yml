@@ -2,7 +2,7 @@ name: Publish Corruption
 
 on:
   push:
-    branches: [main, compat]
+    branches: [main]
     paths-ignore: ['repo.json']
   workflow_dispatch:
   schedule:
@@ -17,19 +17,17 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'MWangLF/corruption' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/compat')
+    if: github.repository == 'MWangLF/corruption' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
           ref: main
-      - name: Verify both branch tips and update their separate releases
+      - name: Verify main branch tip and update release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          git fetch --no-tags --depth=1 origin refs/heads/compat:refs/remotes/origin/compat
-          python3 -I .github/publish.py
+        run: python3 -I .github/publish.py
       - name: Publish the verified installer listing
         run: |
           if ! git diff --quiet -- repo.json; then

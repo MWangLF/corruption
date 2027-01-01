@@ -3,8 +3,8 @@
 一款《最终幻想 XIV》的 Dalamud（卫月）插件。仅限 18+ 用户。
 
 > 本仓库是 [RaylaPetal/corruption](https://github.com/RaylaPetal/corruption) 的中文翻译分支（fork）。  
-> 当前为 **`main` 纯汉化分支**，中文版 **0.4.5.0** 基于上游稳定版 **0.4.5.0**，内置简体中文及中文字体修复。  
-> 界面、提示和插件说明已翻译为简体中文。如需使用旧版自定义 Slappy 痕迹与滴落同步扩展可查看 [适配版 `compat`](https://github.com/MWangLF/corruption/tree/compat)（当前仍停留在 0.4.1.1，暂未同步至 0.4.5.x）。  
+> 当前中文版 **0.4.5.0** 基于上游稳定版 **0.4.5.0**，原生支持 Slappy & Grabby 与 Cummy 联动，内置简体中文及中文字体修复。  
+> 由于上游 0.4.5.0 起已原生支持 Slappy & Grabby，旧适配版 `compat` 已停用并从卫月订阅中移除（历史分支与归档页保留）。  
 > [英文原文](README.en.md) · [汉化与上游同步说明](TRANSLATION.md) · [AGPL-3.0 许可证](LICENSE.md)
 
 ## 安装
@@ -15,17 +15,14 @@
 https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json
 ```
 
-保存并刷新仓库，在 `/xlplugins` 搜索 `Corruption`。同一个订阅地址提供两个正式下载项目，**只启用其中一个**，无需开启测试版。
+保存并刷新仓库，在 `/xlplugins` 搜索并安装 **Corruption（中文版）**，无需开启测试版。
 
-| 卫月中的名称 | 分支 | 适合谁 | 正式下载 |
-|---|---|---|---|
-| **Corruption（中文版）** | [main](https://github.com/MWangLF/corruption/tree/main) | 跟随上游最新稳定版（0.4.5.0），原生支持 Slappy & Grabby 与 Cummy 联动 | [纯汉化版 ZIP](https://github.com/MWangLF/corruption/releases/download/latest/latest.zip) |
-| **Corruption（中文版 · 适配版）** | [compat](https://github.com/MWangLF/corruption/tree/compat) | 当前维持 0.4.1.1，保留自定义 Slappy 痕迹、滴落和清理同步扩展 | [适配版 ZIP](https://github.com/MWangLF/corruption/releases/download/compat/latest.zip) |
+- **卫月名称**：`Corruption（中文版）`（内部名称 `Corruption`，沿用原版配置与存档目录）
+- **正式发布页**：[latest](https://github.com/MWangLF/corruption/releases/tag/latest) · [直接下载 latest.zip](https://github.com/MWangLF/corruption/releases/download/latest/latest.zip)
 
-> 纯汉化版沿用英文原版的内部名称 `Corruption`，适配版使用 `CorruptionCompat`。两版共用设置、角色等级、经验、表演选择和备份。切换前请先停用当前版本，包括开发插件。首次升级前建议备份 `Corruption.json` 和 `Corruption/` 目录。  
-> **跨版切换提示**：`0.4.5.0` 引入了上游防篡改存档密封（`SaveSeal`）。在适配版 `compat` 同步至 `0.4.5.x` 之前，请勿在 `0.4.5.0` 纯汉化版与 `0.4.1.1` 适配版之间来回切换同一角色的 `progress.json`（旧版写回未更新密封的存档会被 `0.4.5.0` 视为外部修改并触发备份恢复）。
+> **旧适配版（`CorruptionCompat`）迁移提示**：本版与旧适配版共用 `Corruption.json` 和 `Corruption/`（设置、角色等级、经验、表演选择和备份）。如曾安装旧适配版，请先在 `/xlplugins` 中停用并卸载旧版，再启用本版；首次升级前建议先备份 `Corruption.json` 和 `Corruption/`。由于 `0.4.5.0` 启用了上游防篡改存档密封（`SaveSeal`），升级至 `0.4.5.0` 后请勿再切回旧适配版 `0.4.1.1`。
 
-[纯汉化版发布页](https://github.com/MWangLF/corruption/releases/tag/latest) 和 [适配版发布页](https://github.com/MWangLF/corruption/releases/tag/compat) 各自更新一个 `latest.zip`。请按发布页标题选择版本。每个分支的根目录也保留对应的 [latest.zip](latest.zip) 和 [version.txt](version.txt)。卫月按版本号检查更新。同号修订如需手动重装，请先备份并保留配置。
+[发布页](https://github.com/MWangLF/corruption/releases/tag/latest) 持续滚动更新同一个 `latest.zip`，分支根目录也保留对应的 [latest.zip](latest.zip) 和 [version.txt](version.txt)。卫月按版本号检查更新；同号修订如需手动重装，请先备份并保留配置。
 
 ## 使用
 
@@ -69,27 +66,25 @@ https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json
 | `/corr changelog` | 查看更新记录 |
 | `/corr tour` | 开始主窗口与悬浮窗新手导览 |
 
-## Cummy 与 Slappy 联动
+## Slappy & Grabby 与 Cummy 联动
 
-两版都支持 [Cummy](https://github.com/RaylaPetal/cummy) 和原有插件 API v2。只需要同步本人高潮、互动兴奋度或受孕判定时，纯汉化版即可使用。要同步 Slappy 的体表痕迹、内射、滴落和清理，请安装 **Corruption（中文版 · 适配版）**。
+本版本原生支持 [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby)（插件 API v2 及以上）与 [Cummy](https://github.com/RaylaPetal/cummy)，以及 [Corruption API v3](README.en.md#plugin-api)。可在 `/corr` 的 **设置 → 联动** 中三选一：
 
-1. 安装 [Slappy & Grabby（中文版 · UI重做版）](https://github.com/MWangLF/SlappyGrabby/tree/ui-purple) 0.1.1275 或更新版本。下文简称 Slappy。
-2. 在 `/corr` 的 **设置 → 其他插件** 中为当前角色开启「允许其他插件控制 Corruption」。此授权适用于其他插件的写入请求，默认关闭。
-3. 在适配版的 **设置 → 痕迹与滴落来源** 中选择「自动」，保持「伙伴高潮时获得叠层」开启。
-4. 输入 `/slappy settings`，在 **通用 → Corruption 联动** 中开启「向兼容版同步痕迹和滴落」。如需受孕判定，还需单独开启对应选项并完成角色的生育设置。
+1. **Slappy & Grabby（默认）**：直接联动上游原版 Slappy & Grabby。Corruption 触发高潮时会自动驱动 Slappy 的高潮/射出效果；支持将 Slappy 链接直接计入场景（无需勾选特定模组，对方未安装 Corruption 也可计入）、插入时自动发起/结束链接、按部位开关内射接收，以及泌乳/分娩动作联动。
+2. **Cummy**：联动 Cummy 负责体表叠层、滴落、内射、舔舐清理与「选择高潮落点」。
+3. **两者并用**：由 Slappy & Grabby 表现高潮并将链接计入场景，由 Cummy 负责叠层与内射判定。
 
-自动模式优先使用 Cummy。Cummy 未运行且 Slappy 接收条件满足时，底部显示绿色 **Slappy**，悬停可查看接管提示。Cummy 状态不明时不会补判。Slappy 的清理只移除表面记录，滴落按部位单独计时。舔舐等 Cummy 专属功能仍需 Cummy。
-
-本版本还支持：
-- Cummy API 6 的滴落、内射及「选择高潮落点」（设置 → Cummy）；
-- 「一起结束」、接触状态显示、快捷按键及服务器信息栏；
-- 所有原有玩法、目标、商店、称号、怀孕、Moodles、Glamourer 和玩具联动。
+本版本同时支持：
+- 高潮落点选择、一起结束、接触状态显示、快捷按键与服务器信息栏；
+- 多人场景、登台表演、共享高潮时刻与边缘蓄力；
+- 怀孕、孕肚成长、照料度、产检、分娩产程、新生儿、双胞胎与泌乳系统；
+- 目标、成就、商店、称号、Moodles、Glamourer、Penumbra 组合外观与玩具动作跟随。
 
 ## 关于汉化
 
 - 主窗口、首次引导、悬浮窗、名牌、目标、成就、道具、称号及特质说明均内置简体中文，无需额外汉化补丁。
 - 插件命令、配置键、IPC 名称和同步标签保持原样，方便与英文原版互通。代码注释、调试窗口和部分开发日志保留英文。
-- 两版的差异、翻译维护流程和接口说明见 [TRANSLATION.md](TRANSLATION.md)。
+- 翻译维护流程与发布说明见 [TRANSLATION.md](TRANSLATION.md)。
 
 ## 源码与构建
 

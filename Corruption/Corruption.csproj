@@ -6,7 +6,7 @@
     <Author>Rayla Petal（中文翻译：MWangLF）</Author>
     <Name>Corruption（中文版）</Name>
     <Punchline>与附近的伙伴一起表演，积累经验、解锁称号与羁绊（18+）</Punchline>
-    <Description>仅限 18+。纯汉化版 · main 分支。基于上游 0.4.5.0，保留完整玩法，支持原生 Slappy &amp; Grabby 与 Cummy 联动选择，界面、提示和日志已翻译为简体中文（调试窗口保留英文）。
+    <Description>仅限 18+。基于上游 0.4.5.0 的简体中文版，保留完整玩法，原生支持 Slappy &amp; Grabby 与 Cummy 联动选择，界面、提示和日志已翻译为简体中文（调试窗口保留英文）。
 
 在「表演」中勾选 Penumbra 动画模组（或按文件夹自动计入）。两名已同步的玩家在 3 米内分别播放选中的循环动作，持续 10 秒即可获得经验并提升兴奋度；双方可以使用不同的动作，也支持多人场景与边缘控制。
 
@@ -16,7 +16,7 @@
 - 每日/每周目标、成就、商店道具与称号、玩具动作跟随、快捷按键与服务器信息栏。
 - 存档与导出自带防篡改密封保护，每日自动备份角色进度。
 
-需要 Penumbra、SimpleHeels、Lightless 等同步服务，以及 Slappy &amp; Grabby 或 Cummy 之一。Glamourer、Moodles 和 Intiface Central 为可选项。与适配版共用存档，请只启用一版。
+需要 Penumbra、SimpleHeels、Lightless 等同步服务，以及 Slappy &amp; Grabby 或 Cummy 之一。Glamourer、Moodles 和 Intiface Central 为可选项。如曾安装旧适配版，请先停用再启用本版。
 
 输入 /corr 打开，/corr pause 暂停，/corr tour 启动界面导览。</Description>
     <Tags>nsfw;penumbra;scene;progression</Tags>

@@ -5,7 +5,7 @@
     "InternalName": "Corruption",
     "IconUrl": "https://raw.githubusercontent.com/MWangLF/corruption/main/Corruption/images/icon.png",
     "AssemblyVersion": "0.4.5.0",
-    "Description": "仅限 18+。纯汉化版 · main 分支。基于上游 0.4.5.0，保留完整玩法，支持原生 Slappy & Grabby 与 Cummy 联动选择，界面、提示和日志已翻译为简体中文（调试窗口保留英文）。\r\n\r\n在「表演」中勾选 Penumbra 动画模组（或按文件夹自动计入）。两名已同步的玩家在 3 米内分别播放选中的循环动作，持续 10 秒即可获得经验并提升兴奋度；双方可以使用不同的动作，也支持多人场景与边缘控制。\r\n\r\n- 最多同时与 3 名伙伴建立羁绊，每个羁绊独立升级。\r\n- 支持 Slappy & Grabby 或 Cummy 高潮联动、落点选择、一起结束、接触状态与节奏加成。\r\n- 完整的怀孕、孕肚成长、孕期照料、摸肚子、胎动、产检、分娩与新生儿、双胞胎、泌乳与挤奶系统。\r\n- 每日/每周目标、成就、商店道具与称号、玩具动作跟随、快捷按键与服务器信息栏。\r\n- 存档与导出自带防篡改密封保护，每日自动备份角色进度。\r\n\r\n需要 Penumbra、SimpleHeels、Lightless 等同步服务，以及 Slappy & Grabby 或 Cummy 之一。Glamourer、Moodles 和 Intiface Central 为可选项。与适配版共用存档，请只启用一版。\r\n\r\n输入 /corr 打开，/corr pause 暂停，/corr tour 启动界面导览。",
+    "Description": "仅限 18+。基于上游 0.4.5.0 的简体中文版，保留完整玩法，原生支持 Slappy & Grabby 与 Cummy 联动选择，界面、提示和日志已翻译为简体中文（调试窗口保留英文）。\r\n\r\n在「表演」中勾选 Penumbra 动画模组（或按文件夹自动计入）。两名已同步的玩家在 3 米内分别播放选中的循环动作，持续 10 秒即可获得经验并提升兴奋度；双方可以使用不同的动作，也支持多人场景与边缘控制。\r\n\r\n- 最多同时与 3 名伙伴建立羁绊，每个羁绊独立升级。\r\n- 支持 Slappy & Grabby 或 Cummy 高潮联动、落点选择、一起结束、接触状态与节奏加成。\r\n- 完整的怀孕、孕肚成长、孕期照料、摸肚子、胎动、产检、分娩与新生儿、双胞胎、泌乳与挤奶系统。\r\n- 每日/每周目标、成就、商店道具与称号、玩具动作跟随、快捷按键与服务器信息栏。\r\n- 存档与导出自带防篡改密封保护，每日自动备份角色进度。\r\n\r\n需要 Penumbra、SimpleHeels、Lightless 等同步服务，以及 Slappy & Grabby 或 Cummy 之一。Glamourer、Moodles 和 Intiface Central 为可选项。如曾安装旧适配版，请先停用再启用本版。\r\n\r\n输入 /corr 打开，/corr pause 暂停，/corr tour 启动界面导览。",
     "ApplicableVersion": "any",
     "Tags": [
       "nsfw",
@@ -28,37 +28,5 @@
     "LastUpdate": 1798803016,
     "DownloadCount": 39,
     "Changelog": "更新至 0.4.5.0。详情请查看 /corr changelog。"
-  },
-  {
-    "Author": "Rayla Petal（中文翻译与插件适配：MWangLF）",
-    "Name": "Corruption（中文版 · 适配版）",
-    "InternalName": "CorruptionCompat",
-    "IconUrl": "https://raw.githubusercontent.com/MWangLF/corruption/refs/heads/compat/Corruption/images/icon.png",
-    "AssemblyVersion": "0.4.1.1",
-    "Description": "【适配版 · compat 分支】仅限 18+。基于上游 0.4.1.0，包含多羁绊、接触状态、一起结束、节奏、新目标与成就、玩具动作跟随、快捷按键和服务器信息栏等更新，并保留 Slappy 的痕迹、内射、滴落与清理事件同步。自动模式优先使用 Cummy，Cummy 未连接时可由 Slappy 接管。窗口底部显示当前来源。\r\n\r\n输入 /corr，在「设置 → 其他插件」中为当前角色开启授权。再到 /slappy settings 的「通用 → Corruption 联动」开启痕迹和滴落同步。受孕判定需单独授权。使用 Slappy 时，“选择高潮落点”和单人叠层由 Cummy 提供，Slappy 接管时自动关闭相关选择界面。\r\n\r\n需要 Penumbra、SimpleHeels 和 Lightless 等同步服务。与纯汉化版共用设置和角色进度，请只启用一版。",
-    "ApplicableVersion": "any",
-    "Tags": [
-      "nsfw",
-      "penumbra",
-      "scene",
-      "progression",
-      "slappy",
-      "cummy"
-    ],
-    "DalamudApiLevel": 15,
-    "LoadRequiredState": 0,
-    "LoadSync": false,
-    "CanUnloadAsync": false,
-    "LoadPriority": 0,
-    "Punchline": "保留 Cummy 联动，适配 Slappy 痕迹与滴落同步（18+）",
-    "AcceptsFeedback": true,
-    "RepoUrl": "https://github.com/MWangLF/corruption/tree/compat",
-    "IsHide": false,
-    "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/compat/latest.zip?v=0.4.1.1&sha=e48d0b038f26",
-    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/compat/latest.zip?v=0.4.1.1&sha=e48d0b038f26",
-    "LastUpdate": 1797437148,
-    "DownloadCount": 53,
-    "Changelog": "更新至 0.4.1.1。详情请查看 /corr changelog。"
   }
 ]

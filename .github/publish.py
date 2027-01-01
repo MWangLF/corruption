@@ -14,7 +14,6 @@ from pathlib import Path
 REPO = 'MWangLF/corruption'
 EDITIONS = {
     'Corruption': ('main', 'latest'),
-    'CorruptionCompat': ('compat', 'compat'),
 }
 LISTING = Path('repo.json')
 
@@ -52,7 +51,7 @@ def allowed_file(entry, name):
 
 def package(name, row, directory):
     branch, _ = EDITIONS[name]
-    ref = 'HEAD' if branch == 'main' else 'refs/remotes/origin/compat'
+    ref = 'HEAD'
     commit = run('git', 'rev-parse', ref).decode().strip()
     number = run('git', 'show', f'{commit}:version.txt').decode().strip()
     require(version(number) >= version(row['AssemblyVersion']), f'{branch}: version would go backwards')
@@ -100,15 +99,10 @@ def update_asset(tag, path, digest, current):
 
 
 def notes(name, meta, commit, before):
-    if name == 'Corruption':
-        edition = '纯汉化版'
-        description = '纯汉化版保留上游玩法，原生支持 Slappy & Grabby 与 Cummy 联动。'
-    else:
-        edition = '适配版'
-        description = '适配版保留 Cummy 联动，支持 Slappy 的痕迹、滴落和清理同步。'
+    description = '简体中文版保留上游完整玩法，原生支持 Slappy & Grabby 与 Cummy 联动。旧适配版（compat）已停用，原适配版用户停用旧版后可直接改用本版（共用角色存档）。'
     return '\n'.join([
-        description + '两版共用角色存档，请只启用一版。', '',
-        f"[下载 latest.zip]({meta['DownloadLinkInstall']}) · [{edition}源码](https://github.com/{REPO}/tree/{commit}) · "
+        description, '',
+        f"[下载 latest.zip]({meta['DownloadLinkInstall']}) · [中文版源码](https://github.com/{REPO}/tree/{commit}) · "
         f'[卫月订阅](https://raw.githubusercontent.com/{REPO}/main/repo.json)', '',
         '<!-- downloads-before: ' + json.dumps({name: before}) + ' -->',
     ])
@@ -164,7 +158,8 @@ def main(directory):
     os.environ.update(GH_HOST='github.com', GH_REPO='github.com/' + REPO, GH_PROMPT_DISABLED='1')
     listing = json.loads(LISTING.read_bytes())
     rows = {r['InternalName']: r for r in listing}
-    require(len(listing) == 2 and rows.keys() == EDITIONS.keys(), 'Expected two separate installer entries')
+    require(len(listing) == len(EDITIONS) and rows.keys() == EDITIONS.keys(),
+            'Expected single installer entry for Corruption')
     packages = {name: package(name, row, directory) for name, row in rows.items()}
     for name, (path, meta, digest, _) in packages.items():
         row = rows[name]
