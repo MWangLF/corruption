@@ -140,8 +140,9 @@ public static class Progression
     public static double BondFactor(int bondLevel, Balance b)
         => bondLevel <= 0 ? 1 : bondLevel >= BondLevels.DevotedLevel ? b.DevotedBondFactor : b.BondedFactor;
 
-    public static double MarkedFactor(int layersWorn, Balance b, double? cap = null, double? perLayer = null)
-        => Math.Min(cap ?? b.MarkedFactorCap, 1 + (perLayer ?? b.XpPerLayerWorn) * Math.Max(0, layersWorn));
+    /// <paramref name="minStages"/>: the least stages counted, for the flat step Slappy gives.
+    public static double MarkedFactor(int layersWorn, Balance b, double? cap = null, double? perLayer = null, int minStages = 0)
+        => Math.Min(cap ?? b.MarkedFactorCap, 1 + (perLayer ?? b.XpPerLayerWorn) * Math.Max(Math.Max(0, minStages), layersWorn));
 
     /// Face stages count this much by default; a title can raise it.
     public const double FaceWeight = 2;
@@ -152,13 +153,14 @@ public static class Progression
     /// From Cummy version 5: each stage counts, face stages more, and a full coat more again, up to the same cap. From
     /// version 6, each dripping hole adds a few stages more, after the full coat.
     public static double WeightedMarkedFactor(IReadOnlyDictionary<string, int> stages, IReadOnlyCollection<string> blocked, Balance b,
-        Modifiers? mods = null, int drippingHoles = 0)
+        Modifiers? mods = null, int drippingHoles = 0, int minStages = 0)
     {
         mods ??= Modifiers.None;
         var face = mods.FaceWeight ?? FaceWeight;
         var weighted = stages.Sum(s => Math.Max(0, s.Value) * (s.Key == "mo" ? face : 1));
         if (IsFullCoat(stages, blocked)) weighted *= FullCoat;
         weighted += Math.Max(0, drippingHoles) * (mods.HoleStages ?? CreampieRules.HoleStages);
+        weighted = Math.Max(weighted, minStages);
         return Math.Min(mods.MarkedCap ?? b.MarkedFactorCap, 1 + (mods.MarkedPerLayer ?? b.XpPerLayerWorn) * weighted);
     }
 
@@ -194,12 +196,12 @@ public static class Progression
 /// Each factor of a tick's XP. 1 means no effect.
 public readonly record struct TickFactors(double Level, double Partner, double Watchers, double Streak, double Fatigue,
     double Bonded = 1, double Marked = 1, double Prestige = 1, double Items = 1, double Pregnancy = 1, double Title = 1,
-    double Persona = 1, double Solo = 1, double Indulgence = 1)
+    double Persona = 1, double Solo = 1, double Indulgence = 1, double Group = 1, double Trimester = 1)
 {
     public static readonly TickFactors None = new(1, 1, 1, 1, 1);
 
     public double Total => Level * Partner * Watchers * Streak * Fatigue * Bonded * Marked * Prestige * Items * Pregnancy * Title * Persona * Solo
-        * Indulgence;
+        * Indulgence * Group * Trimester;
 }
 
 /// Who counts as watching: near the scene, and either targeting it or close by and facing it. Only a count is used, and
@@ -227,18 +229,20 @@ public static class Arousal
         return refractory ? gain * b.RefractoryGainFactor : gain;
     }
 
-    /// Takes off the decay owed since the anchor, keeping any part-finished step. <paramref name="factor"/> scales each step.
-    public static void ApplyDecay(CharacterSave save, DateTime now, Balance b, double factor = 1)
+    /// Takes off the decay owed since the anchor, keeping any part-finished step. <paramref name="factor"/> scales each
+    /// step. <paramref name="idle"/> takes the steps at the faster pace of someone with nothing going on.
+    public static void ApplyDecay(CharacterSave save, DateTime now, Balance b, double factor = 1, bool idle = false)
     {
+        var every = idle ? Math.Min(b.ArousalIdleDecaySeconds, b.ArousalDecaySeconds) : b.ArousalDecaySeconds;
         if (save.ArousalAnchorUtc == default)
         {
             save.ArousalAnchorUtc = now;
             return;
         }
-        var steps = Math.Floor((now - save.ArousalAnchorUtc).TotalSeconds / b.ArousalDecaySeconds);
+        var steps = Math.Floor((now - save.ArousalAnchorUtc).TotalSeconds / every);
         if (steps <= 0) return;
         save.Arousal = Math.Max(0, save.Arousal - steps * b.ArousalDecayStep * factor);
-        save.ArousalAnchorUtc = save.ArousalAnchorUtc.AddSeconds(steps * b.ArousalDecaySeconds);
+        save.ArousalAnchorUtc = save.ArousalAnchorUtc.AddSeconds(steps * every);
     }
 
     public static bool InRefractory(CharacterSave save, DateTime now) => now < save.RefractoryUntilUtc;

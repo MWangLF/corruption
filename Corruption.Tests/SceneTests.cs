@@ -101,6 +101,59 @@ public class FakeHost : IEngineHost
 
     public bool HasPenisBones() => PenisBones;
 
+    public List<string?> KinTags { get; } = [];
+
+    public bool PublishKinTag(string? value)
+    {
+        if (TagsWork) KinTags.Add(value);
+        return TagsWork;
+    }
+
+    /// Times Slappy & Grabby was asked to show milk.
+    public int MilkShown { get; private set; }
+
+    public void SlappyMilk() => MilkShown++;
+
+    /// Whose chest Slappy & Grabby was asked to hold, in order: null for the character's own.
+    public List<string?> Groped { get; } = [];
+
+    public void SlappyGrope(PeerRecord? other) => Groped.Add(other?.Key);
+
+    public List<string?> MilkTags { get; } = [];
+    /// Times Slappy & Grabby was asked to squirt for a push.
+    public int Pushes { get; private set; }
+
+    public void SlappyPush() => Pushes++;
+
+    public List<string?> BumpTags { get; } = [];
+    public List<string?> RubTags { get; } = [];
+
+    public bool PublishBumpTag(string? value)
+    {
+        if (TagsWork) BumpTags.Add(value);
+        return TagsWork;
+    }
+
+    public bool PublishRubTag(string? value)
+    {
+        if (TagsWork) RubTags.Add(value);
+        return TagsWork;
+    }
+
+    public bool PublishMilkTag(string? value)
+    {
+        if (TagsWork) MilkTags.Add(value);
+        return TagsWork;
+    }
+
+    public List<string?> StageTags { get; } = [];
+
+    public bool PublishStageTag(string? value)
+    {
+        if (TagsWork) StageTags.Add(value);
+        return TagsWork;
+    }
+
     public bool PublishLandingTag(string? value)
     {
         if (TagsWork) LandingTags.Add(value);
@@ -166,7 +219,10 @@ public class FakeHost : IEngineHost
     /// The hole your tip is inside on a partner, for Lick clean. Null means outside.
     public string? InsideOntoHole { get; set; }
 
-    public string? InsideOf(PeerRecord giver, Anatomy giverAnatomy, Anatomy own) => InsideHole;
+    /// The same, for one giver by key, when a test has several. Falls back to InsideHole.
+    public Dictionary<string, string?> InsideHoles { get; } = [];
+
+    public string? InsideOf(PeerRecord giver, Anatomy giverAnatomy, Anatomy own) => InsideHoles.TryGetValue(giver.Key, out var hole) ? hole : InsideHole;
 
     public string? InsideOnto(PeerRecord partner, Anatomy own, Anatomy theirs) => InsideOntoHole;
 
@@ -203,6 +259,33 @@ public class FakeHost : IEngineHost
 
     public void Notify(string text) => Notes.Add(text);
 
+    /// How often the Slappy heart was pressed.
+    public int HeartPresses { get; private set; }
+
+    public void SlappyClimax() => HeartPresses++;
+
+    /// Every link asked for, and every link ended: the partner, and the hole.
+    public List<(string To, string Hole)> LinksAsked { get; } = [];
+    public List<(string To, string Hole)> LinksEnded { get; } = [];
+
+    /// What Slappy answers a link: empty for started or asked, null for already going by hand, else why not.
+    public string? LinkAnswer { get; set; } = "";
+
+    /// Whether a link being ended was really going.
+    public bool LinkWasGoing { get; set; } = true;
+
+    public string? SlappyStartLink(PeerRecord partner, string hole)
+    {
+        LinksAsked.Add((partner.Key, hole));
+        return LinkAnswer;
+    }
+
+    public bool SlappyEndLink(PeerRecord partner, string hole)
+    {
+        LinksEnded.Add((partner.Key, hole));
+        return LinkWasGoing;
+    }
+
     /// Keys of players this client sees as Lalafells.
     public HashSet<string> ExcludedPlayers { get; } = [];
 
@@ -218,6 +301,34 @@ public class FakeHost : IEngineHost
 }
 
 /// Drives a real engine through its public surface, one simulated second at a time.
+public class IdleDecayTests
+{
+    [Fact]
+    public void ArousalFallsSlowlyInASceneAndForAMinuteAfterThenFast()
+    {
+        var r = new EngineRig(new FixedRandom(0.99), new Balance().WithoutMoon());
+        r.Save.SeenActs.Add(r.Act.Key);
+        r.Save.SeenPartners.Add(r.Bob.Key);
+        r.Run(60);
+        Assert.NotEqual(SceneState.Idle, r.Engine.Status.State);
+
+        // The scene ends. For the first minute it falls at the slow pace: two steps.
+        r.Playing = false;
+        r.Run(2);
+        r.Save.Arousal = 80;
+        r.Save.ArousalAnchorUtc = r.Now;
+        r.Run(55);
+        Assert.InRange(r.Save.Arousal, 78, 79);
+
+        // Then at the fast one: ten steps a minute.
+        r.Save.Arousal = 80;
+        r.Save.ArousalAnchorUtc = r.Now;
+        r.Run(60);
+        r.Run(60);
+        Assert.InRange(r.Save.Arousal, 60, 70);
+    }
+}
+
 public sealed class EngineRig
 {
     public static readonly DateTime T0 = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -243,6 +354,10 @@ public sealed class EngineRig
     public SignalTag? BobSignal;
     public LandingTag? BobLanding;
     public BondsTag? BobBonds;
+    public KinTag? BobKin;
+    public MilkTag? BobMilk;
+    public BumpTag? BobBump;
+    public RubTag? BobRub;
 
     /// Bob's client has the picker and lets each climax land by itself, unless a test says otherwise.
     public bool BobPicks = true;
@@ -258,6 +373,18 @@ public sealed class EngineRig
     public string? SelfKey = "Alice A@W";
     public Exclusion Exclusion;
     public ContactState Contact = ContactState.None;
+    /// Slappy's heart bits; null as with Slappy not available.
+    public int? SlappyHeart;
+    /// The integration chosen. Null picks the one the test gave data for: Slappy with a heart, otherwise Cummy.
+    public ClimaxEffect? Effect;
+    /// The performer on stage you're watching, as the service would work out from where you look.
+    public PeerRecord? Performer;
+    /// The Slappy links you're in.
+    public List<SlappyLink> Links = [];
+
+    /// A link from that player into your hole.
+    public static SlappyLink Into(PeerRecord from, string hole = CreampieAim.Pussy)
+        => new(from, true, hole == CreampieAim.Pussy ? SlappyRules.SpotPussy : SlappyRules.SpotAnus);
 
     /// Contact with Bob at this pace and depth.
     public static ContactState In(string opening = "pussy", double strokes = 40, double depth = 0.5) => new(new Contact(false, opening, depth), strokes, 0, true);
@@ -278,8 +405,9 @@ public sealed class EngineRig
         {
             // Move a little, as a player would.
             var position = new Vector3((Now - T0).Minutes % 2, 0, 0);
+            Engine.ClimaxEffect = Effect ?? (SlappyHeart is null ? ClimaxEffect.Cummy : ClimaxEffect.Slappy);
             Engine.Sample(Now, new SceneSample(Playing ? Act : null, Playing ? Act.Pose : null, position,
-                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact));
+                (BobVisible ? [new VisiblePlayer(Bob, Distance, BobSeenPose, BobTag, BobExtra, BobBody, BobTitle, BobPersona, BobSignal, BobLanding, BobBonds, Kin: BobKin, Milk: BobMilk, Bump: BobBump, Rub: BobRub)] : new List<VisiblePlayer>()).Concat(Others).ToList(), Watchers, LayersWorn, SelfKey, null, Stages, Blocked, PartSizes, Creampies, Exclusion, Contact, SlappyHeart, Links, Performer));
             Now = Now.AddSeconds(1);
         }
     }

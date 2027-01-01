@@ -28,6 +28,7 @@ public enum GoalKind
     MouthSeconds,
     FastSeconds,
     DeepSeconds,
+    GroupSeconds,
 }
 
 /// <param name="Eligible">Whether a character can meet this goal now; null for anyone. Checked only when goals are picked.</param>
@@ -66,9 +67,10 @@ public sealed class GoalSave
 }
 
 /// <param name="Hidden">Shown as "???" until earned.</param>
+/// <param name="Listed">Whether to list it before it's earned; null for always. An earned one is always listed.</param>
 /// <param name="Series">The first tier's id, for tiers after the first: only the next unearned tier is shown.</param>
 public sealed record AchievementDef(string Id, string Name, string Text, double Xp, long Target, Func<CharacterSave, long> Progress,
-    bool Hidden = false, string? Series = null);
+    bool Hidden = false, string? Series = null, Func<CharacterSave, bool>? Listed = null);
 
 /// What a popup celebrates. Stored nowhere, so new kinds can go anywhere.
 public enum RewardKind { Daily, Weekly, Achievement, Tier, Title, Scene }
@@ -95,14 +97,20 @@ public static class GoalCatalog
     /// Licking needs Cummy's plugin API 5.
     private static bool HasCummyV5(CharacterSave s) => s.HadCummyV5;
 
-    /// Creampies need Cummy's plugin API 6.
-    private static bool HasCummyV6(CharacterSave s) => s.HadCummyV6;
+    /// Creampies need Cummy's plugin API 6, or Slappy & Grabby as a climax effect.
+    private static bool HasCummyV6(CharacterSave s) => s.HadCummyV6 || s.HadSlappy;
 
     /// Contact needs bodies with IVCS bones on both sides. Having had some shows this character can.
     private static bool HadContact(CharacterSave s) => Stat(s, GoalKind.ContactSeconds) > 0;
 
     /// Solo goals only for someone who has played alone, since they need a mod marked "Counts alone".
     private static bool HadSolo(CharacterSave s) => Stat(s, GoalKind.SoloSeconds) > 0;
+
+    /// Lactation and family achievements stay out of sight while pregnancy is off.
+    private static bool PregnancyOn(CharacterSave s) => s.Pregnancy.Enabled;
+
+    /// Group goals only for someone who has been in a group, since they need more people than a partner.
+    private static bool HadGroup(CharacterSave s) => Stat(s, GoalKind.GroupSeconds) > 0;
 
     /// Every goal can be met with just Corruption: layers need a Cummy pairing, so they're only achievements. Goals that
     /// need pregnancy or a bond are only picked for characters who have them.
@@ -138,7 +146,7 @@ public static class GoalCatalog
         new("w_partners", "与 2 个不同的伙伴进行场景", GoalKind.DistinctPartners, 2, 400),
         new("w_days", "在 4 个不同的日子里进行场景", GoalKind.ActiveDays, 4, 500),
         new("w_edge", "将兴奋度保持在 100 达 10 分钟", GoalKind.EdgedSeconds, 10 * 60, 500, ClimaxesByHand),
-        new("w_items", "使用 5 件", GoalKind.ItemsUsed, 5, 400),
+        new("w_items", "使用 5 件物品", GoalKind.ItemsUsed, 5, 400),
         new("w_crowd", "被 3 人或更多人观看 15 分钟", GoalKind.CrowdSeconds, 15 * 60, 600),
         new("w_cravings", "满足 4 次嘴馋", GoalKind.CravingsSatisfied, 4, 500, Pregnant),
         new("w_together", "一起高潮 3 次", GoalKind.ClimaxesTogether, 3, 600, TogetherBond),
@@ -148,6 +156,7 @@ public static class GoalCatalog
         new("w_creampie", "接受 5 次内射", GoalKind.Creampies, 5, 450, HasCummyV6),
         new("w_contact60", "在伙伴体内或让伙伴进入你体内累计 1 小时", GoalKind.ContactSeconds, 60 * 60, 500, HadContact),
         new("w_fast20", "保持每分钟 60 次抽插达 20 分钟", GoalKind.FastSeconds, 20 * 60, 450, HadContact),
+        new("w_group20", "在多人场景中累计 20 分钟", GoalKind.GroupSeconds, 20 * 60, 450, HadGroup),
     ];
 
     private static long Stat(CharacterSave save, GoalKind kind)
@@ -155,15 +164,15 @@ public static class GoalCatalog
 
     public static readonly IReadOnlyList<AchievementDef> Achievements =
     [
-        new("first_taste", "初次品尝", "从第一个场景赚取", 125, 1, s => Stat(s, GoalKind.SceneSeconds) > 0 ? 1 : 0),
+        new("first_taste", "初次品尝", "从第一个场景获得收益", 125, 1, s => Stat(s, GoalKind.SceneSeconds) > 0 ? 1 : 0),
         new("worked_up", "被撩起", "高潮 10 次", 250, 10, s => Stat(s, GoalKind.Climaxes)),
         new("insatiable", "欲求不满", "高潮 100 次", 1500, 100, s => Stat(s, GoalKind.Climaxes)),
         new("well_travelled", "见多识广", "与 10 个不同的伙伴进行场景", 750, 10, s => s.SeenPartners.Count),
         new("devoted", "忠诚", "与同一伙伴进行 50 次场景", 1500, 50, s => s.Goals.PartnerScenes.Count == 0 ? 0 : s.Goals.PartnerScenes.Values.Max()),
         new("collector", "收藏家", "播放 50 种不同动画", 750, 50, s => s.SeenActs.Count),
         new("shameless", "无耻", "在 3 人或更多人的观看下累计 1 小时", 1500, 3600, s => Stat(s, GoalKind.CrowdSeconds)),
-        new("painted", "沾染", "从一次高潮中获得 10 层", 250, 10, s => Stat(s, GoalKind.LayersReceived)),
-        new("cum_dump", "精液桶", "从一次高潮中获得 100 层", 1500, 100, s => Stat(s, GoalKind.LayersReceived)),
+        new("painted", "沾染", "被伙伴沾染 10 次", 250, 10, s => Stat(s, GoalKind.LayersReceived)),
+        new("cum_dump", "精液桶", "被伙伴沾染 100 次", 1500, 100, s => Stat(s, GoalKind.LayersReceived)),
         // Was "give 50 layers": each client now layers itself, so the giver can't count layers. Same id, so anyone who
         // earned it keeps it.
         new("generous", "大方", "在 50 次伙伴高潮时在场", 750, 50, s => Stat(s, GoalKind.PartnerClimaxes)),
@@ -220,6 +229,43 @@ public static class GoalCatalog
         new("jackhammer", "打桩机", "保持每分钟 60 次抽插达 1 小时", 750, 60 * 60, s => Stat(s, GoalKind.FastSeconds)),
         new("inseparable", "如胶似漆", "在伙伴体内或让伙伴进入你体内累计 10 小时", 1500, 10 * 3600, s => Stat(s, GoalKind.ContactSeconds)),
         new("full_service", "全套服务", "在一个场景中使用阴道、后穴和嘴部", 750, 1, s => s.FullService, Hidden: true),
+
+        // After a birth: lactation, twins and the family.
+        new("first_drop", "第一滴", "被挤奶 1 次", 250, 1, s => s.Pregnancy.Milkings, Listed: PregnancyOn),
+        new("dairy", "乳牛", "被挤奶 25 次", 750, 25, s => s.Pregnancy.Milkings, Listed: PregnancyOn),
+        new("wet_nurse", "乳母", "被挤奶 100 次", 1500, 100, s => s.Pregnancy.Milkings, Series: "dairy", Listed: PregnancyOn),
+        new("milkmaid", "挤奶工", "作为伙伴参与 10 次挤奶", 500, 10, s => s.Pregnancy.MilkingsGiven, Listed: PregnancyOn),
+        new("double_trouble", "双倍惊喜", "生下双胞胎", 1000, 1,
+            s => s.Pregnancy.BirthLog.Any(b => b.ChildCount >= ChildTraits.TwinCount) ? 1 : 0, Listed: PregnancyOn),
+        new("big_family", "大家庭", "生下 5 个孩子", 1500, 5, s => s.Pregnancy.ChildrenBorn, Listed: PregnancyOn),
+        new("dynasty", "开枝散叶", "生育或播种共 10 个孩子", 2500, 10, s => s.Pregnancy.ChildrenBorn + s.Pregnancy.Fathered, Listed: PregnancyOn),
+
+        // During a pregnancy: Nurture, labour, kicks and belly rubs.
+        new("doting", "悉心呵护", "在照料度达到 100 时分娩", 1000, 1,
+            s => s.Pregnancy.BirthLog.Any(b => b.Outcome == BirthOutcome.DotedOn) ? 1 : 0, Listed: PregnancyOn),
+        new("deep_breaths", "深呼吸", "分娩时配合每一次宫缩用力且无一错过", 500, 1,
+            s => s.Pregnancy.BirthLog.Any(b => b.PushedOut && b.Missed == 0) ? 1 : 0, Listed: PregnancyOn),
+        new("a_hand_to_hold", "执手相伴", "在父亲或羁绊伙伴陪伴下分娩", 500, 1,
+            s => s.Pregnancy.BirthLog.Any(b => b.Companion >= Labour.Close) ? 1 : 0, Listed: PregnancyOn),
+        new("little_kicker", "小小胎动", "感受到宝宝胎动 25 次", 500, 25, s => s.Pregnancy.KicksTotal, Listed: PregnancyOn),
+        new("felt_that", "感受到了", "感受到其他玩家的宝宝胎动 10 次", 250, 10, s => s.Pregnancy.KicksFelt, Listed: PregnancyOn),
+        new("good_hands", "温柔之手", "抚摸其他玩家的孕肚 10 次", 250, 10, s => s.Pregnancy.RubsGiven, Listed: PregnancyOn),
+
+        // Groups, the stage and shared moments.
+        new("threes_company", "三人成行", "参与 3 人多人场景", 250, 3, s => s.PeakGroup),
+        new("pile", "欢聚一堂", "参与 5 人多人场景", 750, 5, s => s.PeakGroup),
+        new("regular", "常客", "在多人场景中累计 2 小时", 1000, 2 * 3600, s => Stat(s, GoalKind.GroupSeconds)),
+        new("front_row", "前排观众", "在登台表演者的观众席观看累计 30 分钟", 500, 30 * 60, s => (long)s.AudienceSeconds),
+        new("patron", "捧场常客", "观看 10 位不同的登台表演者", 750, 10, s => s.Performers.Count),
+        new("in_chorus", "齐声共鸣", "共享时刻：在附近 2 位其他玩家高潮的 20 秒内一起高潮", 500, 1, s => s.SharedMoments),
+        new("crescendo", "渐入高潮", "与 4 位其他玩家共享高潮时刻", 1000, 4, s => s.PeakShared),
+        new("encore", "安可", "共享 25 次高潮时刻", 1500, 25, s => s.SharedMoments, Series: "in_chorus"),
+
+        // Edging: holding at 90 arousal or more, with climax by hand, charges the next climax.
+        new("worth_the_wait", "不负等待", "带着边缘蓄力高潮 1 次", 250, 1, s => s.ChargedClimaxes, Listed: ClimaxesByHand),
+        new("slow_burn", "慢火煎熬", "带着满层边缘蓄力高潮 1 次", 500, 1, s => s.FullChargeClimaxes, Listed: ClimaxesByHand),
+        new("patience", "耐心十足", "带着满层边缘蓄力高潮 10 次", 1000, 10, s => s.FullChargeClimaxes, Series: "slow_burn", Listed: ClimaxesByHand),
+        new("iron_will", "钢铁意志", "带着满层边缘蓄力高潮 50 次", 2000, 50, s => s.FullChargeClimaxes, Series: "slow_burn", Listed: ClimaxesByHand),
     ];
 
     public static AchievementDef? FindAchievement(string id) => Achievements.FirstOrDefault(a => a.Id == id);
@@ -232,6 +278,7 @@ public static class GoalCatalog
         foreach (var achievement in Achievements)
         {
             if (earned.Contains(achievement.Id)) { yield return achievement; continue; }
+            if (achievement.Listed?.Invoke(save) == false) continue;
             var series = achievement.Series ?? achievement.Id;
             var tiers = Achievements.Where(a => a.Id == series || a.Series == series).ToList();
             if (tiers.First(a => !earned.Contains(a.Id)) == achievement) yield return achievement;

@@ -40,6 +40,15 @@ def version(text):
     return tuple(map(int, text.split('.')))
 
 
+def allowed_file(entry, name):
+    if '\\' in entry or entry.startswith('/') or '..' in entry.split('/'):
+        return False
+    if '/' not in entry:
+        return entry.endswith(('.dll', '.xml', '.pdb')) or entry in ('balance.json', name + '.json', name + '.deps.json')
+    folder, _, filename = entry.partition('/')
+    return folder == 'sounds' and '/' not in filename and (filename.endswith('.wav') or filename == 'CREDITS.txt')
+
+
 def package(name, row, directory):
     branch, _ = EDITIONS[name]
     ref = 'HEAD' if branch == 'main' else 'refs/remotes/origin/compat'
@@ -50,8 +59,7 @@ def package(name, row, directory):
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         files = z.namelist()
         require(len(set(files)) == len(files) and z.testzip() is None, f'{branch}: damaged ZIP')
-        require(all('/' not in f and '\\' not in f and (f.endswith(('.dll', '.xml', '.pdb')) or
-                    f in ('balance.json', name + '.json', name + '.deps.json')) for f in files),
+        require(all(allowed_file(f, name) for f in files),
                 f'{branch}: unexpected package contents')
         require({name + '.dll', 'balance.json', 'Corruption.Core.dll'} <= set(files) and
                 not any(n != name and n + '.dll' in files for n in EDITIONS), f'{branch}: wrong DLL')
@@ -93,7 +101,7 @@ def update_asset(tag, path, digest, current):
 def notes(name, meta, commit, before):
     if name == 'Corruption':
         edition = '纯汉化版'
-        description = '纯汉化版保留上游玩法和 Cummy 联动。'
+        description = '纯汉化版保留上游玩法，原生支持 Slappy & Grabby 与 Cummy 联动。'
     else:
         edition = '适配版'
         description = '适配版保留 Cummy 联动，支持 Slappy 的痕迹、滴落和清理同步。'

@@ -38,6 +38,8 @@ public sealed class MoodlesService
         [MoodleKind.Unsatisfied] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000a"),
         [MoodleKind.Recovering] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000b"),
         [MoodleKind.Dripping] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000c"),
+        [MoodleKind.Lactating] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000d"),
+        [MoodleKind.InLabour] = new Guid("c0aa7105-0000-4c0e-9a11-00000000000e"),
     };
 
     /// Game statuses whose icons fit, in order of preference, looked up by English name.
@@ -54,6 +56,8 @@ public sealed class MoodlesService
         [MoodleKind.Craving] = ["Hungry", "Food Craving", "Haste"],
         [MoodleKind.Unsatisfied] = ["Weakness", "Heavy", "Slow"],
         [MoodleKind.Recovering] = ["Regen", "Rest", "Well Fed"],
+        [MoodleKind.Lactating] = ["Well Fed", "Regen", "Protect"],
+        [MoodleKind.InLabour] = ["Doom", "Countdown", "Well Fed"],
         [MoodleKind.Dripping] = ["Dropsy", "Soaked", "Wet", "Doused", "Water Resistance Down", "Sludge"],
     };
 
@@ -216,9 +220,13 @@ public sealed class MoodlesService
             MoodleKind.Fading => ("消退中", "堕落正在消退。", Negative),
             MoodleKind.Fertile => ("易孕期", "身体已准备好受孕。", Special),
             MoodleKind.Pregnant => ($"已怀孕：{(level == 1 ? "孕早期" : level == 2 ? "孕中期" : "孕晚期")}", MoodlesPlan.PregnantDescription(father), Positive),
+            MoodleKind.InLabour => ("分娩中", "宝宝快要出生了。", Special),
             MoodleKind.Craving => ("嘴馋", "渴望只有场景才能给予的东西。", Special),
             MoodleKind.Unsatisfied => ("未满足", "昨天的嘴馋没有满足。", Negative),
             MoodleKind.Dripping => AsSpecial(CumStatusText.Creampie(level)),
+            MoodleKind.Lactating => level >= MoodlesPlan.MilkFull
+                ? ("涨奶", "胸部已经胀满，等待挤奶。", Special)
+                : ("泌乳中", "产后正在泌乳。", Positive),
             _ => ("恢复中", "分娩后正在恢复。", Positive),
         };
         return (TupleVersion, Ids[kind], icon ?? IconFor(kind), title, description, "", -1L, type, 1, 0, 0u, Guid.Empty, 0,

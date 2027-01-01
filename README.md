@@ -3,8 +3,8 @@
 一款《最终幻想 XIV》的 Dalamud（卫月）插件。仅限 18+ 用户。
 
 > 本仓库是 [RaylaPetal/corruption](https://github.com/RaylaPetal/corruption) 的中文翻译分支（fork）。  
-> 当前为 **`main` 纯汉化分支**，中文版 **0.4.1.0** 基于上游稳定版 **0.4.1.0**，内置简体中文及中文字体修复。  
-> 界面、提示和插件说明已翻译为简体中文。需要 Slappy 痕迹与滴落同步的玩家请选择 [适配版 `compat`](https://github.com/MWangLF/corruption/tree/compat)。  
+> 当前为 **`main` 纯汉化分支**，中文版 **0.4.5.0** 基于上游稳定版 **0.4.5.0**，内置简体中文及中文字体修复。  
+> 界面、提示和插件说明已翻译为简体中文。如需使用旧版自定义 Slappy 痕迹与滴落同步扩展可查看 [适配版 `compat`](https://github.com/MWangLF/corruption/tree/compat)（当前仍停留在 0.4.1.1，暂未同步至 0.4.5.x）。  
 > [英文原文](README.en.md) · [汉化与上游同步说明](TRANSLATION.md) · [AGPL-3.0 许可证](LICENSE.md)
 
 ## 安装
@@ -19,10 +19,11 @@ https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json
 
 | 卫月中的名称 | 分支 | 适合谁 | 正式下载 |
 |---|---|---|---|
-| **Corruption（中文版）** | [main](https://github.com/MWangLF/corruption/tree/main) | 希望保留上游玩法，或使用原有 Cummy 联动 | [纯汉化版 ZIP](https://github.com/MWangLF/corruption/releases/download/latest/latest.zip) |
-| **Corruption（中文版 · 适配版）** | [compat](https://github.com/MWangLF/corruption/tree/compat) | 还需要 Slappy 的痕迹、滴落和清理同步 | [适配版 ZIP](https://github.com/MWangLF/corruption/releases/download/compat/latest.zip) |
+| **Corruption（中文版）** | [main](https://github.com/MWangLF/corruption/tree/main) | 跟随上游最新稳定版（0.4.5.0），原生支持 Slappy & Grabby 与 Cummy 联动 | [纯汉化版 ZIP](https://github.com/MWangLF/corruption/releases/download/latest/latest.zip) |
+| **Corruption（中文版 · 适配版）** | [compat](https://github.com/MWangLF/corruption/tree/compat) | 当前维持 0.4.1.1，保留自定义 Slappy 痕迹、滴落和清理同步扩展 | [适配版 ZIP](https://github.com/MWangLF/corruption/releases/download/compat/latest.zip) |
 
-> 纯汉化版沿用英文原版的内部名称 `Corruption`，适配版使用 `CorruptionCompat`。两版共用设置、角色等级、经验、表演选择和备份。切换前请先停用当前版本，包括开发插件。首次升级前建议备份 `Corruption.json` 和 `Corruption/` 目录。
+> 纯汉化版沿用英文原版的内部名称 `Corruption`，适配版使用 `CorruptionCompat`。两版共用设置、角色等级、经验、表演选择和备份。切换前请先停用当前版本，包括开发插件。首次升级前建议备份 `Corruption.json` 和 `Corruption/` 目录。  
+> **跨版切换提示**：`0.4.5.0` 引入了上游防篡改存档密封（`SaveSeal`）。在适配版 `compat` 同步至 `0.4.5.x` 之前，请勿在 `0.4.5.0` 纯汉化版与 `0.4.1.1` 适配版之间来回切换同一角色的 `progress.json`（旧版写回未更新密封的存档会被 `0.4.5.0` 视为外部修改并触发备份恢复）。
 
 [纯汉化版发布页](https://github.com/MWangLF/corruption/releases/tag/latest) 和 [适配版发布页](https://github.com/MWangLF/corruption/releases/tag/compat) 各自更新一个 `latest.zip`。请按发布页标题选择版本。每个分支的根目录也保留对应的 [latest.zip](latest.zip) 和 [version.txt](version.txt)。卫月按版本号检查更新。同号修订如需手动重装，请先备份并保留配置。
 
@@ -37,17 +38,13 @@ https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json
 
 ### 新增与常用功能
 
-- **羁绊**：最多可同时与 3 名伙伴建立羁绊，每个羁绊按共处时间单独升级，效果只对对应伙伴生效。
-- **高潮落点**：在场景中高潮后，可在 10 秒内选择落在伙伴身上或体内的位置；不选择时按身体位置自动落下。单人时也可选择落在自己身上的位置。可在设置中关闭。
-- **一起结束**：在伙伴场景中可按「快到了」告诉对方，或请求在 10、20 或 30 秒后一起结束，双方同意后倒计时。任一方可取消，安全词也会终止。
-- **接触状态**：场景卡片会显示进入的部位、深度、速度和节奏，数据仅在本机根据双方骨骼读取。
-- **节奏、目标与成就**：较快的抽插会提高兴奋度增长速度；新增每日、每周目标及「满口」「深入到底」「打桩机」「如胶似漆」等成就和称号。
-- **玩具**：每台玩具可跟随兴奋度、动作或两者中较强的一项，支持独立范围、响应、测试按钮及脉冲高潮模式；默认战斗时停止。
-- **快捷按键**：默认关闭；可在设置中为主窗口、高潮、快到了、HUD 和清除屏幕绑定按键。
-- **服务器信息栏**：可在设置中开启兴奋度和场景状态显示，点击信息栏可打开主窗口、右键切换 HUD。
-- **清除屏幕**：`/corr clear` 隐藏本机屏幕上的 Corruption 绘制内容，适合截图，场景与同步不受影响。
-- **安全与存档**：安全词同时停止场景收益、高潮和玩具。每日自动保留最近 7 天备份；设置中可导出、导入当前角色进度。
-- **种族限制**：拉拉菲尔族及其外观显示的角色不参与场景，已有进度会保留，改变种族后可恢复。
+- **原生 Slappy & Grabby 与 Cummy 联动**：可在「设置 → 联动」中选择 Slappy & Grabby、Cummy 或两者并用；支持将 Slappy 链接直接计入场景、自动发起/结束链接、按部位开关内射接受与后穴/非 Corruption 伙伴受孕选项。
+- **多人场景、登台与共享时刻**：身旁其他正在表演的 Corruption 玩家自动加入多人场景；`/corr stage` 登台后可让观众获得少量收益；短时间内多人先后高潮触发共享高潮时刻与奖励。
+- **边缘控制与自动衰减**：手动高潮模式下保持 90+ 兴奋度积累边缘蓄力（最高双倍高潮经验 + 额外 Sins），达到 100 兴奋度时显示「高潮」按钮；无操作满 1 分钟后兴奋度衰减速度加快 5 倍。
+- **孕期互动、分娩与产后**：孕肚实时成长（他人可见、支持衣物跟随）、0–100 照料度、摸肚子（`/corr rub`）、胎动、商店「产检」、孩子特质与命名、双胞胎、可开关的分娩产程（`/corr labour`、`/corr push`、仰躺姿态、新生儿与音效）以及泌乳与互相挤奶（`/corr milk`）。
+- **表演与外观增强**：支持「自动计入此文件夹下的所有模组」以及全选/取消全选；层级、孕期与孕肚外观均支持同时组合 1 个 Glamourer 设计与任意数量的 Penumbra 模组。
+- **防篡改密封与等级核查**：存档与导出文件自动附带防篡改密封（旧版导出兼容至 2027-04-01）；默认名牌展示转生星标，若他人等级异常跃升会在名牌显示 `?`。
+- **新手导览与常用玩法**：内置 `/corr tour` 交互式界面导览，保留多羁绊、高潮落点、一起结束、接触状态与节奏、玩具动作跟随、快捷按键、服务器信息栏、清除屏幕、安全词与拉拉菲尔族限制。
 
 ### 常用命令
 
@@ -60,11 +57,17 @@ https://raw.githubusercontent.com/MWangLF/corruption/main/repo.json
 | `/corr clear` | 隐藏本机屏幕上的 Corruption 绘制内容，再次使用恢复 |
 | `/corr close` | 告诉伙伴你快到了，再次使用撤回 |
 | `/corr together` | 请求与伙伴一起结束（默认 10、20 或 30 秒，可附带秒数）；再次使用取消或接受请求 |
+| `/corr stage` | 登台表演或离开舞台，让周围观看的 Corruption 玩家获得观众收益 |
+| `/corr milk` | 泌乳期为自己挤奶；选中附近可挤奶的玩家时为对方挤奶 |
+| `/corr labour` | 到达预产期后主动开始分娩（也可输入 `/corr labor`） |
+| `/corr push` | 分娩期间配合宫缩用力 |
+| `/corr rub` | 孕期抚摸自己的肚子；选中附近已怀孕的玩家时请求抚摸对方肚子 |
 | `/corr pause` | 立即暂停场景经验和兴奋度增长，默认安全词快捷键为 `Ctrl + Shift + End` |
 | `/corr resume` | 解除暂停 |
 | `/corr climax` | 在满足场景、兴奋度和冷却条件时手动高潮 |
 | `/corr prestige` | 查看转生条件和确认提示 |
 | `/corr changelog` | 查看更新记录 |
+| `/corr tour` | 开始主窗口与悬浮窗新手导览 |
 
 ## Cummy 与 Slappy 联动
 

@@ -218,6 +218,40 @@ internal static class Theme
     public static void ArousalBar(double arousal, float height = 0, float width = -1)
         => GradientBar((float)(arousal / 100), PinkDeep, Pink, $"兴奋度 {PlateComposer.ArousalNumber(arousal)}", height, width);
 
+    /// The edge charge, under the arousal bar while there is any: the percentage, what it multiplies the climax by, and
+    /// whether it's fading.
+    public static void EdgeBar(double fraction, bool draining, float width = -1)
+    {
+        if (fraction <= 0) return;
+        var label = $"边缘蓄力 {fraction * 100:0}% {EdgeCharge.Multiplier(fraction)}{(draining ? " · 消退中" : "")}";
+        GradientBar((float)fraction, draining ? Alpha(Violet, 0.45f) : Violet, draining ? Alpha(VioletSoft, 0.45f) : VioletSoft, label, 0, width);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(draining
+                ? "你的边缘蓄力正在消退。在场景中回到 90 以上兴奋度即可保持。"
+                : "在场景中保持 90 以上兴奋度会积累此蓄力，让下次高潮获得更高经验倍率。");
+    }
+
+    /// Milk while lactating, from empty to full.
+    public static void MilkBar(double level, bool aching, float width = -1)
+    {
+        var label = $"奶量 {Math.Floor(level):0}%{(aching ? " · 涨痛" : "")}";
+        GradientBar((float)(level / 100), Hex(0xE8D9C8), Hex(0xFFF6EC), label, 0, width);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(aching
+                ? "你涨奶一整天未挤，在挤奶前兴奋度累积较慢。"
+                : $"{Lactation.HoursToFull:0} 小时涨满。达到 {Lactation.MilkFrom:0}% 后，场景高潮或点击「挤奶」按钮即可排空。");
+    }
+
+    /// A confirmed pregnancy's Nurture, with the outcome it has reached.
+    public static void NurtureBar(double nurture, float width = -1)
+    {
+        var outcome = Nurture.Outcome(nurture);
+        var label = $"照料度 {Math.Floor(nurture):0}{(outcome == BirthOutcome.None ? "" : $" · {Nurture.Name(outcome)}")}";
+        GradientBar((float)(nurture / Nurture.Max), PinkSoft, Pink, label, 0, width);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip($"本次怀孕获得的照料程度。只增不减，分娩奖励按此结算。\n{Nurture.CaredForFrom:0} 起「细心照料」，{Nurture.CherishedFrom:0} 起「倍加珍爱」，{Nurture.Max:0} 为「悉心呵护」。");
+    }
+
     /// Five hearts that fill one at a time.
     public static void Hearts(double arousal)
     {
@@ -352,6 +386,8 @@ internal static class Theme
 
         ImGui.SetCursorScreenPos(start);
         ImGui.Dummy(end - start);
+        // Every card is something the tour can point at.
+        TourService.Anchor(TourAnchors.Card(id));
     }
 
     /// Inside a card: continue the line so an item this wide ends at the card's right padding.

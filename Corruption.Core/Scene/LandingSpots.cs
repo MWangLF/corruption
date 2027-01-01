@@ -15,6 +15,9 @@ public static class LandingSpots
         return [.. holes, .. CummyParts.All];
     }
 
+    /// The inside choices of what's offered, for when nothing can be aimed at a part.
+    public static IReadOnlyList<string> InsideOnly(IReadOnlyList<string> spots) => spots.Where(IsHole).ToList();
+
     /// Whether this character can take a chosen hole from that giver, judged on the receiver's side.
     public static bool CanTake(string hole, Anatomy giver, Anatomy own) => CreampieAim.Holes(own, giver, giver == Anatomy.NotSet).Contains(hole);
 }

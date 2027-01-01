@@ -45,7 +45,7 @@ public static class CycleClock
     }
 }
 
-public enum PregnancyEvent { None, Birth, RecoveryEnded, Revealed }
+public enum PregnancyEvent { None, Birth, RecoveryEnded, Revealed, LabourStarted }
 
 /// Pregnancy rules for one character. Everything is derived from the stored timestamps.
 public static class PregnancyBook
@@ -59,6 +59,16 @@ public static class PregnancyBook
     public const double FertileBondFactor = 1.5;
     public const double PregnantTickXp = 1.1;
     public const double UnsatisfiedFactor = 0.85;
+    public const double SettledFactor = 1.1;
+    public const double GlowTickXp = 1.1;
+    public const double ClosenessTickXp = 1.15;
+
+    /// Kicks start on this day, and the milk comes in on this one.
+    public const double KickDay = 7;
+    public const double MilkComingDay = 12;
+
+    /// Milk the lactation a birth starts already has.
+    public const double MilkAtBirth = 50;
     public const int DefaultStartDay = 3;
     public const double MinChanceFactor = 0.1;
     public const double MaxChanceFactor = 5;
@@ -84,6 +94,11 @@ public static class PregnancyBook
 
     /// The cycle as shown and read: a secret pregnancy still shows the cycle it started in.
     public static bool ShowsCycle(PregnancyState p, DateTime now) => HasCycle(p, now) || (p.CanCarry && IsSecret(p));
+
+    /// How many children the pregnancy carries: 1 for one from before children were kept. 0 when not pregnant.
+    public static int ChildrenExpected(PregnancyState p) => !IsPregnant(p) ? 0 : Math.Max(1, p.Expecting?.Count ?? 1);
+
+    public static bool ExpectsTwins(PregnancyState p) => ChildrenExpected(p) >= ChildTraits.TwinCount;
 
     public static double DaysPregnant(PregnancyState p, DateTime now)
         => p.DueUtc is { } due ? Math.Clamp(DaysLong - (due - now).TotalDays, 0, DaysLong) : 0;
@@ -149,6 +164,7 @@ public static class PregnancyBook
         EndPregnancy(p, default);
         p.RecoveryUntilUtc = default;
         ClearCraving(p);
+        Lactation.Clear(p);
     }
 
     private static void EndPregnancy(PregnancyState p, DateTime restartCycleAt)
@@ -158,6 +174,8 @@ public static class PregnancyBook
         p.FatherKey = null;
         p.ConfirmedUtc = null;
         p.ConceivedSource = null;
+        p.Expecting = null;
+        Nurture.Clear(p);
         if (restartCycleAt != default) p.CycleStartUtc = restartCycleAt;
     }
 
@@ -204,11 +222,13 @@ public static class PregnancyBook
         p.FatherKey = fatherKey;
         p.ConceivedSource = source;
         p.ConfirmedUtc = null;
+        p.Expecting = null;
         p.Version = StateVersion;
     }
 
-    /// Births when due, an untested pregnancy showing at day 5, and the cycle starting again when recovery ends.
-    public static PregnancyEvent Update(PregnancyState p, DateTime now)
+    /// Labour when due and the birth when it's over, an untested pregnancy showing at day 5, and the cycle starting
+    /// again when recovery ends. With no <paramref name="labourSeconds"/> the birth comes at once, dated when it was due.
+    public static PregnancyEvent Update(PregnancyState p, DateTime now, double labourSeconds = 0, bool busy = false)
     {
         if (!p.Enabled) return PregnancyEvent.None;
         // Showing comes first, so a birth that came due while offline is still confirmed before it's born.
@@ -220,13 +240,29 @@ public static class PregnancyBook
         if (IsPregnant(p) && now >= p.DueUtc)
         {
             Confirm(p, now);
+            var laboured = Labour.IsOn(p);
+            if (!laboured && labourSeconds > 0)
+            {
+                // Labour waits for a free moment: it never starts in a duty, a fight, a cutscene or mid-animation.
+                if (busy) return PregnancyEvent.None;
+                Labour.Start(p, labourSeconds);
+                return PregnancyEvent.LabourStarted;
+            }
+            if (laboured && p.LabourSecondsLeft > 0) return PregnancyEvent.None;
             p.Births++;
             p.BirthLog.Add(new BirthRecord
             {
-                // Due while offline still counts as born on the due date.
-                BornUtc = p.DueUtc!.Value < now ? p.DueUtc.Value : now,
+                // After labour it's born when labour ended. Without it, due while offline counts as born on the due date.
+                BornUtc = laboured || p.DueUtc!.Value >= now ? now : p.DueUtc.Value,
                 ConceivedUtc = p.ConceivedUtc!.Value,
                 FatherKey = p.FatherKey ?? "",
+                Children = p.Expecting is { Count: > 0 } expecting ? expecting : [new ChildRecord()],
+                Outcome = Nurture.Outcome(p.Nurture),
+                Nurture = p.Nurture,
+                Pushes = p.LabourPushes,
+                Missed = p.LabourMissed,
+                PushedOut = p.LabourPushedOut,
+                Companion = p.LabourCompanion,
             });
             EndPregnancy(p, default);
             ClearCraving(p);
@@ -254,6 +290,8 @@ public static class PregnancyBook
             PregnancyStage.Recovering => 0.8,
             _ => HasCycle(p, now) ? CycleClock.PhaseOf(CycleClock.DayAt(p.CycleStartUtc, now)).ArousalFactor : 1,
         };
+        // A queasy morning that settled: a little faster for the rest of that day.
+        if (Nurture.IsSettled(p, now)) factor *= SettledFactor;
         return p.Unsatisfied ? factor * UnsatisfiedFactor : factor;
     }
 
@@ -288,8 +326,32 @@ public static class PregnancyBook
     public static string? SwiftLabour(PregnancyState p)
     {
         if (!IsConfirmed(p)) return NeedsConfirmed;
+        if (Labour.IsOn(p)) return "你已经在分娩中了。";
         p.DueUtc = p.DueUtc!.Value.AddDays(-SwiftLabourDays);
         return null;
+    }
+
+    /// A check-up: once a trimester. Null when it can be had now, otherwise why not.
+    public static string? CheckUpRefusal(PregnancyState p, DateTime now)
+    {
+        if (!IsConfirmed(p)) return "当前没有什么可检查的：需要已确认的怀孕。";
+        return p.CheckUps.Contains(StageOf(p, now).ToString()) ? "你在这个孕期阶段已经做过产检了。" : null;
+    }
+
+    /// Has the check-up: one more trait of each child is known, the mother's side first. Returns what was learned, one
+    /// entry per child that had something left to learn.
+    public static List<(int Child, string Trait)> CheckUp(PregnancyState p, DateTime now)
+    {
+        p.CheckUps.Add(StageOf(p, now).ToString());
+        var learned = new List<(int, string)>();
+        for (var i = 0; i < (p.Expecting?.Count ?? 0); i++)
+        {
+            var child = p.Expecting![i];
+            if (child.Known >= child.Traits.Count) continue;
+            learned.Add((i, child.Traits[child.Known]));
+            child.Known++;
+        }
+        return learned;
     }
 
     public enum TestResult { Positive, Negative, AlreadyKnown }

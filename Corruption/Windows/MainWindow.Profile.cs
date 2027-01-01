@@ -107,6 +107,7 @@ public sealed partial class MainWindow
             }
             DrawLickClean(engine, null);
             if (status.State == SceneState.Earning) DrawContact(status);
+            FinishControls.Cum(engine);
             FinishControls.Draw(engine, settings, -1, compact: false);
             if (status.State == SceneState.Earning) DrawBonuses(engine);
             if (status.State == SceneState.Waiting && status.Failure == SceneFailure.SoloBudgetSpent)
@@ -123,8 +124,14 @@ public sealed partial class MainWindow
     private void DrawContact(SceneStatus status)
     {
         if (!settings.ShowContact || scene.Contact is not { Contact: { } contact } state) return;
-        var rhythm = state.Strokes >= 1 ? $"，每分钟 {state.Strokes:0} 次抽插" : "，静止不动";
-        ImGui.TextColored(Theme.PinkSoft, ContactText.Describe(contact, status.Partner?.Name) + rhythm);
+        ImGui.TextColored(Theme.PinkSoft, ContactText.Line(state, status.Partner?.Name));
+        // Known only from a Slappy link: these bodies have no bones to measure depth by, so there's no bar to draw.
+        if (!contact.Measured)
+        {
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("来自你的 Slappy & Grabby 链接。当前体型缺少用于测量深度和节奏的骨骼，\n因此不显示深度条，但共处时长仍会正常计入。");
+            return;
+        }
         Theme.GradientBar((float)contact.Depth, Theme.VioletDeep, Theme.Pink, $"深度 {contact.Depth:P0}");
     }
 
@@ -141,12 +148,16 @@ public sealed partial class MainWindow
         Bonus("你的层级", factors.Level, Theme.Violet);
         Bonus("伙伴层级", factors.Partner, Theme.PinkSoft);
         Bonus(status.Watchers == 1 ? "1 人观看" : $"{status.Watchers} 人观看", factors.Watchers, Theme.Pink);
+        Bonus($"{engine.GroupSize} 人多人", factors.Group, Theme.PinkSoft);
         Bonus($"连续 {save.StreakDays} 天", factors.Streak, Theme.Good);
         Bonus("羁绊", factors.Bonded, Theme.Pink);
         var layers = $"{engine.LayersWorn} 层";
-        Bonus(engine.DrippingHoles.Count > 0 ? $"{layers}，滴落中" : layers, factors.Marked, Theme.PinkSoft);
+        // Slappy doesn't count layers: it only says there's fluid on or in the character.
+        if (engine.SlappyOnly) Bonus(engine.DrippingHoles.Count > 0 ? "已灌满" : "沾染痕迹", factors.Marked, Theme.PinkSoft);
+        else Bonus(engine.DrippingHoles.Count > 0 ? $"{layers}，滴落中" : layers, factors.Marked, Theme.PinkSoft);
         Bonus(PrestigeRules.Label(save.Prestige, balance.StarsWithBonus), factors.Prestige, Theme.Warning);
         Bonus($"增益 {save.IndulgenceRank}", factors.Indulgence, Theme.Pink);
+        Bonus(PregnancyBook.StageOf(save.Pregnancy, DateTime.UtcNow) == PregnancyStage.Third ? "亲密" : "孕期光彩", factors.Trimester, Theme.Pink);
         Bonus(TitleBook.Equipped(save)?.Name ?? "称号", factors.Title, Theme.Warning);
         // A title whose bonus isn't scene XP still shows, so the player can see it's working.
         if (TitleBook.Equipped(save) is { IsCosmetic: false } title && factors.Title <= 1)
@@ -238,8 +249,8 @@ public sealed partial class MainWindow
             var climax = setup.AutoClimax ? 0 : 1;
             if (Theme.Choice("profileClimax", ["100 时自动", "仅手动"], ref climax)) engine.SetAutoClimax(climax == 0);
             Theme.MutedWrapped(setup.AutoClimax
-                ? "兴奋度到 100 时你会高潮，也可用 /corr climax 提前。"
-                : "只有 /corr climax 能触发，需 70 兴奋度。在那之前兴奋度会停在 100，边缘控制目标正需要这个。");
+                ? "兴奋度到 100 时会自动高潮，也可用 /corr climax 提前。自动高潮不会积累边缘蓄力。"
+                : "只有 /corr climax（需 70 兴奋度）或达到 100 兴奋度时出现的高潮按钮能触发。在此之前兴奋度会停留在 100，边缘控制目标正需要这个。场景中保持 90 以上兴奋度会积累边缘蓄力，持续 5 分钟后下次高潮最高可获双倍经验。");
 
             ImGui.AlignTextToFramePadding();
             Theme.MutedText("兴奋度增益");

@@ -16,6 +16,17 @@ public sealed class SceneSummary
     public int PartnerClimaxes { get; set; }
     public int PeakWatchers { get; set; }
 
+    /// Verified seconds as a group of three or more, the most participants, climaxes credited from participants other
+    /// than the partner, and shared moments.
+    public double GroupSeconds { get; set; }
+    public int PeakGroup { get; set; }
+    public int GroupClimaxes { get; set; }
+    public int SharedMoments { get; set; }
+
+    /// The best edge charge a climax released, 0 to 1, and the XP edging added.
+    public double BestEdge { get; set; }
+    public double EdgeXp { get; set; }
+
     /// Partners as `Name@World`, in the order they joined.
     public List<string> Partners { get; set; } = [];
 }
@@ -45,9 +56,13 @@ public static class SceneSummaries
         var lines = new List<string> { $"{Length(summary.VerifiedSeconds)} · +{summary.Xp:0} XP · +{summary.Sins} Sins" };
         var events = new List<string>();
         if (summary.OwnClimaxes > 0) events.Add(Count(summary.OwnClimaxes, "次高潮", "次高潮"));
-        if (summary.PartnerClimaxes > 0) events.Add(Count(summary.PartnerClimaxes, "伙伴高潮", "伙伴高潮"));
+        if (summary.PartnerClimaxes > 0) events.Add(Count(summary.PartnerClimaxes, "次伙伴高潮", "次伙伴高潮"));
+        if (summary.GroupClimaxes > 0) events.Add(Count(summary.GroupClimaxes, "次身旁高潮", "次身旁高潮"));
+        if (summary.SharedMoments > 0) events.Add(Count(summary.SharedMoments, "次共享时刻", "次共享时刻"));
         if (summary.PeakWatchers > 0) events.Add($"最多 {Count(summary.PeakWatchers, "人观看", "人观看")}");
         if (events.Count > 0) lines.Add(string.Join(" · ", events));
+        if (summary.PeakGroup >= GroupCheck.GroupFrom) lines.Add($"{summary.PeakGroup} 人多人场景持续 {Length(summary.GroupSeconds)}");
+        if (summary.BestEdge > 0) lines.Add($"最高边缘蓄力 {summary.BestEdge * 100:0}% · 边缘控制 +{summary.EdgeXp:0} XP");
         lines.Add(summary.Partners.Count > 0 ? $"与 {Partners(summary)}" : "独自一人");
         return lines;
     }

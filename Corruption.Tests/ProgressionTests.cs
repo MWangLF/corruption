@@ -246,6 +246,19 @@ public class ProgressionTests
         Arousal.ApplyDecay(save, T0.AddSeconds(60), B);
         Assert.Equal(38, save.Arousal);
     }
+
+    [Fact]
+    public void IdleDecayIsFiveTimesAsFastAndEmptiesInTenMinutes()
+    {
+        var slow = new CharacterSave { Arousal = 100, ArousalAnchorUtc = T0 };
+        var fast = new CharacterSave { Arousal = 100, ArousalAnchorUtc = T0 };
+        Arousal.ApplyDecay(slow, T0.AddSeconds(60), B);
+        Arousal.ApplyDecay(fast, T0.AddSeconds(60), B, idle: true);
+        Assert.Equal(98, slow.Arousal);
+        Assert.Equal(90, fast.Arousal);
+        Arousal.ApplyDecay(fast, T0.AddMinutes(10), B, idle: true);
+        Assert.Equal(0, fast.Arousal);
+    }
 }
 
 public class WatcherCheckTests

@@ -17,6 +17,9 @@ public sealed class Settings : SharedSettings, IPluginConfiguration
     public bool PlateShowOwn { get; set; } = true;
     public bool PlateShowPartners { get; set; } = true;
     public string PlateTemplate { get; set; } = PlateComposer.DefaultTemplate;
+
+    /// progress.json has been written with a seal on this install, so from now on it has to carry a good one.
+    public bool ProgressSealed { get; set; }
     public string PlateActTemplate { get; set; } = PlateComposer.DefaultActTemplate;
     public string PlateClimaxTemplate { get; set; } = PlateComposer.DefaultClimaxTemplate;
     public float PlateCycleSeconds { get; set; } = 3f;
@@ -63,10 +66,55 @@ public sealed class Settings : SharedSettings, IPluginConfiguration
     /// A scene partner's counted climax layers you through your own Cummy. No pairing or tell is involved.
     public bool LayerOnPartnerClimax { get; set; } = true;
 
-    /// After your climax, a picker for where it lands on your partner, or on you alone.
+    /// The plugin Corruption works with for climaxes: Slappy & Grabby, Cummy, or both. A value that isn't one of the
+    /// three counts as Slappy.
+    public Corruption.Core.ClimaxEffect ClimaxEffect
+    {
+        get;
+        set => field = value is Corruption.Core.ClimaxEffect.Cummy or Corruption.Core.ClimaxEffect.Both ? value : Corruption.Core.ClimaxEffect.Slappy;
+    } = Corruption.Core.ClimaxEffect.Slappy;
+
+    /// In a scene, ask Slappy for a link from you into the partner you're inside. Slappy asks them by its own rules.
+    public bool StartSlappyLinks { get; set; } = true;
+
+    /// A running Slappy link with another player counts as a scene, with any emote and whether or not they have Corruption.
+    public bool CountSlappyLinks { get; set; } = true;
+
+    /// A confirmed pregnancy draws a belly that grows a little every day, and how big it is at full term (1 is normal).
+    public bool GrowBelly { get; set; } = true;
+    public float BellySize { get; set; } = 1f;
+
+    /// How much of a growing belly is drawn through the spine, which clothes follow, from 0 to 1.
+    public float BellyClothes { get; set; } = 0.35f;
+
+    /// Draw the growing bellies of other players with Corruption, as their own client draws them.
+    public bool ShowOthersBellies { get; set; } = true;
+
+    /// In labour, lie on the back with the knees up, and draw other players with Corruption who do.
+    public bool LieInLabour { get; set; } = true;
+    public bool ShowOthersLabour { get; set; } = true;
+
+    /// Labour is heard: panting with each contraction, a gasp with each push, and the birth. Only on this client.
+    public bool LabourSounds { get; set; } = true;
+    public float LabourSoundVolume { get; set; } = 0.6f;
+
+    /// Rubbing your own belly lays a hand on it for a few seconds.
+    public bool ShowBellyRub { get; set; } = true;
+
+    /// In labour, a newborn slides out with the pushes, drawn as a minion's model on this client only: which minion
+    /// by its English name (empty: the default), and how big.
+    public bool ShowNewborn { get; set; } = true;
+    public string NewbornMinion { get; set; } = "";
+    public float NewbornSize { get; set; } = 1f;
+
+    /// With Slappy & Grabby, Corruption judges creampies itself: whether each hole takes them.
+    public bool TakePussyCreampies { get; set; } = true;
+    public bool TakeAssCreampies { get; set; } = true;
+
+    /// After your climax, a picker for where it lands on your partner, or with Cummy on you alone.
     public bool ChooseClimaxLanding { get; set; } = true;
 
-    /// A solo climax layers you through your own Cummy.
+    /// With Cummy, a solo climax layers you through your own Cummy.
     public bool LayerSelfWhenAlone { get; set; } = true;
 
     /// Scene partners can ask to count down and finish together. Nothing ever starts without accepting.
@@ -96,6 +144,9 @@ public sealed class Settings : SharedSettings, IPluginConfiguration
 
     /// The newest changelog release this player has seen. Null before the changelog existed.
     public string? LastSeenChangelog { get; set; }
+
+    /// The guided tour has been started once, so it doesn't start by itself again.
+    public bool HasSeenTour { get; set; }
 
     public KeyCombo SafewordCombo()
         => new() { Key = (int)SafewordKey, Ctrl = SafewordCtrl, Shift = SafewordShift, Alt = SafewordAlt };

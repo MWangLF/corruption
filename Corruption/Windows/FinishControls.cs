@@ -10,6 +10,15 @@ namespace Corruption.Windows;
 /// Close, and finishing together, on the scene card and the HUD.
 public static class FinishControls
 {
+    /// The Cum button: only with climaxes by hand, at full arousal, in a scene where it would fire.
+    public static void Cum(SceneEngine engine)
+    {
+        var now = DateTime.UtcNow;
+        if (!engine.CanCum(now)) return;
+        if (Theme.PrimaryButton(FontAwesomeIcon.Tint, "高潮")) Tell(engine.TryManualClimax(now));
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("兴奋度已达 100。输入 /corr climax 效果相同。");
+    }
+
     /// Draws nothing without a partner in a verified scene. <paramref name="width"/> is the countdown bar's.
     public static void Draw(SceneEngine engine, Settings settings, float width, bool compact)
     {

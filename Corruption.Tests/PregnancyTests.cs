@@ -282,6 +282,16 @@ public class PregnancyTests
     }
 
     [Fact]
+    public void AnAssCreampieCanConceiveWithTheSettingOn()
+    {
+        var r = Pair(0);
+        r.Save.Pregnancy.AnalCanConceive = true;
+        r.Host.InsideHole = CreampieAim.Ass;
+        r.BobClimaxes();
+        Assert.True(PregnancyBook.IsPregnant(r.Save.Pregnancy));
+    }
+
+    [Fact]
     public void ABlockedPussyLandsOutsideAndCantConceive()
     {
         var r = Pair(0);

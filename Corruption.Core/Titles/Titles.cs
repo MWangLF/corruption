@@ -109,6 +109,37 @@ public static partial class TitleCatalog
         Earned("full_service", "全套服务", "你的高潮经验 ×1.1", new Modifiers { ClimaxXp = 1.1 }, TitleSource.Hidden),
         Earned("caught_in_the_act", "当场被抓", "单人场景观看者 ×1.5", new Modifiers { SoloWatcherCount = 1.5 }, TitleSource.Hidden),
 
+        // After a birth. Just for show.
+        Earned("first_drop", "第一滴", "", Modifiers.None),
+        Earned("dairy", "乳牛", "", Modifiers.None),
+        Earned("wet_nurse", "乳母", "", Modifiers.None),
+        Earned("milkmaid", "挤奶工", "", Modifiers.None),
+        Earned("double_trouble", "双倍惊喜", "", Modifiers.None),
+        Earned("big_family", "大家庭", "", Modifiers.None),
+        Earned("dynasty", "开枝散叶", "", Modifiers.None),
+        Earned("doting", "悉心呵护", "", Modifiers.None),
+        Earned("deep_breaths", "深呼吸", "", Modifiers.None),
+        Earned("a_hand_to_hold", "执手相伴", "", Modifiers.None),
+        Earned("little_kicker", "小小胎动", "", Modifiers.None),
+        Earned("felt_that", "感受到了", "", Modifiers.None),
+        Earned("good_hands", "温柔之手", "", Modifiers.None),
+
+        // Groups, the stage and shared moments. Just for show.
+        Earned("threes_company", "三人成行", "", Modifiers.None),
+        Earned("pile", "欢聚一堂", "", Modifiers.None),
+        Earned("regular", "常客", "", Modifiers.None),
+        Earned("front_row", "前排观众", "", Modifiers.None),
+        Earned("patron", "捧场常客", "", Modifiers.None),
+        Earned("in_chorus", "齐声共鸣", "", Modifiers.None),
+        Earned("crescendo", "渐入高潮", "", Modifiers.None),
+        Earned("encore", "安可", "", Modifiers.None),
+
+        // Edging. Just for show: the charge is its own reward.
+        Earned("worth_the_wait", "不负等待", "", Modifiers.None),
+        Earned("slow_burn", "慢火煎熬", "", Modifiers.None),
+        Earned("patience", "耐心十足", "", Modifiers.None),
+        Earned("iron_will", "钢铁意志", "", Modifiers.None),
+
         Shop("shop_tease", "挑逗", 400, "/corr climax 从 60 兴奋度即可触发", new Modifiers { ManualClimaxMinimum = 60 }),
         Shop("shop_harlot", "名妓", 1200, "场景时间 Sins ×1.25", new Modifiers { SceneSins = 1.25 }),
         Shop("shop_tireless", "不倦", 800, "疲劳推迟 3 分钟开始", new Modifiers { FatigueGraceMinutes = 3 }),
@@ -116,7 +147,7 @@ public static partial class TitleCatalog
         Shop("shop_lone_wolf", "独狼", 1000, "单人场景兴奋度累积 ×1.15", new Modifiers { SoloArousal = 1.15 }),
         Shop("shop_sinner", "罪人", 1500, "", Modifiers.None),
         Shop("shop_heretic", "异端", 2500, "目标重掷费用减半", new Modifiers { RerollPrice = 0.5 }),
-        Shop("shop_courtesan", "名妓", 3000, "场景时间 Sins ×1.4", new Modifiers { SceneSins = 1.4 }),
+        Shop("shop_courtesan", "花魁", 3000, "场景时间 Sins ×1.4", new Modifiers { SceneSins = 1.4 }),
         Shop("shop_profane", "亵渎者", 4000, "限时物品持续 ×1.15", new Modifiers { ItemDuration = 1.15 }),
         Shop("shop_fallen_angel", "堕落天使", 6000, "增益等级花费降低 20%", new Modifiers { IndulgencePrice = 0.8 }, stars: 1),
     ];

@@ -66,31 +66,101 @@ public static class SaveBackups
     /// reads instead. <paramref name="message"/> tells the user what happened; it's null for a normal load or a fresh
     /// install.
     public static T LoadWithRecovery<T>(string path, string backupDir, out string? message) where T : class, new()
+        => LoadWithRecovery<T>(path, backupDir, SealRule.Ignore, out message);
+
+    /// The same, for a sealed file. A file that fails <paramref name="rule"/> was changed outside the plugin: it's set
+    /// aside and the newest backup with a good seal is loaded instead. Backups from before sealing are only used when
+    /// no sealed one is left, and a backup whose seal is broken never is.
+    public static T LoadWithRecovery<T>(string path, string backupDir, SealRule rule, out string? message) where T : class, new()
     {
-        var value = JsonStore.Load<T>(path, out var error);
         var missing = !File.Exists(path);
+        var changed = !missing && rule != SealRule.Ignore && !SaveSeal.Passes(SealOf(path), rule);
+        T value;
+        string? error;
+        if (changed)
+        {
+            value = new T();
+            error = SetAside(path);
+        }
+        else
+            value = JsonStore.Load<T>(path, out error);
         message = null;
         if (!missing && error is null) return value;
 
         var candidates = Daily(path, backupDir).Concat(Safety(backupDir))
             .Concat(File.Exists(path + ".previous") ? [path + ".previous"] : Array.Empty<string>())
-            .OrderByDescending(File.GetLastWriteTimeUtc).ToList();
+            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .ThenByDescending(Path.GetFileName, StringComparer.Ordinal)
+            .ToList();
         if (candidates.Count == 0 && error is null) return value;
 
-        foreach (var backup in candidates)
+        // Sealed backups first, each group newest first.
+        var rules = changed || rule == SealRule.Required ? new[] { SealRule.Required, SealRule.AcceptUnsealed } : [rule];
+        foreach (var backupRule in rules)
         {
-            T recovered;
-            try { recovered = JsonStore.Decode<T>(File.ReadAllBytes(backup)); }
-            catch (Exception ex) when (ex is JsonException or InvalidDataException or IOException or UnauthorizedAccessException)
+            foreach (var backup in candidates)
             {
-                continue;
+                if (!TryRead<T>(backup, backupRule, out var recovered)) continue;
+                if (changed) JsonStore.AttachSnapshot(path, recovered, null, recovered: true);
+                else JsonStore.Recover(value, recovered);
+                var what = missing ? $"{Path.GetFileName(path)} 已缺失"
+                    : changed ? $"{Path.GetFileName(path)} 在 Corruption 外部被修改"
+                    : $"{Path.GetFileName(path)} 无法读取";
+                message = $"{what}，已从{Describe(backup)}恢复你的进度。";
+                return recovered;
             }
-            JsonStore.Recover(value, recovered);
-            var what = missing ? $"{Path.GetFileName(path)} 已缺失" : $"{Path.GetFileName(path)} 无法读取";
-            message = $"{what}，已从{Describe(backup)}恢复你的进度。";
-            return recovered;
+        }
+
+        if (changed)
+        {
+            JsonStore.AttachSnapshot(path, value, null, recovered: true);
+            message = $"{error} 也没有可用的备份，进度将从头开始。";
+            return value;
         }
         throw new IOException($"{Path.GetFileName(path)} 缺失或损坏，且没有可用备份，已停止写入。");
+    }
+
+    private static SealState SealOf(string path)
+    {
+        try { return SaveSeal.Check(File.ReadAllText(path)); }
+        // Left to the normal load, which reports a file it can't read.
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return SealState.Valid; }
+    }
+
+    /// Moves a changed save out of the way, and says where it went.
+    private static string SetAside(string path)
+    {
+        var aside = $"{path}.changed-{DateTime.UtcNow:yyyyMMddHHmmss}";
+        try
+        {
+            File.Move(path, aside, overwrite: true);
+            return $"{Path.GetFileName(path)} 在 Corruption 外部被修改，已移至 {Path.GetFileName(aside)}。";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"{Path.GetFileName(path)} 在 Corruption 外部被修改且无法移走：{ex.Message}";
+        }
+    }
+
+    private static bool TryRead<T>(string path, SealRule rule, out T value) where T : class, new()
+    {
+        try
+        {
+            var bytes = File.ReadAllBytes(path);
+            var text = System.Text.Encoding.UTF8.GetString(bytes);
+            if (!SaveSeal.Passes(SaveSeal.Check(text), rule))
+            {
+                value = new T();
+                return false;
+            }
+            value = JsonStore.Decode<T>(bytes);
+            return true;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            value = new T();
+            return false;
+        }
     }
 
     /// "the backup of 8 December 2026", or "the copy saved before an import on 8 December 2026".

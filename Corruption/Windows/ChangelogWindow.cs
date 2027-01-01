@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Corruption.Core;
+using Corruption.Ipc;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
@@ -13,11 +14,13 @@ namespace Corruption.Windows;
 public sealed class ChangelogWindow : Window
 {
     private readonly Settings settings;
+    private readonly SlappyBridge slappy;
     private IReadOnlyList<ChangelogEntry> showing;
 
-    public ChangelogWindow(Settings settings) : base("Corruption 新内容###CorruptionChangelog")
+    public ChangelogWindow(Settings settings, SlappyBridge slappy) : base("Corruption 新内容###CorruptionChangelog")
     {
         this.settings = settings;
+        this.slappy = slappy;
         Size = new Vector2(480, 360);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(360, 220), MaximumSize = new Vector2(1000, 1200) };
@@ -44,6 +47,13 @@ public sealed class ChangelogWindow : Window
         using var content = Theme.Content();
         var footer = ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().ItemSpacing.Y;
         ImGui.BeginChild("##notes", new Vector2(0, -footer));
+        if (SlappyNotice.Applies(slappy, settings))
+        {
+            SlappyNotice.Draw(slappy, settings, "changelog");
+            ImGuiHelpers.ScaledDummy(4f);
+            ImGui.Separator();
+            ImGuiHelpers.ScaledDummy(4f);
+        }
         foreach (var entry in showing)
         {
             Theme.Heading(FontAwesomeIcon.Star, $"版本 {entry.Version}");
@@ -58,5 +68,8 @@ public sealed class ChangelogWindow : Window
         ImGui.EndChild();
 
         if (Theme.PrimaryButton(FontAwesomeIcon.Check, "知道了")) IsOpen = false;
+        ImGui.SameLine();
+        if (ImGui.Button("加入 Discord")) Dalamud.Utility.Util.OpenLink(SupportLinks.DiscordUrl);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("获取更新与帮助\ndiscord.gg/87eMbV4FU9");
     }
 }

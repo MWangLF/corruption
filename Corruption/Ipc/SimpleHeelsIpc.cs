@@ -44,6 +44,12 @@ public sealed class SimpleHeelsIpc : IDisposable
         PublishSignal(null);
         PublishLanding(null);
         PublishBonds(null);
+        PublishBelly(null);
+        PublishStage(null);
+        PublishKin(null);
+        PublishMilk(null);
+        PublishBump(null);
+        PublishRub(null);
     }
 
     private void OnPluginsChanged(IActivePluginsChangedEventArgs args) => Refresh();
@@ -84,6 +90,72 @@ public sealed class SimpleHeelsIpc : IDisposable
 
     /// Writes everyone the local player's bonds and requests name, or removes it when null.
     public bool PublishBonds(string? value) => Write(BondsTag.Key, value);
+
+    /// Writes that the local player is on stage, or removes it when null.
+    public bool PublishStage(string? value) => Write(StageTag.Key, value);
+
+    /// Whether another player's tag says they're on stage.
+    public bool ReadStage(int objectIndex)
+    {
+        if (!IsAvailable) return false;
+        try { return StageTag.Parse(getTag.InvokeFunc(objectIndex, StageTag.Key)); }
+        catch { return false; }
+    }
+
+    /// Writes the local player's family tag (children, and milkings this session), or removes it when null.
+    public bool PublishKin(string? value) => Write(KinTag.Key, value);
+
+    /// Another player's family tag, or null when they send none.
+    public KinTag? ReadKin(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return KinTag.Parse(getTag.InvokeFunc(objectIndex, KinTag.Key)); }
+        catch { return null; }
+    }
+
+    /// Writes the local player's bump tag (kicks and belly rubs this session, and labour), or removes it when null.
+    public bool PublishBump(string? value) => Write(BumpTag.Key, value);
+
+    /// Another player's bump tag, or null when they send none.
+    public BumpTag? ReadBump(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return BumpTag.Parse(getTag.InvokeFunc(objectIndex, BumpTag.Key)); }
+        catch { return null; }
+    }
+
+    /// Writes that the local player has asked to rub someone's belly, or removes it when null.
+    public bool PublishRub(string? value) => Write(RubTag.Key, value);
+
+    /// Another player's ask to rub a belly, or null when there's none.
+    public RubTag? ReadRub(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return RubTag.Parse(getTag.InvokeFunc(objectIndex, RubTag.Key)); }
+        catch { return null; }
+    }
+
+    /// Writes that the local player has asked to milk someone, or removes it when null.
+    public bool PublishMilk(string? value) => Write(MilkTag.Key, value);
+
+    /// Another player's ask to milk someone, or null when there's none.
+    public MilkTag? ReadMilk(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return MilkTag.Parse(getTag.InvokeFunc(objectIndex, MilkTag.Key)); }
+        catch { return null; }
+    }
+
+    /// Writes how big a belly the local player's Corruption draws on them, or removes it when null.
+    public bool PublishBelly(string? value) => Write(BellyTag.Key, value);
+
+    /// The belly another player's Corruption draws on them, or null for none.
+    public BellyTag? ReadBelly(int objectIndex)
+    {
+        if (!IsAvailable) return null;
+        try { return BellyTag.Parse(getTag.InvokeFunc(objectIndex, BellyTag.Key)); }
+        catch { return null; }
+    }
 
     /// Another player's bonds tag, or null when they have none.
     public BondsTag? ReadBonds(int objectIndex)

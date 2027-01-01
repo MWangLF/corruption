@@ -38,7 +38,10 @@ public sealed partial class MainWindow
                 (Stat(GoalKind.Climaxes).ToString(), "高潮次数"),
                 (Stat(GoalKind.PartnerClimaxes).ToString(), "伙伴的高潮"),
                 (Stat(GoalKind.ClimaxesTogether).ToString(), "一起高潮"),
-                (Duration(Stat(GoalKind.EdgedSeconds)), "100 兴奋度持续"));
+                (Duration(Stat(GoalKind.EdgedSeconds)), "100 兴奋度持续"),
+                (save.ChargedClimaxes.ToString(), "边缘蓄力高潮"),
+                (save.FullChargeClimaxes.ToString(), "满层蓄力高潮"),
+                ($"{save.BestCharge * 100:0}%", "最高边缘蓄力"));
 
             Section(FontAwesomeIcon.Tint, "精液", Theme.VioletSoft,
                 (Stat(GoalKind.LayersReceived).ToString(), "承受次数"),
@@ -50,15 +53,31 @@ public sealed partial class MainWindow
                 (Duration(Stat(GoalKind.WatchedSeconds)), "被观看时长"),
                 (Duration(Stat(GoalKind.CrowdSeconds)), "被 3+ 人围观"));
 
+            if (save.PeakGroup > 0 || save.SharedMoments > 0 || save.AudienceSeconds > 0)
+                Section(FontAwesomeIcon.Users, "同伴", Theme.PinkSoft,
+                    (Duration(Stat(GoalKind.GroupSeconds)), "多人场景时长"),
+                    (save.PeakGroup == 0 ? "-" : save.PeakGroup.ToString(), "最多参与人数"),
+                    (save.GroupClimaxes.ToString(), "身旁高潮次数"),
+                    (save.SharedMoments.ToString(), "共享时刻"),
+                    (save.PeakShared == 0 ? "-" : $"{save.PeakShared} 位伙伴", "最大共享时刻"),
+                    (Duration(save.AudienceSeconds), "观众席时长"),
+                    (save.Performers.Count.ToString(), "观看表演者数"));
+
             var p = save.Pregnancy;
             if (p.Enabled || p.Births > 0 || p.Fathered > 0)
             {
                 Section(FontAwesomeIcon.Baby, "家庭", Theme.Pink,
                     (p.Conceptions.ToString(), "受孕次数"),
-                    (p.Births.ToString(), p.Births == 1 ? "婴儿出生" : "出生婴儿"),
-                    (p.Fathered.ToString(), "所生孩子数"),
+                    (p.Births.ToString(), "分娩次数"),
+                    (p.ChildrenBorn.ToString(), "所生孩子数"),
+                    (p.Fathered.ToString(), "播种孩子数"),
+                    (p.Milkings.ToString(), "被挤奶次数"),
+                    (p.MilkingsGiven.ToString(), "帮挤奶次数"),
+                    (p.KicksTotal.ToString(), "胎动次数"),
+                    (p.KicksFelt.ToString(), "感受他人胎动"),
+                    (p.RubsGiven.ToString(), "抚摸他人孕肚"),
                     (Stat(GoalKind.CravingsSatisfied).ToString(), "满足嘴馋"));
-                DrawBirthLog(p);
+                DrawBirthLog(engine, p);
             }
 
             Section(FontAwesomeIcon.Gem, "Sins", Theme.PinkSoft,
@@ -78,18 +97,36 @@ public sealed partial class MainWindow
         });
     }
 
-    /// Every birth, newest first, with the father and how long it took.
-    private static void DrawBirthLog(PregnancyState p)
+    /// Every birth, newest first, with the father, how long it took, and each child with a name to give and what
+    /// they take after.
+    private static void DrawBirthLog(SceneEngine engine, PregnancyState p)
     {
         if (p.BirthLog.Count == 0) return;
-        foreach (var birth in Enumerable.Reverse(p.BirthLog))
+        for (var index = p.BirthLog.Count - 1; index >= 0; index--)
         {
+            var birth = p.BirthLog[index];
             Theme.Icon(FontAwesomeIcon.Baby, Theme.Pink);
             ImGui.SameLine();
             var father = birth.FatherKey.Length > 0 ? birth.FatherKey.Split('@')[0] : "未知";
             ImGui.TextUnformatted($"{birth.BornUtc.ToLocalTime():yyyy-MM-dd}");
             ImGui.SameLine();
-            Theme.MutedWrapped($"父亲：{father}，历时 {(birth.BornUtc - birth.ConceivedUtc).TotalDays:0} 天");
+            Theme.MutedWrapped($"{(birth.ChildCount >= ChildTraits.TwinCount ? "双胞胎，" : "")}父亲：{father}，历时 {(birth.BornUtc - birth.ConceivedUtc).TotalDays:0} 天{(birth.Outcome == BirthOutcome.None ? "" : $"，{Nurture.Name(birth.Outcome)}")}");
+            // A birth from before children were kept has none to name.
+            for (var child = 0; child < birth.Children.Count; child++)
+            {
+                var record = birth.Children[child];
+                ImGui.Indent(22f * Scale);
+                var name = record.Name;
+                ImGui.SetNextItemWidth(170f * Scale);
+                if (ImGui.InputTextWithHint($"##child{index}_{child}", "给孩子起名", ref name, ChildRecord.MaxNameLength)) record.Name = name;
+                if (ImGui.IsItemDeactivatedAfterEdit()) engine.NameChild(record, record.Name);
+                if (record.Traits.Count > 0)
+                {
+                    ImGui.SameLine();
+                    Theme.MutedWrapped(string.Join(" · ", record.Traits));
+                }
+                ImGui.Unindent(22f * Scale);
+            }
         }
         ImGuiHelpers.ScaledDummy(4f);
     }

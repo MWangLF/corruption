@@ -2,7 +2,7 @@
 
 **A lewd levelling plugin for FINAL FANTASY XIV. 18+ only.**
 
-Play your favourite animation mods with someone nearby, build arousal together, climax, and level up through the tiers of corruption. Bond with your favourite partners, unlock titles, shop with Sins, and get marked up through [Cummy](https://github.com/RaylaPetal/cummy).
+Play your favourite animation mods with someone nearby, build arousal together, climax, and level up through the tiers of corruption. Bond with your favourite partners, unlock titles, shop with Sins, and climax through [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby) or [Cummy](https://github.com/RaylaPetal/cummy).
 
 No server, no accounts, no pairing codes. Everything stays on your own PC.
 
@@ -17,9 +17,9 @@ No server, no accounts, no pairing codes. Everything stays on your own PC.
    ```
 3. Open `/xlplugins` and install **Corruption**.
 
-**You'll also need:** Penumbra, SimpleHeels, and a sync service such as Lightless. Your partner needs Corruption too, and you need to be synced with each other.
+**You'll also need:** Penumbra, SimpleHeels, a sync service such as Lightless, and one of [Slappy & Grabby](https://github.com/CandyAppleUwU/SlappyGrabby) (add `https://raw.githubusercontent.com/CandyAppleUwU/SlappyGrabby/main/repo.json`) or [Cummy](https://github.com/RaylaPetal/cummy) (add `https://raw.githubusercontent.com/RaylaPetal/cummy/main/repo.json`). Your partner needs Corruption too, and you need to be synced with each other.
 
-**Nice to have:** [Cummy](https://github.com/RaylaPetal/cummy) (add `https://raw.githubusercontent.com/RaylaPetal/cummy/main/repo.json`), Glamourer, Moodles and Intiface Central.
+**Nice to have:** Glamourer, Moodles and Intiface Central.
 
 ## Getting started
 
@@ -36,6 +36,10 @@ Your animations don't need to match. Each of you just plays something from your 
 
 ### 🔥 Scenes and climaxes
 - Arousal builds while you play together. Hit 100 and you climax, or climax by hand from 70.
+- **Group scenes:** anyone with Corruption in an act right beside you joins in. Each one adds 15% XP, up to 45%, and their climaxes pay you a little.
+- **On stage:** go on stage and the players watching you earn a little too, for up to 30 minutes a day.
+- **Shared moments:** climax within 20 seconds of two or more others nearby and everyone gets a bonus.
+- **Edging:** with climax by hand, holding at 90 arousal or more builds a charge. After five minutes your next climax pays double.
 - **Choose where it lands:** after you climax, a quick picker lets you pick a spot on your partner.
 - **Finish together:** tell your partner you're close, or start a countdown so you both go at once.
 - **Rhythm counts:** a faster pace builds arousal quicker.
@@ -44,7 +48,7 @@ Your animations don't need to match. Each of you just plays something from your 
 ### 📈 Levels and prestige
 - Climb from level 1 to 100 through the corruption tiers.
 - At 100, **prestige** for a star and a permanent XP boost.
-- Watchers, streaks, bonds and the Cummy layers you're wearing all add XP.
+- Watchers, streaks, bonds and being marked or filled all add XP.
 
 ### 💞 Bonds
 - Bond with up to **3** favourite partners from **Nearby**.
@@ -58,19 +62,30 @@ Your animations don't need to match. Each of you just plays something from your 
 - Earn **Sins** from check-ins, scenes and goals, and spend them on boosts, charms, titles and more.
 - Daily and weekly **goals**, plus achievements to hunt, some hidden.
 
-### 💦 Cummy extras
-- Get layered where your partner climaxes, creampied when they finish inside, and lick each other clean.
-- Wearing layers earns bonus XP.
+### 💗 Climax effects
+- Choose one in Settings > Integration: Slappy & Grabby (the default), Cummy, or both together. With both, Slappy & Grabby plays your climax and its links count, while Cummy layers you and decides creampies. One you don't choose isn't used, even when it's installed.
+- **Slappy & Grabby** plays your climax on your body when Corruption fires it (a squirt for a pussy), and shows a creampie where it is. While you're inside a partner, Corruption starts a Slappy link there, which needs them to be a Slappy pair of yours and to allow it. Corruption decides creampies itself, and you can refuse either hole in Settings.
+- **Creampies with Slappy:** when a partner finishes inside you, Corruption counts it and Slappy shows it. Choose which holes take them in Settings.
+- **Cummy** layers you where a partner's climax lands, creampies you when they finish inside, and lets you lick each other clean. Its own blocks decide what you take, and wearing layers earns bonus XP. Slappy links aren't used then.
+- **A Slappy link is a scene too.** With a link running and your bodies in reach you earn with any emote, no ticked mod needed, and your partner doesn't need Corruption. When they come inside you and Slappy shows you filled, that counts as their climax; a second load isn't seen until you push out, and loads on your body aren't read. The depth bar works during a link too; an opening with no bone of its own is placed from the hips as Slappy does, and if there's still nothing to measure the link itself counts as contact, without depth or pace. Turn it off in Settings.
 
 ### 🤰 Pregnancy (optional)
 - Off until you turn it on. Carriers get a cycle, and a creampie at the right time might take.
+- A partner needs "can breed" on in their own Corruption, unless you allow partners without Corruption in the pregnancy settings.
 - It stays secret until a Pregnancy Test or until you start showing, then comes cravings and a birth.
+- **A belly that grows.** Once confirmed, your belly grows a little every day until the birth, with nothing to set up. It looks best on a body with a belly bone (Eve, Rue, YAS). Corruption draws it, so players with Corruption see yours and you see theirs.
+- **Nurture.** A confirmed pregnancy keeps a meter that only goes up: the day's craving, time in scenes (fastest with the father or a bonded partner), belly rubs, kicks and a Check-up from the Shop raise it. The birth pays by it, up to double Sins, longer lactation and a third trait for each child.
+- **Things to do while pregnant.** Rub your belly once a day, and let partners rub it if you allow it. From day 7 the baby kicks during scenes, and anyone standing close feels it. A Check-up once a trimester reveals a trait of each child, and you can name them before they're born. Each trimester has its own mood: queasy mornings to settle, the glow while watched, closeness with the father.
+- **Labour.** When it's due you're told, and you start labour yourself when you're ready, from your Profile, the HUD or `/corr labour`. Push with five contractions, with the Push button or `/corr push`, and the baby is born in about a minute. Someone with Corruption close makes it four. Once it has started, do nothing and the birth comes by itself after five minutes. Standing still, you lie back with your knees up for it, which players with Corruption see, and with Slappy & Grabby each push strains your body. A swaddled newborn, drawn on your own screen only, comes out with the pushes.
+- **Twins.** One pregnancy in ten is twins: a bigger belly, and two children at the birth.
+- **Lactation.** A birth starts a week of milk that fills through the day. A climax in a scene milks you, and the Milk button or `/corr milk` does it any time, for a few Sins, and Slappy & Grabby shows it. Partners can milk you too, if you allow it. Being milked keeps it going, up to two weeks.
+- **Family.** Your story lists every birth with each child's traits, taken from both parents, and a name you give them. `{children}` puts "Mother of 2" on your nameplate.
 
 ### 🌙 And more
 - **Solo play:** mark mods to count alone, at a reduced rate for a limited time each day.
 - **Moon events:** Full Moon and New Moon follow Eorzea's moon and boost arousal or Sins.
 - **Toys:** connect through [Intiface Central](https://intiface.com/central/) and they follow your arousal or your movement.
-- **Moodles** and **tier looks** through Glamourer or Penumbra.
+- **Moodles** and **tier looks**: each tier, trimester and the pregnancy belly can be one Glamourer design plus any number of Penumbra mods.
 - **Nameplate text** that shows your tier and arousal to synced players.
 
 ---
@@ -83,6 +98,11 @@ Your animations don't need to match. Each of you just plays something from your 
 | `/corr climax` | Climax by hand (70+ arousal) |
 | `/corr close` | Tell your partner you're close |
 | `/corr together` | Ask your partner to finish together |
+| `/corr stage` | Go on stage, or leave it |
+| `/corr milk` | Be milked, any time while lactating. With a player who has milk targeted, milk them |
+| `/corr rub` | Rub your belly, once a day while pregnant. With a pregnant player targeted, rub theirs |
+| `/corr labour` | Start labour, once the baby is due |
+| `/corr push` | Push with a contraction, in labour |
 | `/corr hud` | Show or hide the HUD |
 | `/corr plate` | Show or hide your nameplate text |
 | `/corr hide` | Hide from other players (scenes stop) |
@@ -95,16 +115,16 @@ Your animations don't need to match. Each of you just plays something from your 
 - **Safeword:** Ctrl+Shift+End (or `/corr pause`) stops everything at once, toys included.
 - **Hide me:** `/corr hide` makes you invisible to other Corruption players.
 - **Only synced players** ever see your Corruption info. Everyone else sees nothing.
-- **Your progress is yours.** It's saved on your PC, with daily backups kept automatically. Export or import it any time from **Settings → Backup**.
+- **Your progress is yours.** It's saved on your PC, with daily backups kept automatically. Export or import it any time from **Settings → Backup**. The save and its exports are sealed, so one edited by hand isn't loaded, and a level that rises faster than it can be earned shows a **?** to other players.
 - **Lalafells** can't take part, as themselves or as a partner. Their progress is kept in case they change race.
 
 ---
 
 ## Help and support
 
-Found a bug or need a hand? [Open an issue](https://github.com/RaylaPetal/corruption/issues) or message `raylapetal` on Discord. The **?** button in the main window has both.
+Found a bug or need a hand? **[Join the Discord](https://discord.gg/87eMbV4FU9)** for updates and help, [open an issue](https://github.com/RaylaPetal/corruption/issues), or message `raylapetal` on Discord. The **?** button in the main window has all three.
 
-Enjoying Corruption? You can support it on [Ko-fi](https://ko-fi.com/raylapetal) or [Patreon](https://www.patreon.com/cw/RaylaPetal). 💜
+Enjoying Corruption? You can support it on [Ko-fi](https://ko-fi.com/raylapetal) or [Patreon](https://www.patreon.com/cw/RaylaPetal), and the main window's footer has the same buttons. 💜
 
 ---
 
@@ -133,5 +153,6 @@ Licensed under the **GNU AGPL v3** (see `LICENSE.md`).
 
 - Mod scanning and pose reading adapted from PoseKit (AGPL-3.0); the SimpleHeels tag approach from CoPose.
 - Nameplate overlay and the Glamourer, Moodles and Intiface wrappers adapted from Oathbound, using [KamiToolKit](https://github.com/MidoriKami/KamiToolKit).
+- Labour sounds are edited from recordings by [MagicalMysticVA](https://freesound.org/people/magicalmysticva/) and from the OpenNSFW Sound Pack (@SquishSuccubus), both CC BY 4.0. `Corruption/sounds/CREDITS.txt` lists each one.
 - Toy response follows [Entwine](https://github.com/Kyuwu/Entwine) (MIT).
 - Toys via [Buttplug](https://github.com/buttplugio/buttplug); Glamourer via [Glamourer.Api](https://github.com/Ottermandias/Glamourer.Api); Penumbra via [Penumbra.Api](https://github.com/Ottermandias/Penumbra.Api).

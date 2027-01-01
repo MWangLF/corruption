@@ -87,6 +87,8 @@ public sealed partial class MainWindow
     /// On the scene card: the playing animation, to exclude or include in one click.
     private void DrawExcludeCurrent(SceneEngine engine)
     {
+        // A Slappy link is no animation to exclude; it has its own setting.
+        if (engine.Status.Act is { } linkAct && SlappyRules.IsLinkAct(linkAct)) return;
         if (engine.Status.Act is { } act)
         {
             if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Ban, "排除这个动画"))

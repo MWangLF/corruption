@@ -129,7 +129,7 @@ public static class JsonStore
                 break;
             case ActsFile acts:
                 migrating = acts.Acts is not null || acts.KnownKeys is not null;
-                if (!(Has("Mods") || Has("Folders") || Has("Acts") || Has("KnownKeys") || Has("KnownMods") || Has("Exclusions")) ||
+                if (!(Has("Mods") || Has("Folders") || Has("Acts") || Has("KnownKeys") || Has("KnownMods") || Has("Exclusions") || Has("AutoOn") || Has("AutoFolder")) ||
                     acts.Mods.Any(m => m is null) || acts.Folders.Contains(null!) || acts.KnownMods.Contains(null!) ||
                     acts.Acts?.Any(a => a is null) == true || acts.KnownKeys?.Contains(null!) == true ||
                     acts.Exclusions.Values.Any(keys => keys is null || keys.Contains(null!)))
@@ -159,6 +159,12 @@ public static class JsonStore
         Snapshots.Add(recovered, new Snapshot(state.Path, state.Bytes) { Recovered = true });
     }
 
+    internal static void AttachSnapshot<T>(string path, T value, byte[]? bytes, bool recovered = false) where T : class
+    {
+        path = Path.GetFullPath(path);
+        Snapshots.AddOrUpdate(value, new Snapshot(path, bytes) { Recovered = recovered });
+    }
+
     public static void BeforeMigration(object value)
     {
         if (Snapshots.TryGetValue(value, out var state) && state.Bytes is not null)
@@ -182,6 +188,17 @@ public static class JsonStore
     }
 
     public static void Save<T>(string path, T value) where T : class
+        => SaveInternal(path, value, v => JsonSerializer.SerializeToUtf8Bytes(v, Disk));
+
+    /// Saves with a seal, so a later edit by hand is noticed. See <see cref="SaveSeal"/>.
+    public static void SaveSealed<T>(string path, T value) where T : class, ISealed
+        => SaveInternal(path, value, v =>
+        {
+            v.Seal = "";
+            return Encoding.UTF8.GetBytes(SaveSeal.Stamp(JsonSerializer.Serialize(v, Disk)));
+        });
+
+    private static void SaveInternal<T>(string path, T value, Func<T, byte[]> encode) where T : class
     {
         path = Path.GetFullPath(path);
         lock (WriteLock)
@@ -193,7 +210,7 @@ public static class JsonStore
             try
             {
                 if (value is SharedSettings settings) settings.Validate();
-                bytes = JsonSerializer.SerializeToUtf8Bytes(value, Disk);
+                bytes = encode(value);
             }
             catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidDataException)
             {
@@ -209,7 +226,6 @@ public static class JsonStore
             state.Recovered = false;
         }
     }
-
     public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Options);
     public static T? Deserialize<T>(string text) => JsonSerializer.Deserialize<T>(text, Options);
 

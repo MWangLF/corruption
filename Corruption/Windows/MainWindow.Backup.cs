@@ -42,7 +42,7 @@ public sealed partial class MainWindow
             ImGui.SameLine();
             if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.FileImport, "导入进度")) OpenImportDialog();
             Theme.MutedWrapped("每天会自动保留一份进度备份，保存最近 7 天。你可以导出到别处留存，例如重装或换电脑前。"
-                + "导入会替换本角色的进度。");
+                + "导入会替换本角色的进度。存档与导出文件均带有防篡改密封：手动编辑过的文件将不会被加载。");
         });
     }
 
@@ -76,7 +76,7 @@ public sealed partial class MainWindow
                     Notifier.Error($"无法读取该文件：{ex.Message}");
                     return;
                 }
-                if (ProgressExport.Parse(text, out var error) is { } export) pendingImport = export;
+                if (ProgressExport.Parse(text, DateTime.UtcNow, out var error) is { } export) pendingImport = export;
                 else Notifier.Error(error!);
             }, 1, DocumentsFolder);
     }

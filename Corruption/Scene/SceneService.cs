@@ -36,10 +36,18 @@ public sealed class SceneService : IDisposable, IEngineHost
     private readonly ActDetector detector;
     private readonly SimpleHeelsIpc heels;
     private readonly CummyBridge cummy;
+    private readonly SlappyBridge slappy;
     private readonly PlateLabels plates;
     private readonly BridgeHub bridges;
     private readonly Action<GoalReward> celebrate;
     private readonly string progressPath;
+
+    /// What this client has seen of other players' levels, to doubt one that rises faster than it can be earned.
+    private readonly string seenPath;
+    private readonly SeenFile seen;
+    private DateTime seenSavedUtc = DateTime.UtcNow;
+    private bool seenChanged;
+    private const double SeenSaveSeconds = 300;
     private readonly string backupDirectory;
     private readonly ProgressFile progress;
 
@@ -85,6 +93,21 @@ public sealed class SceneService : IDisposable, IEngineHost
 
     private readonly ContactService contact = new();
 
+    /// What labour never starts in the middle of.
+    private static readonly Dalamud.Game.ClientState.Conditions.ConditionFlag[] BusyFlags =
+    [
+        Dalamud.Game.ClientState.Conditions.ConditionFlag.BoundByDuty, Dalamud.Game.ClientState.Conditions.ConditionFlag.BoundByDuty56,
+        Dalamud.Game.ClientState.Conditions.ConditionFlag.BoundByDuty95, Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat,
+        Dalamud.Game.ClientState.Conditions.ConditionFlag.BetweenAreas, Dalamud.Game.ClientState.Conditions.ConditionFlag.BetweenAreas51,
+        Dalamud.Game.ClientState.Conditions.ConditionFlag.OccupiedInCutSceneEvent, Dalamud.Game.ClientState.Conditions.ConditionFlag.WatchingCutscene,
+        Dalamud.Game.ClientState.Conditions.ConditionFlag.WatchingCutscene78, Dalamud.Game.ClientState.Conditions.ConditionFlag.Occupied,
+        Dalamud.Game.ClientState.Conditions.ConditionFlag.OccupiedInQuestEvent, Dalamud.Game.ClientState.Conditions.ConditionFlag.OccupiedInEvent,
+        Dalamud.Game.ClientState.Conditions.ConditionFlag.Crafting, Dalamud.Game.ClientState.Conditions.ConditionFlag.Gathering,
+        Dalamud.Game.ClientState.Conditions.ConditionFlag.Fishing, Dalamud.Game.ClientState.Conditions.ConditionFlag.Mounted,
+        Dalamud.Game.ClientState.Conditions.ConditionFlag.Casting, Dalamud.Game.ClientState.Conditions.ConditionFlag.Performing,
+        Dalamud.Game.ClientState.Conditions.ConditionFlag.Unconscious,
+    ];
+
     /// What this character and their scene partner are doing with each other right now.
     public ContactState Contact => contact.State;
 
@@ -95,7 +118,7 @@ public sealed class SceneService : IDisposable, IEngineHost
     public IReadOnlyList<VisiblePlayer> Nearby { get; private set; } = [];
 
     public SceneService(Settings settings, Balance balance, PenumbraIpc penumbra, ActsService acts, ActDetector detector,
-        SimpleHeelsIpc heels, CummyBridge cummy, PlateLabels plates, BridgeHub bridges, Action<GoalReward> celebrate, string configDirectory)
+        SimpleHeelsIpc heels, CummyBridge cummy, SlappyBridge slappy, PlateLabels plates, BridgeHub bridges, Action<GoalReward> celebrate, string configDirectory)
     {
         this.bridges = bridges;
         this.settings = settings;
@@ -105,13 +128,19 @@ public sealed class SceneService : IDisposable, IEngineHost
         this.detector = detector;
         this.heels = heels;
         this.cummy = cummy;
+        this.slappy = slappy;
         this.plates = plates;
         this.celebrate = celebrate;
 
         progressPath = Path.Combine(configDirectory, "progress.json");
         backupDirectory = Path.Combine(configDirectory, "backups");
-        progress = SaveBackups.LoadWithRecovery<ProgressFile>(progressPath, backupDirectory, out var error);
+        // Once this install has written a sealed file, one without a good seal was edited by hand.
+        progress = SaveBackups.LoadWithRecovery<ProgressFile>(progressPath, backupDirectory,
+            settings.ProgressSealed ? SealRule.Required : SealRule.AcceptUnsealed, out var error);
         startupError = error ?? acts.LoadError;
+        seenPath = Path.Combine(configDirectory, "seen.json");
+        seen = JsonStore.Load<SeenFile>(seenPath, out var seenError);
+        if (seenError is not null) Plugin.Log.Warning(seenError);
 
         heels.BecameAvailable += OnHeelsAvailable;
         cummy.LickResult += OnLickResult;
@@ -128,7 +157,18 @@ public sealed class SceneService : IDisposable, IEngineHost
         cummy.PartChanged -= OnPartChanged;
         cummy.CreampieChanged -= OnCreampieChanged;
         Engine?.Flush();
+        SaveSeen();
         bridges.EndSession();
+    }
+
+    private void SaveSeen()
+    {
+        if (!seenChanged) return;
+        seenChanged = false;
+        seenSavedUtc = DateTime.UtcNow;
+        LevelWatch.Prune(seen);
+        try { JsonStore.Save(seenPath, seen); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Plugin.Log.Warning(ex, "Couldn't save seen.json."); }
     }
 
     private void OnUpdate(IFramework framework)
@@ -139,7 +179,10 @@ public sealed class SceneService : IDisposable, IEngineHost
         if (Engine is { } current)
         {
             contact.Update(now, current);
+            // The heart is only asked while a scene, or a creampie still counted from one, depends on it.
+            slappy.Update(now, current.SlappyChosen && (current.Status.State != SceneState.Idle || current.SlappyFilledHoles.Count > 0 || slappyLinked));
             bridges.UpdateToys(now, current, contact.State);
+            bridges.UpdateNewborn(now, current);
         }
         if (now < nextSample) return;
         nextSample = now + SampleInterval;
@@ -159,14 +202,24 @@ public sealed class SceneService : IDisposable, IEngineHost
             engine.LayerSelfWhenAlone = settings.LayerSelfWhenAlone;
             engine.AllowFinishAsks = settings.AllowFinishAsks;
             engine.ChooseLanding = settings.ChooseClimaxLanding && PickerCanShow;
+            engine.ClimaxEffect = settings.ClimaxEffect;
+            engine.StartSlappyLinks = settings.StartSlappyLinks;
+            engine.CountSlappyLinks = settings.CountSlappyLinks;
+            // With Cummy chosen, Slappy's links aren't read at all.
+            var links = engine.SlappyChosen ? SlappyLinks(me) : [];
+            slappyLinked = links.Count > 0;
+            engine.Busy = act is not null || slappyLinked || !PoseReader.IsPlain(me) || BusyFlags.Any(flag => Plugin.Condition[flag]);
+            engine.TakePussyCreampies = settings.TakePussyCreampies;
+            engine.TakeAssCreampies = settings.TakeAssCreampies;
             engine.Sample(now, new SceneSample(act, pose, me.Position, Nearby, CountWatchers(me, engine.Status.Partner),
                 cummy.LayerCount, self, detector.Excluded,
                 cummy.HasV5 ? cummy.Stages : null, cummy.HasV5 ? cummy.Blocked : null, cummy.HasV5 ? cummy.PartSizes : null,
-                cummy.HasV6 ? cummy.Creampies : null, PoseReader.ExclusionOf(me), contact.State));
+                cummy.HasV6 ? cummy.Creampies : null, PoseReader.ExclusionOf(me), contact.State, slappy.Heart, links, performer));
             contact.PartnerId = engine.IsVerified && engine.Status.Partner is { } partner
                 ? labelled.FirstOrDefault(l => l.Player.Player.Key == partner.Key).EntityId : 0;
             UpdatePlates(engine, me, labelled);
             bridges.Update(now, engine, self);
+            PublishBelly(bridges.OwnBellyTag(engine.Save)?.Format());
             Sampled?.Invoke(now);
         }
         else if (plates.Current.Count > 0)
@@ -179,12 +232,15 @@ public sealed class SceneService : IDisposable, IEngineHost
     private void OnHeelsAvailable() => Engine?.RepublishTag();
 
     /// Cummy's answer to a lick sent from Lick clean.
-    private void OnLickResult(string name, string world, string part, string result) => Engine?.LickAnswered(name, world, result);
+    private void OnLickResult(string name, string world, string part, string result)
+    {
+        if (Engine is { CummyInUse: true } engine) engine.LickAnswered(name, world, result);
+    }
 
     /// A part of the wearer changed. Only a lick or kiss that cleaned it, by someone named, matters to Corruption.
     private void OnPartChanged(string part, int from, int to, string cause, string name, string world)
     {
-        if (to >= from || name.Length == 0 || cause is not (CummyIpcClient.CummyStrings.CauseLick or CummyIpcClient.CummyStrings.CauseKiss)) return;
+        if (Engine is not { CummyInUse: true } || to >= from || name.Length == 0 || cause is not (CummyIpcClient.CummyStrings.CauseLick or CummyIpcClient.CummyStrings.CauseKiss)) return;
         Engine?.CleanedBy(new PeerRecord { Name = name, World = world }, DateTime.UtcNow);
     }
 
@@ -192,7 +248,7 @@ public sealed class SceneService : IDisposable, IEngineHost
     /// being licked out.
     private void OnCreampieChanged(string hole, bool active, int secondsLeft, string cause, string name, string world)
     {
-        if (name.Length == 0) return;
+        if (Engine is not { CummyInUse: true } || name.Length == 0) return;
         var who = new PeerRecord { Name = name, World = world };
         if (active && cause == CummyIpcClient.CummyStrings.CauseCreampie) Engine?.CreampieFromCummy(who, hole, DateTime.UtcNow);
         else if (!active && cause == CummyIpcClient.CummyStrings.CauseLick) Engine?.LickedOut(who, DateTime.UtcNow);
@@ -217,11 +273,14 @@ public sealed class SceneService : IDisposable, IEngineHost
         if (!engine.IsExcluded && Label(settings.PlateShowOwn, engine.OwnPlate, engine.OwnPlateScene) is { } own) labels[me.EntityId] = own;
         foreach (var (entityId, player) in nearby)
         {
-            if (entityId != 0 && engine.PlateOf(player.Player) is { } values
-                && Label(settings.PlateShowPartners, values, engine.PlateSceneOf(player.Player)) is { } label)
-                labels[entityId] = label;
+            if (entityId == 0 || engine.PlateOf(player.Player) is not { } values) continue;
+            // Remembered whether or not their plate is drawn, so turning plates off doesn't lose track of anyone.
+            values = values with { Doubted = !LevelWatch.Believe(seen, player.Player.Key, values.Level, values.Prestige, now, balance) };
+            seenChanged = true;
+            if (Label(settings.PlateShowPartners, values, engine.PlateSceneOf(player.Player)) is { } label) labels[entityId] = label;
         }
         plates.Current = labels;
+        if ((now - seenSavedUtc).TotalSeconds >= SeenSaveSeconds) SaveSeen();
     }
 
     private void UpdateSession(DateTime now)
@@ -229,6 +288,10 @@ public sealed class SceneService : IDisposable, IEngineHost
         var id = Plugin.PlayerState.ContentId;
         if (id == contentId) return;
 
+#if DEBUG
+        // Logging out or switching character ends a test pregnancy, so it can't be saved under the next session.
+        DebugSandboxEnd();
+#endif
         Engine?.Flush();
         bridges.EndSession();
         contentId = id;
@@ -243,6 +306,12 @@ public sealed class SceneService : IDisposable, IEngineHost
         heels.PublishSignal(null);
         heels.PublishLanding(null);
         heels.PublishBonds(null);
+        heels.PublishStage(null);
+        heels.PublishKin(null);
+        heels.PublishMilk(null);
+        heels.PublishBump(null);
+        heels.PublishRub(null);
+        PublishBelly(null);
         if (id == 0) return;
         cummy.ReadLayerCount();
 
@@ -260,22 +329,57 @@ public sealed class SceneService : IDisposable, IEngineHost
     /// Every nearby player with a Corruption tag, except those Corruption leaves out: everything that looks at who's
     /// nearby starts here, so nothing further on has to check again. Reading a tag only touches this client's SimpleHeels, so it costs no
     /// traffic. Tags are limited to what's close enough to matter.
+    private string? publishedBelly;
+
+    /// The belly tag only goes out when it changes: it's the same for hours at a time.
+    private void PublishBelly(string? value)
+    {
+        if (value == publishedBelly) return;
+        if (heels.PublishBelly(value)) publishedBelly = value;
+    }
+
+    /// The nearest performer on stage this character is watching, as of the last sample. Null for none.
+    private PeerRecord? performer;
+
     private List<(uint EntityId, VisiblePlayer Player)> ReadNearby(IPlayerCharacter me)
     {
+        performer = null;
+        var performerDistance = float.MaxValue;
         var nearby = new List<(uint, VisiblePlayer)>();
+        var bellies = new List<(float Distance, BellyPose.Target Target)>();
+        var labours = new List<(float Distance, BellyPose.Lying Target)>();
         foreach (var obj in Plugin.ObjectTable)
         {
             if (obj is not IPlayerCharacter pc || pc.Address == me.Address) continue;
             var distance = Vector3.Distance(me.Position, pc.Position);
             if (distance > TagReadRangeYalms || heels.Read(pc.ObjectIndex) is not { } tag) continue;
             if (PoseReader.ExclusionOf(pc) != Exclusion.None) continue;
+            if (heels.ReadBelly(pc.ObjectIndex) is { } belly) bellies.Add((distance, new BellyPose.Target(pc.ObjectIndex, pc.EntityId, belly.Amount)));
             var player = new PeerRecord { Name = pc.Name.TextValue, World = pc.HomeWorld.Value.Name.ExtractText() };
+            var onStage = heels.ReadStage(pc.ObjectIndex);
+            // Watching is this client's own view: its target, or where it stands and faces.
+            if (distance < performerDistance && AudienceCheck.IsPerforming(onStage, tag)
+                && AudienceCheck.IsWatching(me.Position, me.Rotation, me.TargetObjectId == pc.GameObjectId, pc.Position, balance))
+            {
+                performer = player;
+                performerDistance = distance;
+            }
+            var bump = heels.ReadBump(pc.ObjectIndex);
+            if (bump is { Labour: true }) labours.Add((distance, new BellyPose.Lying(pc.ObjectIndex, pc.EntityId)));
             nearby.Add((pc.EntityId, new VisiblePlayer(player, distance, PoseReader.Read(pc), tag, heels.ReadExtra(pc.ObjectIndex),
-                heels.ReadBody(pc.ObjectIndex), heels.ReadTitle(pc.ObjectIndex), heels.ReadPersona(pc.ObjectIndex), heels.ReadSignal(pc.ObjectIndex), heels.ReadLanding(pc.ObjectIndex), heels.ReadBonds(pc.ObjectIndex))));
+                heels.ReadBody(pc.ObjectIndex), heels.ReadTitle(pc.ObjectIndex), heels.ReadPersona(pc.ObjectIndex), heels.ReadSignal(pc.ObjectIndex), heels.ReadLanding(pc.ObjectIndex), heels.ReadBonds(pc.ObjectIndex), onStage, pc.Position, heels.ReadKin(pc.ObjectIndex), heels.ReadMilk(pc.ObjectIndex),
+                bump, heels.ReadRub(pc.ObjectIndex))));
         }
+        bridges.OtherBellies = [.. bellies.OrderBy(b => b.Distance).Select(b => b.Target)];
+        bridges.OtherLabours = [.. labours.OrderBy(b => b.Distance).Select(b => b.Target)];
 #if DEBUG
         if (DebugPartnerActive)
-            nearby.Add((0, new VisiblePlayer(new PeerRecord { Name = DebugName, World = DebugWorld }, DebugDistance, DebugTag.Pose, DebugTag, DebugExtra, DebugBody, DebugTitle, DebugPersona, DebugSignal, DebugLanding)));
+        {
+            var debug = new PeerRecord { Name = DebugName, World = DebugWorld };
+            nearby.Add((0, new VisiblePlayer(debug, DebugDistance, DebugTag.Pose, DebugTag, DebugExtra, DebugBody, DebugTitle, DebugPersona, DebugSignal, DebugLanding, OnStage: DebugOnStage, Kin: DebugKin, Milk: DebugMilk, Bump: DebugBump, Rub: DebugRub)));
+            // The simulated player has no body to face, so being on stage is enough to be watched.
+            if (performer is null && AudienceCheck.IsPerforming(DebugOnStage, DebugTag)) performer = debug;
+        }
 #endif
         return nearby;
     }
@@ -288,8 +392,10 @@ public sealed class SceneService : IDisposable, IEngineHost
         foreach (var obj in Plugin.ObjectTable)
         {
             if (obj is not IPlayerCharacter pc || pc.Address == me.Address || PoseReader.ExclusionOf(pc) != Exclusion.None) continue;
-            if (partner is not null && partner.Matches(pc.Name.TextValue, pc.HomeWorld.Value.Name.ExtractText())) partnerId = pc.GameObjectId;
-            else others.Add(pc);
+            var world = pc.HomeWorld.Value.Name.ExtractText();
+            if (partner is not null && partner.Matches(pc.Name.TextValue, world)) partnerId = pc.GameObjectId;
+            // Someone taking part in the scene isn't watching it: the group factor counts them instead.
+            else if (Engine?.IsParticipant(pc.Name.TextValue, world) != true) others.Add(pc);
         }
 
         var count = 0;
@@ -325,6 +431,8 @@ public sealed class SceneService : IDisposable, IEngineHost
     {
         bridges.StopToysNow();
         ScreenCleared = false;
+        // The safeword: nothing more is pressed in Slappy, and the engine ends the links it started.
+        slappy.CancelPress();
         Engine?.Pause();
     }
 
@@ -351,6 +459,42 @@ public sealed class SceneService : IDisposable, IEngineHost
     public bool PublishLandingTag(string? value) => heels.PublishLanding(value);
 
     public bool PublishBondsTag(string? value) => heels.PublishBonds(value);
+
+    public bool PublishStageTag(string? value) => heels.PublishStage(value);
+
+    public bool PublishKinTag(string? value) => heels.PublishKin(value);
+
+    /// The engine only asks while Slappy & Grabby is the one in use and the setting is on.
+    public void SlappyMilk() => SlappyCommands.Milk();
+
+    public bool PublishMilkTag(string? value) => heels.PublishMilk(value);
+
+    /// The engine only asks while Slappy & Grabby is the one in use and the setting is on.
+    public void SlappyPush() => SlappyCommands.Squirt();
+
+    /// The hand on the belly, drawn on this character's bones for a few seconds.
+    public void BellyRubbed()
+    {
+        if (settings.ShowBellyRub && Plugin.ObjectTable.LocalPlayer is { } me) bridges.Belly.Rub(me.ObjectIndex, me.EntityId);
+    }
+
+    public bool PublishBumpTag(string? value) => heels.PublishBump(value);
+
+    public bool PublishRubTag(string? value) => heels.PublishRub(value);
+
+    /// Their own chest for null, otherwise that player's, who has to be in view.
+    public void SlappyGrope(PeerRecord? other)
+    {
+        if (Plugin.ObjectTable.LocalPlayer is not { } me) return;
+        if (other is null) SlappyCommands.Grope(null);
+        else if (Find(other, me) is { } them) SlappyCommands.Grope(them);
+    }
+
+    /// The player targeted now, or null for nobody or something that isn't a player.
+    public PeerRecord? TargetPeer()
+        => Plugin.TargetManager.Target is IPlayerCharacter pc && pc.Address != Plugin.ObjectTable.LocalPlayer?.Address
+            ? new PeerRecord { Name = pc.Name.TextValue, World = pc.HomeWorld.Value.Name.ExtractText() }
+            : null;
 
     /// A Not set body chooses its source by what its skeleton shows, as the aim does.
     public bool HasPenisBones()
@@ -393,6 +537,10 @@ public sealed class SceneService : IDisposable, IEngineHost
     public string? InsideOnto(PeerRecord partner, Anatomy own, Anatomy theirs)
         => Plugin.ObjectTable.LocalPlayer is { } me && Find(partner, me) is { } them ? InsideFrom(me, them, own, theirs) : null;
 
+#if DEBUG
+    private string? lastInsideTest;
+#endif
+
     /// The hole on <paramref name="receiver"/> that <paramref name="giver"/>'s penis tip is inside, or null.
     private string? InsideFrom(IPlayerCharacter giver, IPlayerCharacter receiver, Anatomy giverAnatomy, Anatomy receiverAnatomy)
     {
@@ -401,8 +549,11 @@ public sealed class SceneService : IDisposable, IEngineHost
         ShotAim.BoneLookup receiverBones = names => BoneReader.Average(to.Bones, names);
         var hole = CreampieAim.Inside(giverBones, receiverBones, giverAnatomy, receiverAnatomy);
 #if DEBUG
-        DebugLog($"Inside test ({giver.Name.TextValue} into {receiver.Name.TextValue}): {hole ?? "outside"}; "
-                 + DescribeDistances(CreampieAim.Distances(giverBones, receiverBones)));
+        // Asked every second for Slappy links, so only a change is worth a line.
+        var tested = $"{giver.Name.TextValue} into {receiver.Name.TextValue}: {hole ?? "outside"}";
+        if (tested != lastInsideTest)
+            DebugLog($"Inside test ({tested}); " + DescribeDistances(CreampieAim.Distances(giverBones, receiverBones)));
+        lastInsideTest = tested;
 #endif
         return hole;
     }
@@ -418,6 +569,55 @@ public sealed class SceneService : IDisposable, IEngineHost
 #endif
         return outcome;
     }
+
+    // ── Slappy & Grabby ─────────────────────────────────────────────────────
+
+    /// By the bones for a link into an opening, as Slappy's own reach has it; by how close the two stand otherwise.
+    private static bool LinkInReach(IPlayerCharacter giver, IPlayerCharacter receiver, int spot)
+    {
+        if (SlappyRules.OpeningOf(spot) is { } opening && BoneReader.Snapshot(giver) is { } from && BoneReader.Snapshot(receiver) is { } to
+            && ContactAim.LinkInReach(names => BoneReader.Average(from.Bones, names), names => BoneReader.Average(to.Bones, names), opening) is { } reach)
+            return reach;
+        return System.Numerics.Vector3.Distance(giver.Position, receiver.Position) <= ContactAim.LinkReachYalms;
+    }
+
+    /// There was a Slappy link at the last sample, so the heart is worth asking even before a scene is verified.
+    private bool slappyLinked;
+
+    /// The Slappy links between the local player and other drawn players, with names for the engine. A link with
+    /// themselves, or with an actor that isn't a player, is left out, and so is one out of reach: Slappy lists a link
+    /// until it's stopped, even after the two have walked apart.
+    private List<SlappyLink> SlappyLinks(IPlayerCharacter me)
+    {
+        var links = new List<SlappyLink>();
+        foreach (var (giver, receiver, spot, _) in slappy.Links())
+        {
+            var intoMe = receiver == me.ObjectIndex;
+            if (!intoMe && giver != me.ObjectIndex) continue;
+            var other = intoMe ? giver : receiver;
+            if (other == me.ObjectIndex || other < 0 || other >= Plugin.ObjectTable.Length) continue;
+            if (Plugin.ObjectTable[other] is not IPlayerCharacter pc) continue;
+            if (!LinkInReach(intoMe ? pc : me, intoMe ? me : pc, spot)) continue;
+            links.Add(new SlappyLink(new PeerRecord { Name = pc.Name.TextValue, World = pc.HomeWorld.Value.Name.ExtractText() }, intoMe, spot));
+        }
+        return links;
+    }
+
+    public void SlappyClimax() => slappy.PressClimax(DateTime.UtcNow);
+
+    public string? SlappyStartLink(PeerRecord partner, string hole)
+    {
+        if (Plugin.ObjectTable.LocalPlayer is not { } me || Find(partner, me) is not { } them) return "They aren't drawn.";
+        var reply = slappy.StartLink(them.ObjectIndex, me.ObjectIndex, hole);
+        if (reply is { Length: > 0 }) Plugin.Log.Information($"Slappy & Grabby didn't start a link with {partner.Key} ({hole}): {reply}");
+#if DEBUG
+        DebugLog($"Slappy link into {partner.Name} ({hole}): {reply switch { null => "already going by hand", "" => "started or asked", _ => reply }}");
+#endif
+        return reply;
+    }
+
+    public bool SlappyEndLink(PeerRecord partner, string hole)
+        => Plugin.ObjectTable.LocalPlayer is { } me && Find(partner, me) is { } them && slappy.EndLink(them.ObjectIndex, hole);
 
     public bool IsExcluded(PeerRecord player)
         => Plugin.ObjectTable.LocalPlayer is { } me && Find(player, me) is { } them && PoseReader.ExclusionOf(them) != Exclusion.None;
@@ -482,11 +682,20 @@ public sealed class SceneService : IDisposable, IEngineHost
 
     private bool TrySaveProgress()
     {
-        try { JsonStore.Save(progressPath, progress); }
+#if DEBUG
+        // A test pregnancy never reaches the file, so whatever happens the real one is what's on disk.
+        if (DebugSandbox) return true;
+#endif
+        try { JsonStore.SaveSealed(progressPath, progress); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Plugin.Log.Error(ex, "没能保存 progress.json。");
             return false;
+        }
+        if (!settings.ProgressSealed)
+        {
+            settings.ProgressSealed = true;
+            settings.Save();
         }
         // Copied from the file just written, so a damaged file never becomes a backup.
         if (SaveBackups.TryDaily(progressPath, backupDirectory, DateTime.UtcNow) is { } error) Plugin.Log.Warning(error);
@@ -558,6 +767,35 @@ public sealed class SceneService : IDisposable, IEngineHost
     }
 
 #if DEBUG
+    // ── Debug test pregnancy ───────────────────────────────────────────────────
+
+    /// The character's save as it was when the test started. Null when no test is running.
+    private string? sandboxSnapshot;
+    private ulong sandboxContentId;
+
+    /// A test pregnancy is running: the save in memory is a scratch copy, and nothing is written to progress.json.
+    public bool DebugSandbox => sandboxSnapshot is not null;
+
+    /// Saves the real state, then stops saving, so the Debug page can run a pregnancy through its stages.
+    public void DebugSandboxStart()
+    {
+        if (DebugSandbox || Engine is not { } engine || contentId == 0) return;
+        engine.Flush();
+        SaveProgress();
+        sandboxSnapshot = JsonStore.Serialize(engine.Save);
+        sandboxContentId = contentId;
+    }
+
+    /// Puts the save back as it was when the test started. The session is rebuilt next frame, as on a login.
+    public void DebugSandboxEnd()
+    {
+        if (sandboxSnapshot is not { } snapshot) return;
+        sandboxSnapshot = null;
+        var key = sandboxContentId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (JsonStore.Deserialize<CharacterSave>(snapshot) is { } real) progress.Characters[key] = real;
+        if (contentId == sandboxContentId) contentId = 0;
+    }
+
     // ── Debug partner simulator ────────────────────────────────────────────────
 
     public const string DebugName = "调试伙伴";
@@ -572,6 +810,11 @@ public sealed class SceneService : IDisposable, IEngineHost
     public PersonaTag? DebugPersona { get; set; }
     public SignalTag? DebugSignal { get; set; }
     public LandingTag? DebugLanding { get; set; }
+    public bool DebugOnStage { get; set; }
+    public KinTag? DebugKin { get; set; }
+    public MilkTag? DebugMilk { get; set; }
+    public BumpTag? DebugBump { get; set; }
+    public RubTag? DebugRub { get; set; }
 
     /// This character's own landing tag, as SimpleHeels has it.
     public LandingTag? DebugOwnLanding => heels.ReadLanding(0);

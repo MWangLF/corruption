@@ -235,8 +235,9 @@ public class PersonaEffectTests
         r.Playing = false;
         r.Save.Arousal = 50;
         r.Save.ArousalAnchorUtc = r.Now;
+        // Idle from the start: five steps in 31 seconds, each one doubled.
         r.Run(31);
-        Assert.Equal(48, r.Save.Arousal, 6);
+        Assert.Equal(40, r.Save.Arousal, 6);
     }
 
     [Fact]

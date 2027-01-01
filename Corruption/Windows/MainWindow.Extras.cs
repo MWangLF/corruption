@@ -14,7 +14,7 @@ namespace Corruption.Windows;
 /// Status and timers, prestige, bonds and the bridges.
 public sealed partial class MainWindow
 {
-    private static readonly string[] VisualKindNames = ["无", "Glamourer 设计", "Penumbra 模组"];
+    private static readonly string[] VisualKindNames = ["清除", "Glamourer 设计", "Penumbra 模组"];
     private static readonly Tier[] VisualTiers = Enum.GetValues<Tier>().Where(t => t != Tier.Pure).ToArray();
 
     private bool confirmingPrestige;
@@ -201,16 +201,6 @@ public sealed partial class MainWindow
 
     // ── Settings: bridges ────────────────────────────────────────────────────
 
-    private void DrawBridges(SceneEngine engine)
-    {
-        DrawCummySettings(engine);
-        DrawPregnancySettings(engine);
-        DrawTierVisuals(engine);
-        DrawToys();
-        DrawMoodles();
-        DrawOtherPlugins(engine);
-    }
-
     /// What other plugins may do through Corruption's plugin API, per character, and who has tried this session.
     private void DrawOtherPlugins(SceneEngine engine)
     {
@@ -273,7 +263,7 @@ public sealed partial class MainWindow
                 slot.Store.TryGetValue(slot.Key, out var choice);
                 ImGui.TextColored(slot.Color, slot.Label);
                 ImGui.SameLine(150 * Scale);
-                Theme.MutedWrapped(choice is null ? "无" : $"{(choice.Kind == VisualKind.Glamourer ? "设计" : "模组")}：{choice.Name}{OptionsText(choice)}");
+                Theme.MutedWrapped(VisualSet.Describe(choice));
             }
             if (save.Pregnancy.Enabled && save.Pregnancy.CanCarry)
                 Theme.MutedWrapped("某个孕期的外观会在你处于该孕期时叠在层级外观之上，取代怀孕设置里的孕肚，分娩时卸下。");
@@ -288,8 +278,9 @@ public sealed partial class MainWindow
             switch (visualKind)
             {
                 case 0:
-                    if (editing.Store.ContainsKey(editing.Key) && ImGui.Button($"清除「{editing.Label}」的外观"))
+                    if (editing.Store.ContainsKey(editing.Key) && ImGui.Button($"清除「{editing.Label}」的全部外观选择"))
                         SetVisual(editing, null);
+                    Theme.MutedWrapped("每个外观槽位都可以同时组合 1 个 Glamourer 设计和任意数量的 Penumbra 模组。");
                     break;
                 case 1:
                     DrawDesignPicker(editing, ref visualFilter);
@@ -300,9 +291,6 @@ public sealed partial class MainWindow
             }
         });
     }
-
-    private static string OptionsText(TierVisual visual)
-        => visual.Options.Count == 0 ? "" : $" ({string.Join(", ", visual.Options.Values)})";
 
     /// Somewhere a visual can be chosen: a tier, or a trimester.
     private sealed record VisualSlot(Dictionary<string, TierVisual> Store, string Key, string Label, Vector4 Color);
@@ -323,6 +311,8 @@ public sealed partial class MainWindow
         scene.SaveProgress();
     }
 
+    /// One design at a time: picking another replaces it, and picking the chosen one again takes it off. The slot's
+    /// mods stay.
     private void DrawDesignPicker(VisualSlot slot, ref string filter)
     {
         if (!bridges.Glamourer.IsAvailable)
@@ -330,20 +320,26 @@ public sealed partial class MainWindow
             ImGui.TextColored(Theme.Warning, "Glamourer 不可用。已保存的选择会保留，等它恢复后使用。");
             return;
         }
+        slot.Store.TryGetValue(slot.Key, out var set);
+        var current = VisualSet.Design(set);
+        Theme.MutedWrapped(current is null
+            ? "选择一个设计，它会与该外观槽位已选中的所有模组一起生效。"
+            : $"已启用：{current.Name}。再次点击可取消；该外观已选的模组会保留。");
         ImGui.SetNextItemWidth(220 * Scale);
         ImGui.InputTextWithHint("##designFilter", "搜索设计", ref filter, 64);
-        slot.Store.TryGetValue(slot.Key, out var current);
         if (!ImGui.BeginListBox("##designs", new Vector2(-1, 140 * Scale))) return;
         foreach (var design in bridges.Glamourer.Designs())
         {
             if (filter.Length > 0 && !design.Path.Contains(filter, StringComparison.OrdinalIgnoreCase)) continue;
-            var selected = current is { Kind: VisualKind.Glamourer } && current.DesignId == design.Id;
+            var selected = current is not null && current.DesignId == design.Id;
             if (ImGui.Selectable($"{design.Path}##{design.Id}", selected))
-                SetVisual(slot, new TierVisual { Kind = VisualKind.Glamourer, DesignId = design.Id, Name = design.Name });
+                SetVisual(slot, VisualSet.WithDesign(set, selected ? null : new TierVisual { Kind = VisualKind.Glamourer, DesignId = design.Id, Name = design.Name }));
         }
         ImGui.EndListBox();
     }
 
+    /// Any number of mods: clicking one adds it, and clicking a chosen one takes it off. Each chosen mod has its own
+    /// options below the list. The slot's design stays.
     private void DrawModPicker(VisualSlot slot, ref string filter)
     {
         if (!penumbra.IsAvailable)
@@ -357,57 +353,162 @@ public sealed partial class MainWindow
             modListRead = DateTime.UtcNow;
         }
 
-        slot.Store.TryGetValue(slot.Key, out var current);
+        slot.Store.TryGetValue(slot.Key, out var set);
+        var chosen = VisualSet.Mods(set);
+        Theme.MutedWrapped("点击模组即可添加，点击已选中的模组即可移除。可以同时选择多个模组，并与设计一同生效。");
         ImGui.SetNextItemWidth(220 * Scale);
         ImGui.InputTextWithHint("##modFilter", "搜索模组", ref filter, 64);
+        var changed = false;
         if (ImGui.BeginListBox("##mods", new Vector2(-1, 140 * Scale)))
         {
             foreach (var (directory, name) in modList.OrderBy(m => m.Value, StringComparer.OrdinalIgnoreCase))
             {
                 if (filter.Length > 0 && !name.Contains(filter, StringComparison.OrdinalIgnoreCase)) continue;
-                var selected = current is { Kind: VisualKind.Penumbra } && current.ModDirectory == directory;
-                if (ImGui.Selectable($"{name}##{directory}", selected))
-                    SetVisual(slot, new TierVisual { Kind = VisualKind.Penumbra, ModDirectory = directory, Name = name });
+                var selected = chosen.Any(m => m.ModDirectory == directory);
+                if (!ImGui.Selectable($"{name}##{directory}", selected)) continue;
+                SetVisual(slot, selected
+                    ? VisualSet.WithoutMod(set, directory)
+                    : VisualSet.WithMod(set, new TierVisual { Kind = VisualKind.Penumbra, ModDirectory = directory, Name = name }));
+                changed = true;
+                break;
             }
             ImGui.EndListBox();
         }
+        // The set just changed: what's below would draw the old one, so it waits for the next frame.
+        if (changed) return;
 
-        if (current is not { Kind: VisualKind.Penumbra } chosen || penumbra.TryGetGroups(chosen.ModDirectory) is not { } groups) return;
+        foreach (var mod in chosen)
+        {
+            ImGui.PushID(mod.ModDirectory);
+            ImGuiHelpers.ScaledDummy(2f);
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextColored(slot.Color, mod.Name);
+            ImGui.SameLine();
+            var removed = ImGui.SmallButton("移除");
+            if (removed) SetVisual(slot, VisualSet.WithoutMod(set, mod.ModDirectory));
+            else DrawModOptions(slot, set, mod);
+            ImGui.PopID();
+            if (removed) return;
+        }
+    }
+
+    /// One chosen mod's option groups.
+    private void DrawModOptions(VisualSlot slot, TierVisual? set, TierVisual mod)
+    {
+        if (penumbra.TryGetGroups(mod.ModDirectory) is not { } groups) return;
         if (groups.Count == 0) Theme.MutedText("此 mod 没有选项：直接开启即可。");
         foreach (var (group, options) in groups)
         {
             if (options.Length == 0) continue;
-            chosen.Options.TryGetValue(group, out var picked);
+            mod.Options.TryGetValue(group, out var picked);
             ImGui.SetNextItemWidth(220 * Scale);
             if (!ImGui.BeginCombo(group, picked ?? "(保持现状)")) continue;
             if (ImGui.Selectable("(保持现状)", picked is null))
             {
-                var copy = Copy(chosen);
+                var copy = VisualSet.Alone(mod);
                 copy.Options.Remove(group);
-                SetVisual(slot, copy);
+                SetVisual(slot, VisualSet.WithMod(set, copy));
             }
             foreach (var option in options)
             {
                 if (!ImGui.Selectable(option, option == picked)) continue;
-                var copy = Copy(chosen);
+                var copy = VisualSet.Alone(mod);
                 copy.Options[group] = option;
-                SetVisual(slot, copy);
+                SetVisual(slot, VisualSet.WithMod(set, copy));
             }
             ImGui.EndCombo();
         }
     }
 
-    /// A new object, so the service sees the choice change and applies it again.
-    private static TierVisual Copy(TierVisual visual) => new()
-    {
-        Kind = visual.Kind, DesignId = visual.DesignId, ModDirectory = visual.ModDirectory, Name = visual.Name,
-        Options = new Dictionary<string, string>(visual.Options),
-    };
-
     private static readonly string[] AnatomyNames = ["未设置", "阴茎", "阴道", "两者"];
 
+    private static readonly string[] ClimaxEffectNames = ["Slappy & Grabby", "Cummy", "两者并用"];
+
+    /// Which of the two plugins Corruption works with, or both, and their own settings.
+    private void DrawClimaxEffectSettings(SceneEngine engine)
+    {
+        Theme.CardBox("climaxEffects", () =>
+        {
+            Theme.Heading(FontAwesomeIcon.Heart, "联动插件");
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("Corruption 联动对象");
+            ImGui.SameLine();
+            var effect = (int)settings.ClimaxEffect;
+            if (Theme.Choice("climaxEffect", ClimaxEffectNames, ref effect))
+            {
+                settings.ClimaxEffect = (ClimaxEffect)effect;
+                settings.Save();
+            }
+            Theme.MutedWrapped("Slappy & Grabby 会在角色身上展示高潮与内射，Corruption 负责判断伙伴高潮是否在体内，且 Slappy 链接会计入场景。Cummy 会在伙伴高潮落点为你叠层，支持舔净、全身涂满与自身内射判定。「两者并用」同时启用两者：由 Slappy & Grabby 展示高潮并计入链接场景，由 Cummy 负责叠层与内射判定（仅在 Cummy 不可用时由 Corruption 自行判定）。未选择的联动即便已安装也不会被调用。");
+            if (settings.ClimaxEffect != ClimaxEffect.Slappy)
+                ImGui.TextColored(cummy.CanLayerSelf ? Theme.Good : Theme.Warning, $"Cummy：{cummy.Status}");
+            if (settings.ClimaxEffect == ClimaxEffect.Cummy) return;
+            ImGui.TextColored(slappy.IsAvailable ? Theme.Good : Theme.Warning, $"Slappy & Grabby：{slappy.Status}");
+            SlappyNotice.Draw(slappy, settings, "settings");
+
+            ImGuiHelpers.ScaledDummy(2f);
+            var links = settings.StartSlappyLinks;
+            if (ImGui.Checkbox("场景中自动发起 Slappy 链接", ref links))
+            {
+                settings.StartSlappyLinks = links;
+                settings.Save();
+            }
+            Theme.MutedWrapped("当你进入场景伙伴体内时，Corruption 会向 Slappy 请求在该部位建立一次链接，并在场景结束或触发安全词时结束。对方需为你已配对的 Slappy 伙伴，且仍受 Slappy 自身权限约束。建立链接也会告知对方的 Corruption 你的高潮落在哪个部位。");
+            if (slappy.LastRefusal is { } refusal) ImGui.TextColored(Theme.Warning, $"Slappy 上次回复：{refusal}");
+
+            ImGuiHelpers.ScaledDummy(2f);
+            var linkScenes = settings.CountSlappyLinks;
+            if (ImGui.Checkbox("将 Slappy 链接计入场景", ref linkScenes))
+            {
+                settings.CountSlappyLinks = linkScenes;
+                settings.Save();
+            }
+            Theme.MutedWrapped("与其他玩家保持中的 Slappy 链接会直接算作你的场景，不限表情动作，对方也无需安装 Corruption。当对方射入你体内且 Slappy 显示已灌满时，会判定为对方高潮；再次内射需先排出或清理才会被识别。对方需同样运行 Corruption 才会获得收益。");
+
+            ImGuiHelpers.ScaledDummy(2f);
+            ImGui.TextUnformatted("接受内射部位");
+            var pussy = settings.TakePussyCreampies;
+            if (ImGui.Checkbox("阴道##takePussy", ref pussy))
+            {
+                settings.TakePussyCreampies = pussy;
+                settings.Save();
+            }
+            ImGui.SameLine();
+            var ass = settings.TakeAssCreampies;
+            if (ImGui.Checkbox("后穴##takeAss", ref ass))
+            {
+                settings.TakeAssCreampies = ass;
+                settings.Save();
+            }
+            Theme.MutedWrapped("关闭某个部位即可拒绝该部位内射：不会获得内射经验，也不会因此受孕。");
+
+            ImGuiHelpers.ScaledDummy(2f);
+            var choose = settings.ChooseClimaxLanding;
+            if (ImGui.Checkbox("选择高潮内射部位", ref choose))
+            {
+                settings.ChooseClimaxLanding = choose;
+                settings.Save();
+            }
+            Theme.MutedWrapped("在可能处于伙伴体内时高潮后，可在 10 秒内选择射入的部位。对方是否接受仍由对方设置决定。未选择则按双方身体位置自动落点。");
+            DrawAnatomyChoice(engine);
+        });
+    }
+
+    private void DrawAnatomyChoice(SceneEngine engine)
+    {
+        ImGuiHelpers.ScaledDummy(2f);
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("你的生理");
+        ImGui.SameLine();
+        var anatomy = (int)engine.Save.Anatomy;
+        if (Theme.Choice("anatomy", AnatomyNames, ref anatomy)) engine.SetAnatomy((Anatomy)anatomy);
+        Theme.MutedWrapped("你高潮时，伙伴的客户端从这里瞄准：你的阴茎顶端或你的阴道。选「两者」时都由阴茎射出。未设置则按你骨架的骨骼来猜，而骨架可能同时带有两者，即使你的身体只显示一种。");
+    }
+
+    /// Cummy's own settings, only while it's chosen.
     private void DrawCummySettings(SceneEngine engine)
     {
+        if (settings.ClimaxEffect == ClimaxEffect.Slappy) return;
         Theme.CardBox("cummy", () =>
         {
             Theme.Heading(FontAwesomeIcon.Tint, "Cummy");
@@ -433,14 +534,7 @@ public sealed partial class MainWindow
             }
             Theme.MutedWrapped("单人场景里，你的高潮会落在你自己身上：有阴道则落在胯部，否则落在最靠近性器的部位，通常是手。");
             if (!cummy.CanLayerSelf) ImGui.TextColored(Theme.Warning, cummy.Status);
-
-            ImGuiHelpers.ScaledDummy(2f);
-            ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted("你的生理");
-            ImGui.SameLine();
-            var anatomy = (int)engine.Save.Anatomy;
-            if (Theme.Choice("anatomy", AnatomyNames, ref anatomy)) engine.SetAnatomy((Anatomy)anatomy);
-            Theme.MutedWrapped("你高潮时，伙伴的客户端从这里瞄准：你的阴茎顶端或你的阴道。选「两者」时都由阴茎射出。未设置则按你骨架的骨骼来猜，而骨架可能同时带有两者，即使你的身体只显示一种。");
+            DrawAnatomyChoice(engine);
         });
     }
 
@@ -574,7 +668,7 @@ public sealed partial class MainWindow
             Theme.Heading(FontAwesomeIcon.Smile, "Moodles");
             var enabled = settings.MoodlesEnabled;
             if (ImGui.Checkbox("在我的角色上显示状态", ref enabled)) bridges.SetMoodlesEnabled(enabled);
-            Theme.MutedWrapped("兴奋、标记、被观看、羁绊、不应期和消退，以及开启怀孕后的：易孕、已怀孕、嘴馋、未满足和恢复中，各在其生效期间显示。已同步且装了 Moodles 的玩家能看到，「已怀孕」会写出父亲的名字。你的其他 Moodles 永远不会被改动。");
+            Theme.MutedWrapped("兴奋、标记、被观看、羁绊、不应期和消退，以及开启怀孕后的：易孕、已怀孕、分娩中、嘴馋、未满足、泌乳中/涨奶和恢复中，各在其生效期间显示。已同步且装了 Moodles 的玩家能看到，「已怀孕」会写出父亲的名字。你的其他 Moodles 永远不会被改动。");
             if (!settings.MoodlesEnabled) return;
             if (!moodles.IsAvailable) ImGui.TextColored(Theme.Warning, "Moodles 不可用。");
             else if (moodles.Problem is { } problem) ImGui.TextColored(Theme.Warning, problem);

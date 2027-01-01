@@ -7,8 +7,14 @@ namespace Corruption.Core;
 
 /// <param name="TitleId">The equipped title's id, or null. It may be one this version doesn't know, which shows nothing.</param>
 /// <param name="Personality">The personality's id, or null when unknown or not sent.</param>
-public readonly record struct PlateValues(int Level, double Arousal, int Prestige = 0, string? TitleId = null, string? Personality = null)
+public readonly record struct PlateValues(int Level, double Arousal, int Prestige = 0, string? TitleId = null, string? Personality = null,
+    bool OnStage = false, int Born = 0, int Fathered = 0, bool Doubted = false)
 {
+    /// Shown after a level and stars that <see cref="LevelWatch"/> doesn't believe.
+    public const string DoubtMark = "?";
+
+    public string Doubt => Doubted ? DoubtMark : "";
+
     public Tier Tier => Progression.TierOf(Level);
 
     public TitleDef? Title => TitleCatalog.Find(TitleId);
@@ -32,10 +38,11 @@ public sealed record RenderedPlate(string Text, Vector3 Color, Vector3? Glow, Pl
 
 public static partial class PlateComposer
 {
-    public const string DefaultTemplate = "{tier} ♥ 等级 {level}";
+    /// The stars come last and show nothing before the first prestige.
+    public const string DefaultTemplate = "{tier} ♥ 等级 {level} {prestige}";
 
     /// Every earlier default, so saved settings can move on. Text the user wrote isn't touched.
-    private static readonly string[] OldDefaults = ["{tier} ♥{arousal}", "{tier}", "{tier} Lv {level}", "{tier} ♥ {level}"];
+    private static readonly string[] OldDefaults = ["{tier} ♥{arousal}", "{tier}", "{tier} Lv {level}", "{tier} ♥ {level}", "{tier} ♥ Lv. {level}", "{tier} ♥ 等级 {level}"];
 
     public static string UpgradeTemplate(string template) => OldDefaults.Contains(template) ? DefaultTemplate : template;
     public const string DefaultActTemplate = "♥ {arousal}%";
@@ -45,7 +52,7 @@ public static partial class PlateComposer
 
     private static readonly Vector3 Red = new(0.95f, 0.1f, 0.15f);
 
-    private static readonly string[] KnownTokens = ["tier", "level", "arousal", "arousalBar", "prestige", "title", "personality"];
+    private static readonly string[] KnownTokens = ["tier", "level", "arousal", "arousalBar", "prestige", "title", "personality", "children"];
 
     [GeneratedRegex(@"\{([A-Za-z]+)\}")]
     private static partial Regex TokenPattern();
@@ -54,13 +61,14 @@ public static partial class PlateComposer
         => TokenPattern().Replace(template, match => match.Groups[1].Value switch
         {
             "tier" => Progression.TierName(values.Tier),
-            "level" => values.Level.ToString(CultureInfo.InvariantCulture),
+            "level" => values.Level.ToString(CultureInfo.InvariantCulture) + values.Doubt,
             "arousal" => ArousalNumber(values.Arousal).ToString(CultureInfo.InvariantCulture),
             "arousalBar" => ArousalBar(values.Arousal),
-            "prestige" => PrestigeRules.Label(values.Prestige),
+            "prestige" => PrestigeRules.Label(values.Prestige) is { Length: > 0 } stars ? stars + values.Doubt : "",
             "title" => values.Title?.Name ?? "",
             // Easygoing is the plain choice, so it shows nothing, like an unknown one.
             "personality" => PersonaCatalog.FindPersonality(values.Personality) is { } p && p.Id != PersonaIds.Easygoing ? p.Name : "",
+            "children" => KinTag.Describe(values.Born, values.Fathered),
             _ => match.Value,
         });
 
@@ -81,9 +89,16 @@ public static partial class PlateComposer
     public static RenderedPlate Compose(string template, PlateValues values, bool forceGlow = false)
     {
         var t = (float)Math.Clamp(values.Arousal / 100, 0, 1);
-        return new RenderedPlate(Render(template, values), Vector3.Lerp(TierColor(values.Tier), Red, t), forceGlow || values.Arousal >= GlowFrom ? Red : null,
+        // A token that shows nothing, such as the stars before a prestige, leaves no stray space at either end.
+        return new RenderedPlate(WithStage(Render(template, values).Trim(), values), Vector3.Lerp(TierColor(values.Tier), Red, t), forceGlow || values.Arousal >= GlowFrom ? Red : null,
             TitleOf(values));
     }
+
+    public const string StageMarker = "登台表演";
+
+    /// A performer's text says they're on stage. Only the text carries it, so it goes wherever the text is switched off.
+    private static string WithStage(string text, PlateValues values)
+        => !values.OnStage ? text : text.Length == 0 ? StageMarker : $"{text} · {StageMarker}";
 
     /// The title line alone, for a plate whose text is turned off. Null without a known title.
     public static RenderedPlate? TitleOnly(PlateValues values)

@@ -6,7 +6,9 @@ namespace Corruption.Core;
 public readonly record struct Entry(string Opening, float Depth, float Distance);
 
 /// What two scene partners' bodies are doing now. Entering is true when the local character is the one entering.
-public readonly record struct Contact(bool Entering, string Opening, double Depth);
+/// Measured is false when only a Slappy link says so: who is in whom is known, but the bones can't tell how deep, and
+/// the depth is 0.
+public readonly record struct Contact(bool Entering, string Opening, double Depth, bool Measured = true);
 
 /// Where a shaft goes in, from both skeletons' bones. The depth idea, a fraction of the shaft past the opening, is as in
 /// Entwine; nothing here moves a bone.
@@ -63,6 +65,54 @@ public static class ContactAim
         return best;
     }
 
+    /// How deep a shaft is in an opening a Slappy link says it's in: its length less the way from its base to the
+    /// opening, which is how Slappy itself measures. No distance or angle is asked, since Slappy bends the shaft into
+    /// the opening whatever the pose. Null while it's out of reach, or a body lacks the bones.
+    public static Entry? Linked(ShotAim.BoneLookup giver, ShotAim.BoneLookup receiver, string opening)
+    {
+        if (LinkShaft(giver) is not var (tip, root) || LinkPointOf(receiver, opening) is not { } at) return null;
+        var length = (tip - root).Length();
+        var depth = Math.Clamp((length - Vector3.Distance(at, root)) / length, 0, 1);
+        return depth < MinDepth ? null : new Entry(opening, depth, 0);
+    }
+
+    /// How far a shaft's base may be from an opening, in shaft lengths, for a Slappy link there to be doing anything:
+    /// past this Slappy doesn't bend the shaft toward it at all.
+    public const float LinkReachShafts = 2.2f;
+
+    /// How close two characters stand, in yalms, for a link to count when there are no bones to tell by.
+    public const float LinkReachYalms = 0.8f;
+
+    /// Whether a Slappy link into that opening is in reach. Slappy keeps a link listed until it's stopped, however far
+    /// apart the two have walked. Null when the bones can't tell: no shaft, or no bone for the opening.
+    public static bool? LinkInReach(ShotAim.BoneLookup giver, ShotAim.BoneLookup receiver, string opening)
+    {
+        if (LinkShaft(giver) is not var (tip, root) || LinkPointOf(receiver, opening) is not { } at) return null;
+        var length = (tip - root).Length();
+        return Vector3.Distance(at, root) < LinkReachShafts * length;
+    }
+
+    /// Contact by the Slappy links between the two, the deepest when there are several, or null when none of them is in.
+    /// IntoOwn is true for a link into the local character.
+    public static Contact? BetweenLinked(ShotAim.BoneLookup own, ShotAim.BoneLookup theirs, IEnumerable<(bool IntoOwn, string Opening)> links)
+    {
+        Contact? best = null;
+        foreach (var (intoOwn, opening) in links)
+            if ((intoOwn ? Linked(theirs, own, opening) : Linked(own, theirs, opening)) is { } e && (best is null || e.Depth > best.Value.Depth))
+                best = new Contact(!intoOwn, e.Opening, e.Depth);
+        return best;
+    }
+
+    /// Contact by the Slappy links between the two: measured from the bones where they can tell, and otherwise taken
+    /// on the link's word, with no depth. Slappy says who is linked into what whatever the bodies are made of, and only
+    /// links in reach get this far. Null with no link.
+    public static Contact? LinkedOrKnown(ShotAim.BoneLookup? own, ShotAim.BoneLookup? theirs, IReadOnlyList<(bool IntoOwn, string Opening)> links)
+    {
+        if (links.Count == 0) return null;
+        if (own is not null && theirs is not null && BetweenLinked(own, theirs, links) is { } measured) return measured;
+        return new Contact(!links[0].IntoOwn, links[0].Opening, 0, Measured: false);
+    }
+
     /// What a giver can enter on this receiver, by the creampie rules plus the mouth. Empty for a giver without a penis.
     /// With an anatomy left at Not set, the bones have to look like a shown penis: many bodies carry hidden ones.
     public static IReadOnlyList<string> Openings(Anatomy receiver, Anatomy giver, ShotAim.BoneLookup giverBones)
@@ -95,7 +145,25 @@ public static class ContactAim
     private static Vector3? PointOf(ShotAim.BoneLookup bones, string opening)
         => opening == Mouth ? ShotAim.LipsPoint(bones) : ShotAim.HolePoints(bones, [opening]).TryGetValue(opening, out var at) ? at : null;
 
+    private static readonly string[] SoftTip = ["iv_funyachin_phy_d"];
+    private static readonly string[] SoftBase = ["iv_funyachin_phy_a"];
+
+    /// The shaft a link goes by, as Slappy picks it: the erect bones, or the soft ones when those are missing or shrunk
+    /// away. Null when neither is long enough to be a shaft.
+    private static (Vector3 Tip, Vector3 Root)? LinkShaft(ShotAim.BoneLookup giver)
+    {
+        if (ShotAim.PenisTipPoint(giver) is { } tip && ShotAim.PenisBasePoint(giver) is { } root && (tip - root).Length() >= ShotAim.MinShaft)
+            return (tip, root);
+        if (giver(SoftTip) is { } softTip && giver(SoftBase) is { } softRoot && (softTip - softRoot).Length() >= ShotAim.MinShaft)
+            return (softTip, softRoot);
+        return null;
+    }
+
+    /// An opening for a link: its own bone, or on a body without one the spot placed from its hips (<see cref="LinkSpot"/>).
+    private static Vector3? LinkPointOf(ShotAim.BoneLookup bones, string opening)
+        => PointOf(bones, opening) ?? (LinkSpot.NameOf(opening) is { } spot ? bones([spot]) : null);
+
     /// Every bone any of this reads, for a reader that fetches only these.
     public static readonly IReadOnlyList<string> Bones =
-        ["iv_ochinko_f", "iv_ochinko_a", "iv_omanko", "iv_koumon", "j_kosi", "j_kao", "j_f_ulip_01_l", "j_f_ulip_01_r", "j_f_dlip_01_l", "j_f_dlip_01_r"];
+        ["iv_funyachin_phy_d", "iv_funyachin_phy_a", "iv_ochinko_f", "iv_ochinko_a", "iv_omanko", "iv_koumon", "j_kosi", "j_kao", "j_f_ulip_01_l", "j_f_ulip_01_r", "j_f_dlip_01_l", "j_f_dlip_01_r"];
 }

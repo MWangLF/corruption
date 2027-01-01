@@ -34,6 +34,156 @@ public class ContactAimTests
 
     private static readonly IReadOnlyList<string> All = [CreampieAim.Pussy, CreampieAim.Ass, ContactAim.Mouth];
 
+    /// A 20 cm shaft with its base this far from the opening, pointing sideways: nowhere near straight in.
+    private static ShotAim.BoneLookup Sideways(Vector3 at, float far)
+    {
+        var root = at + new Vector3(0, 0, far);
+        return Lookup(new() { ["iv_ochinko_a"] = root, ["iv_ochinko_f"] = root + new Vector3(0.2f, 0, 0) });
+    }
+
+    [Fact]
+    public void ALinkedShaftIsMeasuredFromItsBaseWhateverItsAngle()
+    {
+        Assert.Null(ContactAim.Find(Sideways(PussyAt, 0.05f), Receiver, All));
+        var entry = ContactAim.Linked(Sideways(PussyAt, 0.05f), Receiver, CreampieAim.Pussy);
+        Assert.Equal(0.75f, entry!.Value.Depth, 3);
+    }
+
+    [Fact] public void ALinkedShaftOutOfReachIsNotIn() => Assert.Null(ContactAim.Linked(Sideways(PussyAt, 0.3f), Receiver, CreampieAim.Pussy));
+
+    [Fact]
+    public void ALinkIsInReachWithinSlappysBend()
+    {
+        Assert.True(ContactAim.LinkInReach(Sideways(PussyAt, 0.4f), Receiver, CreampieAim.Pussy));
+        Assert.False(ContactAim.LinkInReach(Sideways(PussyAt, 0.5f), Receiver, CreampieAim.Pussy));
+        Assert.Null(ContactAim.LinkInReach(Sideways(PussyAt, 0.1f), Vanilla, CreampieAim.Pussy));
+        Assert.Null(ContactAim.LinkInReach(Vanilla, Receiver, CreampieAim.Pussy));
+    }
+
+    [Fact] public void ALinkNeedsTheOpeningsBone() => Assert.Null(ContactAim.Linked(Sideways(PussyAt, 0.05f), Vanilla, CreampieAim.Pussy));
+
+    [Fact]
+    public void ALinkMeasuresFromTheHipsOnABodyWithNoHoleBones()
+    {
+        // The spot the reader places from the hips stands in for the bone, for a link only.
+        var body = Lookup(new() { ["j_kosi"] = HipsAt, [LinkSpot.Pussy] = PussyAt, [LinkSpot.Ass] = AssAt });
+        Assert.Equal(ContactAim.Linked(Sideways(PussyAt, 0.05f), Receiver, CreampieAim.Pussy), ContactAim.Linked(Sideways(PussyAt, 0.05f), body, CreampieAim.Pussy));
+        Assert.NotNull(ContactAim.Linked(Sideways(AssAt, 0.05f), body, CreampieAim.Ass));
+        Assert.True(ContactAim.LinkInReach(Sideways(PussyAt, 0.4f), body, CreampieAim.Pussy));
+        // Without a link it's no opening at all.
+        Assert.Null(ContactAim.Find(Into(PussyAt, HipsAt, 0.5f), body, All));
+        // A bone of its own wins over the spot.
+        var both = Lookup(new() { ["iv_omanko"] = PussyAt, [LinkSpot.Pussy] = PussyAt + new Vector3(0, 0, 1) });
+        Assert.NotNull(ContactAim.Linked(Sideways(PussyAt, 0.05f), both, CreampieAim.Pussy));
+    }
+
+    [Fact]
+    public void ALinkGoesByTheSoftShaftWhenTheErectOneIsGoneOrShrunkAway()
+    {
+        var root = PussyAt + new Vector3(0, 0, 0.05f);
+        var soft = new Dictionary<string, Vector3> { ["iv_funyachin_phy_a"] = root, ["iv_funyachin_phy_d"] = root + new Vector3(0.1f, 0, 0) };
+        var entry = ContactAim.Linked(Lookup(soft), Receiver, CreampieAim.Pussy);
+        Assert.Equal(0.5, entry!.Value.Depth, 3);
+
+        // Erect bones collapsed to a point: still the soft one.
+        var shrunk = new Dictionary<string, Vector3>(soft) { ["iv_ochinko_a"] = root, ["iv_ochinko_f"] = root };
+        Assert.Equal(0.5, ContactAim.Linked(Lookup(shrunk), Receiver, CreampieAim.Pussy)!.Value.Depth, 3);
+
+        // A shown erect one wins.
+        var erect = new Dictionary<string, Vector3>(soft) { ["iv_ochinko_a"] = root, ["iv_ochinko_f"] = root + new Vector3(0.2f, 0, 0) };
+        Assert.Equal(0.75, ContactAim.Linked(Lookup(erect), Receiver, CreampieAim.Pussy)!.Value.Depth, 3);
+    }
+
+    [Fact]
+    public void HipSpotsFollowTheBodyAsItTurns()
+    {
+        var hips = new Vector3(0, 1, 0);
+        var rest = Quaternion.CreateFromYawPitchRoll(0.3f, 1.2f, -0.4f);
+        var standing = LinkSpot.Of(hips, rest, rest).ToDictionary(s => s.Name, s => s.At);
+        Assert.Equal(2, standing.Count);
+        // About 19 cm from the hips, and the two a few centimetres apart.
+        Assert.InRange(Vector3.Distance(standing[LinkSpot.Pussy], hips), 0.15f, 0.22f);
+        Assert.InRange(Vector3.Distance(standing[LinkSpot.Pussy], standing[LinkSpot.Ass]), 0.03f, 0.09f);
+
+        // Lay the body down: every spot turns about the hips with it.
+        var lay = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.PI / 2);
+        var lying = LinkSpot.Of(hips, lay * rest, rest).ToDictionary(s => s.Name, s => s.At);
+        foreach (var (name, at) in standing)
+            Assert.True(Vector3.Distance(hips + Vector3.Transform(at - hips, lay), lying[name]) < 1e-4f);
+
+        Assert.Null(LinkSpot.NameOf(ContactAim.Mouth));
+    }
+
+    [Fact]
+    public void ALinkBetweenBodiesWithNoBonesIsStillContact()
+    {
+        // Measured where the bones can tell.
+        var measured = ContactAim.LinkedOrKnown(Receiver, Sideways(PussyAt, 0.05f), [(true, CreampieAim.Pussy)]);
+        Assert.True(measured!.Value.Measured);
+        Assert.True(measured.Value.Depth > 0);
+
+        // No penis bones on the giver, or no bones read at all: the link's word, with no depth.
+        foreach (var known in new[]
+                 {
+                     ContactAim.LinkedOrKnown(Receiver, Vanilla, [(true, CreampieAim.Pussy)]),
+                     ContactAim.LinkedOrKnown(null, null, [(true, CreampieAim.Pussy)]),
+                 })
+        {
+            Assert.Equal(new Contact(false, CreampieAim.Pussy, 0, Measured: false), known);
+        }
+        Assert.True(ContactAim.LinkedOrKnown(Vanilla, Vanilla, [(false, ContactAim.Mouth)])!.Value.Entering);
+        Assert.Null(ContactAim.LinkedOrKnown(Receiver, Vanilla, []));
+    }
+
+    [Fact]
+    public void AContactWithNoDepthCountsTimeButNotDepthOrPace()
+    {
+        var tally = new ContactTally();
+        for (var i = 0; i < 10; i++) tally.Add(new ContactState(new Contact(false, CreampieAim.Pussy, 0, Measured: false), 0, 0, true));
+        var tick = tally.Take();
+        Assert.True(tick.Counted);
+        Assert.Equal(CreampieAim.Pussy, tick.Opening);
+        Assert.False(tick.IsDeep);
+        Assert.False(tick.IsFast);
+        Assert.Equal(1, Rhythm.ArousalFactor(tick, new Balance()));
+    }
+
+    [Fact]
+    public void TheLineLeavesOutWhatWasNotMeasured()
+    {
+        var known = new ContactState(new Contact(false, CreampieAim.Pussy, 0, Measured: false), 0, 0, true);
+        Assert.Equal("Bob正插在你的阴道里", ContactText.Line(known, "Bob B"));
+        var measured = new ContactState(new Contact(false, CreampieAim.Pussy, 0.5), 40, 0, true);
+        Assert.Equal("Bob正插在你的阴道里，每分钟 40 次抽插", ContactText.Line(measured, "Bob B"));
+        Assert.Equal("Bob正插在你的阴道里，静止不动", ContactText.Line(measured with { Strokes = 0 }, "Bob B"));
+        Assert.Equal("", ContactText.Line(ContactState.None, "Bob B"));
+    }
+
+    [Fact]
+    public void AMomentKnownOnlyByTheLinkDoesNotDropTheMeasure()
+    {
+        var t = new ContactTracker();
+        var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        t.Update(start, new Contact(false, CreampieAim.Pussy, 0.5));
+        var blink = t.Update(start.AddSeconds(0.2), new Contact(false, CreampieAim.Pussy, 0, Measured: false));
+        Assert.True(blink.Contact!.Value.Measured);
+        Assert.Equal(0.5, blink.Contact.Value.Depth);
+        // Past the gap it's the link's word alone.
+        var later = t.Update(start.AddSeconds(1), new Contact(false, CreampieAim.Pussy, 0, Measured: false));
+        Assert.False(later.Contact!.Value.Measured);
+    }
+
+    [Fact]
+    public void LinkedContactSaysWhoIsEntering()
+    {
+        var into = ContactAim.BetweenLinked(Receiver, Sideways(PussyAt, 0.05f), [(true, CreampieAim.Pussy)]);
+        Assert.False(into!.Value.Entering);
+        var from = ContactAim.BetweenLinked(Sideways(LipsAt, 0.1f), Receiver, [(false, ContactAim.Mouth)]);
+        Assert.True(from!.Value.Entering);
+        Assert.Equal(ContactAim.Mouth, from.Value.Opening);
+        Assert.Null(ContactAim.BetweenLinked(Receiver, Sideways(PussyAt, 0.05f), []));
+    }
+
     [Theory]
     [InlineData(0.2f)]
     [InlineData(0.5f)]

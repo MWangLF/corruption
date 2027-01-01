@@ -5,11 +5,13 @@ using Dalamud.Interface.Utility.Raii;
 
 namespace Corruption.Windows;
 
-/// A "Support me" label and two small Ko-fi and Patreon icon buttons, on one line.
+/// A "Support me" label with small Ko-fi, Patreon and Discord icon buttons, on one line, as in Oathbound and PoseKit.
 internal static class SupportLinks
 {
     private const string KofiUrl = "https://ko-fi.com/raylapetal";
     private const string PatreonUrl = "https://www.patreon.com/cw/RaylaPetal";
+    /// The one server for all of the developer's plugins, so the text never names Corruption as its owner.
+    public const string DiscordUrl = "https://discord.gg/87eMbV4FU9";
     private const string Label = "支持我";
 
     private static readonly Vector4 White = new(1f, 1f, 1f, 1f);
@@ -18,8 +20,11 @@ internal static class SupportLinks
     private static readonly Vector4 PatreonCoral = new(1f, 0.259f, 0.302f, 1f);
     private static readonly Vector4 PatreonCoralHovered = new(1f, 0.4f, 0.44f, 1f);
 
+    private static readonly Vector4 DiscordBlurple = new(0.345f, 0.396f, 0.949f, 1f);
+    private static readonly Vector4 DiscordBlurpleHovered = new(0.45f, 0.49f, 0.97f, 1f);
+
     private static float ButtonSize => ImGui.GetFrameHeight();
-    private static float IconsWidth => ButtonSize * 2 + ImGui.GetStyle().ItemSpacing.X;
+    private static float IconsWidth => ButtonSize * 3 + ImGui.GetStyle().ItemSpacing.X * 2;
 
     public static float Width => ImGui.CalcTextSize(Label).X + ImGui.GetStyle().ItemSpacing.X + IconsWidth;
 
@@ -39,6 +44,13 @@ internal static class SupportLinks
             Dalamud.Utility.Util.OpenLink(PatreonUrl);
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("在 Patreon 上支持 Corruption\npatreon.com/cw/RaylaPetal");
+
+        ImGui.SameLine();
+        // Dalamud's FontAwesome set has no brand icons, so Discord gets a chat bubble in its own color.
+        if (IconButton("discord", FontAwesomeIcon.Comments, DiscordBlurple, DiscordBlurpleHovered))
+            Dalamud.Utility.Util.OpenLink(DiscordUrl);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("加入 Discord：获取更新与帮助\ndiscord.gg/87eMbV4FU9");
     }
 
     private static bool IconButton(string id, FontAwesomeIcon icon, Vector4 bg, Vector4 bgHovered)

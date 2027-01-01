@@ -193,7 +193,7 @@ public sealed class SaveBackupTests : IDisposable
     public void AnExportRoundTrips()
     {
         var text = ProgressExport.Create(Rich(), "Someone@World", "0.3.9.0", Day1).Serialize();
-        var export = ProgressExport.Parse(text, out var error);
+        var export = ProgressExport.Parse(text, Day1, out var error);
 
         Assert.Null(error);
         Assert.NotNull(export);
@@ -214,7 +214,7 @@ public sealed class SaveBackupTests : IDisposable
     [InlineData("{\"Format\": 1}")]
     public void ANonExportIsRefused(string text)
     {
-        Assert.Null(ProgressExport.Parse(text, out var error));
+        Assert.Null(ProgressExport.Parse(text, Day1, out var error));
         Assert.Contains("不是 Corruption 的进度导出文件", error);
     }
 
@@ -223,14 +223,14 @@ public sealed class SaveBackupTests : IDisposable
     {
         var export = ProgressExport.Create(Rich(), "Someone@World", "9.0.0.0", Day1);
         export.Format = ProgressExport.CurrentFormat + 1;
-        Assert.Null(ProgressExport.Parse(export.Serialize(), out var error));
+        Assert.Null(ProgressExport.Parse(export.Serialize(), Day1, out var error));
         Assert.Contains("请先更新插件", error);
     }
 
     [Fact]
     public void AnOlderExportMissingNewFieldsTakesDefaults()
     {
-        var export = ProgressExport.Parse("{\"Format\": 1, \"Save\": {\"Level\": 9}}", out var error);
+        var export = ProgressExport.Parse("{\"Format\": 1, \"Save\": {\"Level\": 9}}", Day1, out var error);
         Assert.Null(error);
         Assert.Equal(9, export!.Save!.Level);
         Assert.NotNull(export.Save.Titles);

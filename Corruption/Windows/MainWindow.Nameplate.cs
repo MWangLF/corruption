@@ -82,7 +82,8 @@ public sealed partial class MainWindow
             TextRow("正常", "##steady", settings.PlateTemplate, t => settings.PlateTemplate = t);
             TextRow("带兴奋度", "##act", settings.PlateActTemplate, t => settings.PlateActTemplate = t);
             TextRow("高潮时", "##climax", settings.PlateClimaxTemplate, t => settings.PlateClimaxTemplate = t);
-            Theme.MutedText("变量：{tier} {level} {arousal} {arousalBar} {prestige} {title} {personality}");
+            Theme.MutedText("变量：{tier} {level} {arousal} {arousalBar} {prestige} {title} {personality} {children}");
+            Theme.MutedWrapped("如果某人等级或星数后面带有 ?，说明自你上次见到他们以来，其等级上升速度超过了正常可获取的上限。");
 
             var unknown = PlateComposer.UnknownTokens(settings.PlateTemplate + settings.PlateActTemplate + settings.PlateClimaxTemplate);
             if (unknown.Count > 0) ImGui.TextColored(Theme.Warning, $"未知变量：{string.Join(", ", unknown)}");

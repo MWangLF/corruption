@@ -9,7 +9,7 @@
 | `main` | Corruption（中文版） | `Corruption` | [latest](https://github.com/MWangLF/corruption/releases/tag/latest) | `latest.zip` |
 | `compat` | Corruption（中文版 · 适配版） | `CorruptionCompat` | [compat](https://github.com/MWangLF/corruption/releases/tag/compat) | `latest.zip` |
 
-纯汉化版跟随上游稳定版。当前上游基线为 **0.4.1.0**，`main` 中文版已同步至 0.4.1.0。历史 0.3.9.1 包含字体和共享存档修复，作为历史修订保留。后续继续跟随上游稳定版。适配版基线仍为 0.3.9.0，后续单独同步，并保留 Slappy 联动扩展。
+纯汉化版跟随上游稳定版。当前上游基线为 **0.4.5.0**，`main` 中文版已同步至 0.4.5.0（内置原生 Slappy & Grabby / Cummy 联动、多人场景与边缘控制、孕期照料与分娩产程、防篡改存档密封 `SaveSeal`、API v3 等全部更新）。历史 0.3.9.1 包含字体和共享存档修复，作为历史修订保留。后续继续跟随上游稳定版。适配版 `compat` 当前仍停留在 **0.4.1.1**（基于上游 0.4.1.0 + Slappy 扩展），待后续单独同步；在 `compat` 同步至 0.4.5.x 前，请勿在两版间反复切回写同一角色的已密封 `progress.json`。
 
 ## 翻译范围
 

@@ -29,6 +29,7 @@ public sealed class WelcomeWindow : Window
     private readonly SceneService scene;
     private readonly Balance balance;
     private readonly CummyBridge cummy;
+    private readonly SlappyBridge slappy;
     private readonly BridgeHub bridges;
     private readonly Action openMainWindow;
 
@@ -48,6 +49,7 @@ public sealed class WelcomeWindow : Window
     private bool breed;
     private int cycleDay = PregnancyBook.DefaultStartDay;
     private float chance = 1f;
+    private static readonly string[] IntegrationNames = ["Slappy & Grabby", "Cummy", "两者并用"];
     private bool layered = true;
     private bool hud = true;
     private bool hudInScenes = true;
@@ -59,13 +61,14 @@ public sealed class WelcomeWindow : Window
 
     private static float Scale => ImGuiHelpers.GlobalScale;
 
-    public WelcomeWindow(Settings settings, SceneService scene, Balance balance, CummyBridge cummy, BridgeHub bridges, Action openMainWindow)
+    public WelcomeWindow(Settings settings, SceneService scene, Balance balance, CummyBridge cummy, SlappyBridge slappy, BridgeHub bridges, Action openMainWindow)
         : base("欢迎使用 Corruption###CorruptionWelcome", ImGuiWindowFlags.NoCollapse)
     {
         this.settings = settings;
         this.scene = scene;
         this.balance = balance;
         this.cummy = cummy;
+        this.slappy = slappy;
         this.bridges = bridges;
         this.openMainWindow = openMainWindow;
         Size = new Vector2(560, 560);
@@ -245,7 +248,7 @@ public sealed class WelcomeWindow : Window
             using (Theme.HeadingFont.Push())
                 ImGui.TextColored(Theme.PinkSoft, engine.Save.Setup is null ? "欢迎来到 Corruption" : "有几项新设置待处理");
             Theme.MutedWrapped(engine.Save.Setup is null
-                ? "两个装了 Corruption 的玩家，各自播放所选 mod 里的动画、靠近站在一起，就会获得经验值和兴奋度。升级会带你走过各个堕落层级，高潮会通过 Cummy 给你的伙伴叠层，一切都在你自己的电脑上运行。"
+                ? "两个装了 Corruption 的玩家，各自播放所选 mod 里的动画、靠近站在一起，就会获得经验值和兴奋度。升级会带你走过各个堕落层级，Slappy & Grabby 或 Cummy 会呈现你的高潮效果，一切都在你自己的电脑上运行。"
                 : Welcome.NeedsPersona(engine.Save)
                     ? "你的档案已设置好。此后 Corruption 新增了性格和特质：选一次，就随档案其余部分一起锁定。只需一分钟。"
                     : "你的档案已设置好。此后 Corruption 新增了身体构造、怀孕和几个显示选项。只需一分钟。");
@@ -287,7 +290,7 @@ public sealed class WelcomeWindow : Window
         {
             Theme.Heading(FontAwesomeIcon.Heart, "高潮");
             Theme.Choice("climax", ClimaxNames, ref climax);
-            Theme.MutedText(climax == 0 ? "兴奋度到 100 时你会高潮，也可用 /corr climax 提前。" : "只有 /corr climax 能触发，需 70 兴奋度。在那之前兴奋度停在 100。");
+            Theme.MutedText(climax == 0 ? "兴奋度到 100 时会自动高潮，也可用 /corr climax 提前。不会积累边缘蓄力。" : "只有 /corr climax（需 70 兴奋度）能触发。兴奋度会停在 100，保持 90 以上可积累边缘蓄力，让高潮获得更多经验。");
         });
         Theme.CardBox("gain", () =>
         {
@@ -399,12 +402,31 @@ public sealed class WelcomeWindow : Window
 
     private void DrawSafety()
     {
-        Theme.CardBox("cummy", () =>
+        Theme.CardBox("integration", () =>
         {
-            Theme.Heading(FontAwesomeIcon.Tint, "Cummy");
-            ImGui.Checkbox("伙伴高潮时获得叠层", ref layered);
-            Theme.MutedWrapped("你自己的 Cummy 会在伙伴的高潮计入时，把你身上最靠近其性器的部位叠层。无需配对，你在 Cummy 里屏蔽的部位会被跳过。怀孕需要开启此项。配合 Cummy 插件 API 5，你还能在高潮后把伙伴舔干净。");
-            ImGui.TextColored(cummy.CanLayerSelf ? Theme.Good : Theme.Warning, $"Cummy: {cummy.Status}");
+            Theme.Heading(FontAwesomeIcon.Heart, "联动插件");
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("Corruption 联动对象");
+            ImGui.SameLine();
+            var effect = (int)settings.ClimaxEffect;
+            if (Theme.Choice("welcomeEffect", IntegrationNames, ref effect))
+            {
+                settings.ClimaxEffect = (ClimaxEffect)effect;
+                settings.Save();
+            }
+            if (settings.ClimaxEffect != ClimaxEffect.Slappy)
+            {
+                ImGui.Checkbox("伙伴高潮时获得叠层", ref layered);
+                Theme.MutedWrapped("你自己的 Cummy 会在伙伴的高潮计入时，把你身上最靠近其性器的部位叠层。无需配对，你在 Cummy 里屏蔽的部位会被跳过。怀孕需要开启此项。配合 Cummy 插件 API 5，你还能在高潮后把伙伴舔干净。");
+                ImGui.TextColored(cummy.CanLayerSelf ? Theme.Good : Theme.Warning, $"Cummy：{cummy.Status}");
+            }
+            if (settings.ClimaxEffect != ClimaxEffect.Cummy)
+            {
+                Theme.MutedWrapped("Slappy & Grabby 用于展示你的高潮与内射，因此这些效果与怀孕需要连接它。Corruption 会自行判断伙伴的高潮是否射在体内；具体允许哪些部位可在「设置 → 联动」中调整。");
+                ImGui.TextColored(slappy.IsAvailable ? Theme.Good : Theme.Warning, $"Slappy & Grabby：{slappy.Status}");
+                SlappyNotice.Draw(slappy, settings, "welcome");
+            }
+            Theme.MutedWrapped("可任选其一或两者同时使用，之后随时可在「设置 → 联动」中更改。");
         });
         Theme.CardBox("safeword", () =>
         {
@@ -457,7 +479,12 @@ public sealed class WelcomeWindow : Window
             }
             Line("生理", AnatomyNames[anatomy]);
             Line("怀孕", !pregnancy ? "关闭" : carry && breed ? "可怀可播种" : carry ? "可怀" : "可播种");
-            Line("被伙伴叠层", layered ? "开启" : "关闭");
+            Line("联动", settings.ClimaxEffect switch
+            {
+                ClimaxEffect.Cummy => layered ? "Cummy（伙伴高潮时叠层）" : "Cummy（不叠层）",
+                ClimaxEffect.Both => layered ? "Slappy & Grabby 与 Cummy（伙伴高潮时叠层）" : "Slappy & Grabby 与 Cummy（不叠层）",
+                _ => "Slappy & Grabby",
+            });
             Line("HUD 与名牌", $"{(hud ? "显示 HUD" : "不显示 HUD")}，{(plateOwn ? "名牌文字开启" : "名牌文字关闭")}");
             Line("Moodles", moodles ? "开启" : "关闭");
         }, stripe: Theme.Good);

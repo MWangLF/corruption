@@ -80,7 +80,7 @@ public class PopupTests
             Partners = ["Bob B@W", "Carol C@W"],
         };
         Assert.Equal(
-            ["14:20 · +412 XP · +18 Sins", "1 次高潮 · 2 伙伴高潮 · 最多 3 人观看", "与 Bob B, Carol C"],
+            ["14:20 · +412 XP · +18 Sins", "1 次高潮 · 2 次伙伴高潮 · 最多 3 人观看", "与 Bob B, Carol C"],
             SceneSummaries.Lines(summary));
         var reward = SceneSummaries.Reward(summary);
         Assert.Equal(RewardKind.Scene, reward.Kind);

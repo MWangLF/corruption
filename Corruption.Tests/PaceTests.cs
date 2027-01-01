@@ -123,6 +123,111 @@ public class PaceTests
         Assert.True(events < ticks, $"events {events:0} vs ticks {ticks:0}");
     }
 
+    /// A pile of five where everyone climaxes whenever the local character does, so every climax is a shared moment.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ABusyGroupHourStillPaysLessForEventsThanTicks(bool goalsAndTitle)
+    {
+        var r = Quiet();
+        if (goalsAndTitle)
+        {
+            r.Save.Goals.Daily = GoalCatalog.Daily.Select(g => new GoalState { Id = g.Id }).ToList();
+            r.Save.Goals.Weekly = GoalCatalog.Weekly.Select(g => new GoalState { Id = g.Id }).ToList();
+            r.Save.Titles.Unlocked.Add("star_10");
+            r.Save.Titles.Equipped = "star_10";
+        }
+        r.Others = [Crowd.Player("Carol C", 2), Crowd.Player("Dave D", 2.2), Crowd.Player("Erin E", 2.4)];
+        var other = new ActEntry { ModDirectory = "m", Option = "other", EmoteMode = 50 };
+        r.Save.SeenActs.Add(other.Key);
+        var first = r.Act;
+        var xp = 0.0;
+        var lastXp = r.Save.Xp;
+        var lastLevel = r.Save.Level;
+        var seen = 0;
+
+        for (var second = 0; second < 3600; second++)
+        {
+            r.Act = second / 600 % 2 == 0 ? first : other;
+            r.Run(1);
+            xp += Gained(r, ref lastXp, ref lastLevel);
+            var own = r.Host.Notes.Count(n => n == "你高潮了。");
+            if (own == seen) continue;
+            seen = own;
+            r.BobTag = r.BobTag with { ClimaxCount = r.BobTag.ClimaxCount + 1 };
+            r.Others = r.Others.Select(p => p.Climaxed()).ToList();
+        }
+
+        var theirs = r.Host.Notes.Count(n => n == "Bob B 高潮了。");
+        var beside = r.Host.Notes.Count(n => n.EndsWith("在你身旁高潮了。"));
+        var moments = r.Host.Notes.Count(n => n.StartsWith("你与 ") && n.Contains("共享了高潮时刻") && n.Contains("Sins"));
+        var goals = r.Host.Celebrated.Where(c => c.Kind is RewardKind.Daily or RewardKind.Weekly).Sum(c => c.Xp);
+        var events = seen * r.Balance.ClimaxXp + theirs * r.Balance.ClimaxXp * r.Balance.PartnerClimaxShare
+                     + beside * r.Balance.ClimaxXp * r.Balance.PartnerClimaxShare * r.Balance.GroupClimaxShare
+                     + moments * r.Balance.SharedMomentXp * 4 + r.Host.Layers.Count * r.Balance.LayerXp + goals;
+        var ticks = xp - events;
+        Assert.Equal(5, r.Save.PeakGroup);
+        Assert.InRange(seen, 4, 7);
+        Assert.Equal(seen, theirs);
+        Assert.Equal(seen * 3, beside);
+        // Climaxes come about eleven minutes apart, so every second moment falls inside the fifteen-minute gap.
+        Assert.InRange(moments, 3, 4);
+        Assert.Equal(seen, r.Save.SharedMoments);
+        Assert.True(events < ticks, $"events {events:0} (goals {goals:0}) vs ticks {ticks:0}");
+    }
+
+    /// Edging before every climax: build to 90, hold four minutes, climax, again.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnHourOfEdgingStillPaysLessThanTicks(bool goalsAndTitle)
+    {
+        var r = Quiet();
+        r.Save.Setup!.AutoClimax = false;
+        if (goalsAndTitle)
+        {
+            r.Save.Goals.Daily = GoalCatalog.Daily.Select(g => new GoalState { Id = g.Id }).ToList();
+            r.Save.Goals.Weekly = GoalCatalog.Weekly.Select(g => new GoalState { Id = g.Id }).ToList();
+            r.Save.Titles.Unlocked.Add("star_10");
+            r.Save.Titles.Equipped = "star_10";
+        }
+        var other = new ActEntry { ModDirectory = "m", Option = "other", EmoteMode = 50 };
+        r.Save.SeenActs.Add(other.Key);
+        var first = r.Act;
+        var xp = 0.0;
+        var climaxes = 0.0;
+        var own = 0;
+        var held = 0;
+        var lastXp = r.Save.Xp;
+        var lastLevel = r.Save.Level;
+
+        for (var second = 0; second < 3600; second++)
+        {
+            r.Act = second / 600 % 2 == 0 ? first : other;
+            if (second > 0 && second % 660 == 0) r.BobTag = r.BobTag with { ClimaxCount = r.BobTag.ClimaxCount + 1 };
+            r.Run(1);
+            xp += Gained(r, ref lastXp, ref lastLevel);
+            held = r.Save.Arousal >= r.Balance.EdgeArousal ? held + 1 : 0;
+            if (held < 240) continue;
+            Assert.Null(r.Engine.TryManualClimax(r.Now));
+            var paid = Gained(r, ref lastXp, ref lastLevel);
+            xp += paid;
+            climaxes += paid;
+            own++;
+            held = 0;
+        }
+
+        var theirs = r.Host.Notes.Count(n => n == "Bob B climaxed.");
+        var goals = r.Host.Celebrated.Where(c => c.Kind is RewardKind.Daily or RewardKind.Weekly).Sum(c => c.Xp);
+        var events = climaxes + theirs * r.Balance.ClimaxXp * r.Balance.PartnerClimaxShare + r.Host.Layers.Count * r.Balance.LayerXp + goals;
+        var ticks = xp - events;
+        Assert.InRange(own, 3, 5);
+        // Each climax came on a charge of about 80%.
+        Assert.InRange(climaxes / own, r.Balance.ClimaxXp * 1.7, r.Balance.ClimaxXp * 1.9);
+        Assert.Equal(goalsAndTitle, goals > 0);
+        Assert.True(events < ticks, $"events {events:0} (climaxes {climaxes:0}, goals {goals:0}) vs ticks {ticks:0}");
+    }
+
     [Fact]
     public void ASoloDayIsCappedAndHalfRate()
     {

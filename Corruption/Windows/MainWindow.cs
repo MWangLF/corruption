@@ -43,6 +43,7 @@ public sealed partial class MainWindow : Window
     private readonly PenumbraIpc penumbra;
     private readonly SimpleHeelsIpc heels;
     private readonly CummyBridge cummy;
+    private readonly SlappyBridge slappy;
     private readonly BridgeHub bridges;
     private readonly PlateRenderer plateRenderer;
     private readonly ActDetector detector;
@@ -55,9 +56,10 @@ public sealed partial class MainWindow : Window
     private string rowsFilter = "";
     private List<ModRow> rows = [];
     private int newCount;
+    private bool helpDrawn;
 
     public MainWindow(Settings settings, Balance balance, SceneService scene, ActsService acts, PenumbraIpc penumbra,
-        SimpleHeelsIpc heels, CummyBridge cummy, BridgeHub bridges, PlateRenderer plateRenderer, ActDetector detector, RewardPopup popup)
+        SimpleHeelsIpc heels, CummyBridge cummy, SlappyBridge slappy, BridgeHub bridges, PlateRenderer plateRenderer, ActDetector detector, RewardPopup popup)
         : base("Corruption###CorruptionMain")
     {
         this.bridges = bridges;
@@ -68,6 +70,7 @@ public sealed partial class MainWindow : Window
         this.penumbra = penumbra;
         this.heels = heels;
         this.cummy = cummy;
+        this.slappy = slappy;
         this.plateRenderer = plateRenderer;
         this.detector = detector;
         this.popup = popup;
@@ -90,11 +93,24 @@ public sealed partial class MainWindow : Window
 
     private static float Scale => ImGuiHelpers.GlobalScale;
 
+    /// Where the window was last drawn, for the tour's bubble when it has nothing to point at.
+    public Vector2 LastPosition { get; private set; }
+    public Vector2 LastSize { get; private set; }
+
+    /// Turns to a page by its name on the nav bar. The tour's way around; an unknown name does nothing.
+    public void ShowPage(string name)
+    {
+        if (Enum.TryParse<Page>(name, out var target)) page = target;
+    }
+
     public override void Draw()
     {
         using var content = Theme.Content();
+        LastPosition = ImGui.GetWindowPos();
+        LastSize = ImGui.GetWindowSize();
         fileDialog.Draw();
         HelpLinks.Draw();
+        helpDrawn = true;
         if (scene.Engine is not { } engine)
         {
             Theme.MutedText("登录角色后才能使用。");
@@ -107,7 +123,10 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        var headerTop = ImGui.GetCursorScreenPos();
+        var headerWidth = ImGui.GetContentRegionAvail().X;
         DrawHeader(engine);
+        TourService.AnchorRect(TourAnchors.Header, headerTop, new Vector2(headerTop.X + headerWidth, ImGui.GetCursorScreenPos().Y - ImGui.GetStyle().ItemSpacing.Y));
         if (engine.Save.Setup is null)
         {
             ImGui.BeginChild("##setup", Vector2.Zero);
@@ -136,7 +155,28 @@ public sealed partial class MainWindow : Window
 #endif
         }
         ImGui.EndChild();
+        var footerTop = ImGui.GetCursorScreenPos();
         DrawFooter(integrations);
+        TourService.AnchorRect(TourAnchors.Footer, footerTop, LastPosition + LastSize - ImGui.GetStyle().WindowPadding);
+    }
+
+    /// A collapsed window skips Draw, so its help popup is drawn here, after the window, with the spacing it has inside
+    /// it. An expanded window keeps it in Draw: a popup from inside the window keeps the window focused, so Esc closes it.
+    public override void PostDraw()
+    {
+        if (!helpDrawn)
+        {
+            using var content = Theme.Content();
+            HelpLinks.Draw();
+        }
+        helpDrawn = false;
+    }
+
+    public override void OnClose()
+    {
+        HelpLinks.DropRequest();
+        // The tour is about this window: closing it ends the tour.
+        TourService.Current?.End();
     }
 
     /// What a Lalafell sees instead of everything else. Their progress is kept, so they can still back it up.
@@ -154,7 +194,13 @@ public sealed partial class MainWindow : Window
     [
         ("Penumbra", penumbra.IsAvailable, true, penumbra.IsAvailable ? "已连接" : "不可用。检测表演需要它。"),
         ("SimpleHeels", heels.IsAvailable, true, heels.IsAvailable ? "已连接" : "不可用。找到其他玩家需要它。"),
-        ("Cummy", cummy.IsAvailable, false, cummy.Status),
+        // The integration chosen in Settings is needed; one that isn't chosen isn't used even when it's installed.
+        settings.ClimaxEffect == ClimaxEffect.Slappy
+            ? ("Cummy", true, false, "未使用：当前联动已设为 Slappy & Grabby")
+            : ("Cummy", cummy.IsAvailable, true, cummy.IsAvailable ? cummy.Status : $"{cummy.Status}。这是当前所选联动，叠层、内射和怀孕需要它。"),
+        settings.ClimaxEffect == ClimaxEffect.Cummy
+            ? ("Slappy & Grabby", true, false, "未使用：当前联动已设为 Cummy")
+            : ("Slappy & Grabby", slappy.IsAvailable, true, slappy.IsAvailable ? slappy.Status : $"{slappy.Status}。这是当前所选联动，高潮、内射和怀孕需要它。"),
         ("Glamourer", bridges.Glamourer.IsAvailable, false, bridges.Glamourer.IsAvailable ? "已连接，用于层级视觉" : "未安装。只有层级外观需要它。"),
         ("Moodles", bridges.Moodles.IsAvailable, false, bridges.Moodles.IsAvailable ? "已连接，用于状态图标" : "未安装。只有状态需要它。"),
         ("名牌", plateRenderer.IsAvailable, false, plateRenderer.IsAvailable ? "名牌覆盖层正在运行" : "覆盖层无法启动，本次会话已关闭"),
@@ -307,6 +353,7 @@ public sealed partial class MainWindow : Window
     {
         if (ImGui.GetContentRegionAvail().X < Theme.NavButtonWidth(icon, text)) ImGui.NewLine();
         if (Theme.NavButton(icon, text, page == target)) page = target;
+        TourService.Anchor(TourAnchors.Nav(target.ToString()));
         ImGui.SameLine(0, 4f * Scale);
     }
 

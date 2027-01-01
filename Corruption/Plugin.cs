@@ -34,16 +34,20 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
     [PluginService] internal static ITextureProvider TextureProvider { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
+    [PluginService] internal static IGameInteropProvider GameInterop { get; private set; } = null!;
+    [PluginService] internal static ISigScanner SigScanner { get; private set; } = null!;
 
     private const string CommandName = "/corr";
 
-    private const string Usage = "/corr, /corr hud, /corr climax, /corr close, /corr together, /corr plate, /corr hide, /corr clear, /corr pause, /corr resume, /corr prestige, /corr changelog";
+    private const string Usage = "/corr, /corr hud, /corr climax, /corr close, /corr together, /corr stage, /corr milk, /corr labour, /corr push, /corr rub, /corr plate, /corr hide, /corr clear, /corr pause, /corr resume, /corr prestige, /corr changelog, /corr tour";
 
     private readonly WindowSystem windows = new("Corruption");
     private readonly Settings settings;
     private readonly PenumbraIpc penumbra;
     private readonly SimpleHeelsIpc heels;
     private readonly CummyBridge cummy;
+    private readonly SlappyBridge slappy;
+    private readonly TourService tour;
     private readonly BridgeHub bridges;
     private readonly PlateRenderer plateRenderer;
     private readonly SceneService scene;
@@ -79,6 +83,7 @@ public sealed class Plugin : IDalamudPlugin
             cleanup.Push(heels.Dispose);
             cummy = new CummyBridge();
             cleanup.Push(cummy.Dispose);
+            slappy = new SlappyBridge();
             bridges = new BridgeHub(settings, penumbra);
             cleanup.Push(bridges.Dispose);
             var plates = new PlateLabels();
@@ -86,7 +91,7 @@ public sealed class Plugin : IDalamudPlugin
             cleanup.Push(plateRenderer.Dispose);
             popup = new RewardPopup(settings);
             windows.AddWindow(popup);
-            scene = new SceneService(settings, balance, penumbra, acts, detector, heels, cummy, plates, bridges, popup.Show, configDirectory);
+            scene = new SceneService(settings, balance, penumbra, acts, detector, heels, cummy, slappy, plates, bridges, popup.Show, configDirectory);
             popup.IsCleared = () => scene.ScreenCleared;
             scene.KeyPressed += OnKey;
             cleanup.Push(() => scene.KeyPressed -= OnKey);
@@ -94,19 +99,26 @@ public sealed class Plugin : IDalamudPlugin
             api = new CorruptionApi(scene);
             cleanup.Push(api.Dispose);
 
-            mainWindow = new MainWindow(settings, balance, scene, acts, penumbra, heels, cummy, bridges, plateRenderer, detector, popup);
+            mainWindow = new MainWindow(settings, balance, scene, acts, penumbra, heels, cummy, slappy, bridges, plateRenderer, detector, popup);
 #if DEBUG
             cleanup.Push(mainWindow.DisposeDebug);
 #endif
             cleanup.Push(windows.RemoveAllWindows);
             windows.AddWindow(mainWindow);
-            var welcome = new WelcomeWindow(settings, scene, balance, cummy, bridges, () => mainWindow.IsOpen = true);
+            tour = new TourService(settings, mainWindow, () => scene.Engine is { IsExcluded: false, Save.Setup: not null });
+            cleanup.Push(tour.Dispose);
+            var welcome = new WelcomeWindow(settings, scene, balance, cummy, slappy, bridges, () =>
+            {
+                mainWindow.IsOpen = true;
+                // Right after setup is when the window is new: the tour starts by itself, once.
+                tour.StartIfUnseen();
+            });
             windows.AddWindow(welcome);
             mainWindow.OpenWelcome = welcome.Show;
-            changelog = new ChangelogWindow(settings);
+            changelog = new ChangelogWindow(settings, slappy);
             windows.AddWindow(changelog);
             mainWindow.OpenChangelog = changelog.ShowAll;
-            windows.AddWindow(new HudWindow(settings, scene, balance, () => mainWindow.IsOpen = true));
+            windows.AddWindow(new HudWindow(settings, scene, balance, mainWindow));
             windows.AddWindow(new ClimaxPickerWindow(scene, cummy));
             infoBar = new InfoBar(settings, scene, ToggleMainWindow, ToggleHud);
             cleanup.Push(infoBar.Dispose);
@@ -150,6 +162,7 @@ public sealed class Plugin : IDalamudPlugin
         }
         using var theme = Theme.Push();
         windows.Draw();
+        tour.Draw();
     }
 
     internal static void ApplyUiHide(Settings settings)
@@ -260,6 +273,32 @@ public sealed class Plugin : IDalamudPlugin
             case "together":
                 Together(space < 0 ? "" : words[(space + 1)..].Trim());
                 break;
+            case "stage":
+                if (scene.Engine is { } onStage) Notifier.Info(onStage.ToggleStage());
+                break;
+            case "milk":
+                // With a player targeted who has milk it's them; otherwise your own.
+                if (scene.Engine is { } milked
+                    && (scene.TargetPeer() is { } other && milked.KinOf(other) is { Milk: > KinTag.MilkNone }
+                        ? milked.MilkOther(DateTime.UtcNow, other)
+                        : milked.MilkByHand(DateTime.UtcNow)) is { } why)
+                    Notifier.Info(why);
+                break;
+            case "labour":
+            case "labor":
+                if (scene.Engine is { } due && due.StartLabour(DateTime.UtcNow) is { } notDue) Notifier.Info(notDue);
+                break;
+            case "push":
+                if (scene.Engine is { } labouring && labouring.Push(DateTime.UtcNow) is { } notYet) Notifier.Info(notYet);
+                break;
+            case "rub":
+                // With a confirmed carrier targeted it's their belly; otherwise your own.
+                if (scene.Engine is { } rubbing
+                    && (scene.TargetPeer() is { } carrier && rubbing.BumpOf(carrier) is not null
+                        ? rubbing.RubOther(DateTime.UtcNow, carrier)
+                        : rubbing.RubOwnBelly(DateTime.UtcNow)) is { } whyNot)
+                    Notifier.Info(whyNot);
+                break;
             case "clear":
                 scene.ScreenCleared = !scene.ScreenCleared;
                 break;
@@ -279,6 +318,9 @@ public sealed class Plugin : IDalamudPlugin
                 break;
             case "resume":
                 scene.Engine?.Resume();
+                break;
+            case "tour":
+                tour.Start();
                 break;
             case "changelog":
                 changelog.ShowAll();

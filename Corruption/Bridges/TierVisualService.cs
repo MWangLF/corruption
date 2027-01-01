@@ -6,7 +6,8 @@ using Corruption.Mods;
 
 namespace Corruption.Bridges;
 
-/// Puts the tier's visual and, while pregnant, the trimester's on the character, and takes off only what it put on.
+/// Puts the tier's visuals and, while pregnant, the trimester's on the character, and takes off only what it put on.
+/// Each is a set: one Glamourer design and any number of Penumbra mods.
 /// When either changes, everything Corruption applied comes off and goes on again in order, tier first, so the
 /// trimester wins where they overlap. Framework thread.
 public sealed class TierVisualService : IDisposable
@@ -43,7 +44,7 @@ public sealed class TierVisualService : IDisposable
     /// What's on the character from Corruption, for the Settings page.
     public TierVisual? Applied => appliedPregnancy ?? appliedTier;
 
-    public string AppliedText => string.Join(" and ", new[] { appliedTier, appliedPregnancy }.OfType<TierVisual>().Select(v => v.Name));
+    public string AppliedText => string.Join("、", new[] { appliedTier, appliedPregnancy }.SelectMany(VisualSet.Parts).Select(v => v.Name));
 
     /// Something else changed the character after Corruption's design, so it won't be reverted.
     public bool Superseded => superseded;
@@ -92,7 +93,19 @@ public sealed class TierVisualService : IDisposable
         appliedPregnancy = null;
     }
 
-    private bool Apply(TierVisual visual, DateTime now, ref TierVisual? slot)
+    /// Every part of a slot's choice, the design first and then each mod, with one redraw for the mods. The slot only
+    /// counts as applied when all of it went on; otherwise what did go on comes off at the retry.
+    private bool Apply(TierVisual set, DateTime now, ref TierVisual? slot)
+    {
+        var ok = true;
+        var mods = appliedMods.Count;
+        foreach (var part in VisualSet.Parts(set)) ok &= ApplyPart(part, now);
+        if (appliedMods.Count > mods) penumbra.TryRedrawPlayer();
+        if (ok) slot = set;
+        return ok;
+    }
+
+    private bool ApplyPart(TierVisual visual, DateTime now)
     {
         if (visual.Kind == VisualKind.Glamourer)
         {
@@ -108,7 +121,6 @@ public sealed class TierVisualService : IDisposable
                 return false;
             }
             appliedDesign = true;
-            slot = visual;
             return true;
         }
 
@@ -122,9 +134,7 @@ public sealed class TierVisualService : IDisposable
             Problem = $"Penumbra 没能应用 {visual.Name}。可能已被移除。";
             return false;
         }
-        penumbra.TryRedrawPlayer();
         appliedMods.Add((collection, visual.ModDirectory));
-        slot = visual;
         return true;
     }
 }
