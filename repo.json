@@ -4,8 +4,8 @@
     "Name": "Corruption（中文版）",
     "InternalName": "Corruption",
     "IconUrl": "https://raw.githubusercontent.com/MWangLF/corruption/main/Corruption/images/icon.png",
-    "AssemblyVersion": "0.4.1.0",
-    "Description": "仅限 18+。纯汉化版 · main 分支。基于上游 0.4.1.0，保留完整玩法与 Cummy 联动，界面、提示和日志已翻译为简体中文（调试窗口保留英文）。\r\n\r\n在「表演」中勾选 Penumbra 动画模组。两名已同步的玩家在 3 米内分别播放选中的循环动作，持续 10 秒即可获得经验并提升兴奋度。双方可以使用不同的动作。\r\n\r\n- 最多同时与 3 名伙伴建立羁绊，每个羁绊独立升级。\r\n- 高潮后可选择落点；与伙伴一起结束；查看接触状态与节奏。\r\n- 完成新增的每日、每周目标和成就，在商店兑换道具与称号。\r\n- 玩具可跟随兴奋度与动作；支持快捷按键与服务器信息栏。\r\n- 可选怀孕、层级外观、Moodles 状态；每日自动备份角色进度。\r\n\r\n需要 Penumbra、SimpleHeels 和 Lightless 等同步服务。需要同步 Slappy 痕迹与滴落时，请选择适配版。两版共用存档，请只启用一版。\r\n\r\n输入 /corr 打开，/corr pause 暂停。",
+    "AssemblyVersion": "0.4.5.0",
+    "Description": "仅限 18+。纯汉化版 · main 分支。基于上游 0.4.5.0，保留完整玩法，支持原生 Slappy & Grabby 与 Cummy 联动选择，界面、提示和日志已翻译为简体中文（调试窗口保留英文）。\r\n\r\n在「表演」中勾选 Penumbra 动画模组（或按文件夹自动计入）。两名已同步的玩家在 3 米内分别播放选中的循环动作，持续 10 秒即可获得经验并提升兴奋度；双方可以使用不同的动作，也支持多人场景与边缘控制。\r\n\r\n- 最多同时与 3 名伙伴建立羁绊，每个羁绊独立升级。\r\n- 支持 Slappy & Grabby 或 Cummy 高潮联动、落点选择、一起结束、接触状态与节奏加成。\r\n- 完整的怀孕、孕肚成长、孕期照料、摸肚子、胎动、产检、分娩与新生儿、双胞胎、泌乳与挤奶系统。\r\n- 每日/每周目标、成就、商店道具与称号、玩具动作跟随、快捷按键与服务器信息栏。\r\n- 存档与导出自带防篡改密封保护，每日自动备份角色进度。\r\n\r\n需要 Penumbra、SimpleHeels、Lightless 等同步服务，以及 Slappy & Grabby 或 Cummy 之一。Glamourer、Moodles 和 Intiface Central 为可选项。与适配版共用存档，请只启用一版。\r\n\r\n输入 /corr 打开，/corr pause 暂停，/corr tour 启动界面导览。",
     "ApplicableVersion": "any",
     "Tags": [
       "nsfw",
@@ -23,11 +23,11 @@
     "RepoUrl": "https://github.com/MWangLF/corruption",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/latest/latest.zip?v=0.4.1.0&sha=8fd4f16550bd",
-    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/latest/latest.zip?v=0.4.1.0&sha=8fd4f16550bd",
-    "LastUpdate": 1797437148,
+    "DownloadLinkInstall": "https://github.com/MWangLF/corruption/releases/download/latest/latest.zip?v=0.4.5.0&sha=b4bb968b53fc",
+    "DownloadLinkUpdate": "https://github.com/MWangLF/corruption/releases/download/latest/latest.zip?v=0.4.5.0&sha=b4bb968b53fc",
+    "LastUpdate": 1798803016,
     "DownloadCount": 39,
-    "Changelog": "更新至 0.4.1.0。详情请查看 /corr changelog。"
+    "Changelog": "更新至 0.4.5.0。详情请查看 /corr changelog。"
   },
   {
     "Author": "Rayla Petal（中文翻译与插件适配：MWangLF）",
