@@ -41,11 +41,12 @@ def version(text):
 
 
 def allowed_file(entry, name):
-    if '\\' in entry or entry.startswith('/') or '..' in entry.split('/'):
+    normalized = entry.replace('\\', '/')
+    if not normalized or normalized.startswith('/') or ':' in normalized or '..' in normalized.split('/'):
         return False
-    if '/' not in entry:
-        return entry.endswith(('.dll', '.xml', '.pdb')) or entry in ('balance.json', name + '.json', name + '.deps.json')
-    folder, _, filename = entry.partition('/')
+    if '/' not in normalized:
+        return normalized.endswith(('.dll', '.xml', '.pdb')) or normalized in ('balance.json', name + '.json', name + '.deps.json')
+    folder, _, filename = normalized.partition('/')
     return folder == 'sounds' and '/' not in filename and (filename.endswith('.wav') or filename == 'CREDITS.txt')
 
 
